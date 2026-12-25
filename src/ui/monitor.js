@@ -11,14 +11,14 @@ export function mapa(h){
   const ex={}; let top=1;
   for(const c of COMP){ const k=K(c);
     ex[k]=(h.auc[k+"|regulador"]||0)+(h.auc[k+"|inhibidor"]||0); top=Math.max(top,ex[k]); }
-  const col=k=>{const t=ex[k]/top; return t<0.02?"#1b2820":`rgba(127,227,164,${(0.12+t*0.78).toFixed(2)})`};
+  const col=k=>{const t=ex[k]/top; return t<0.02?"#d9d4c4":`rgba(31,111,74,${(0.12+t*0.78).toFixed(2)})`};
   const Z=(k,el)=>`<g style="cursor:pointer" onclick="verG('${k}')">
     <title>${NOMBRE_COMP[k]} · exposición ${Math.round(ex[k])}</title>${el}</g>`;
   return `<svg viewBox="0 0 200 250" style="width:100%;max-width:190px;display:block;margin:0 auto">
-   <g stroke="#2a3b31" stroke-width="1">
+   <g stroke="#2b2f3a" stroke-width="1">
     ${Z("cartilago/craneal",`<ellipse cx="100" cy="28" rx="19" ry="23" fill="${col("cartilago/craneal")}"/>`)}
     ${Z("nervioso/central",`<ellipse cx="100" cy="24" rx="9" ry="10" fill="${col("nervioso/central")}"/>`)}
-    <rect x="93" y="50" width="14" height="10" fill="#1b2820"/>
+    <rect x="93" y="50" width="14" height="10" fill="#d9d4c4"/>
     ${Z("cartilago/axial",`<path d="M70 60 h60 l6 58 q0 8 -8 8 h-56 q-8 0 -8 -8 z" fill="${col("cartilago/axial")}"/>`)}
     ${Z("hematopoyetico/medula",`<rect x="96" y="62" width="8" height="62" rx="3" fill="${col("hematopoyetico/medula")}"/>`)}
     ${Z("visceral/hepatorenal",`<ellipse cx="100" cy="112" rx="24" ry="14" fill="${col("visceral/hepatorenal")}"/>`)}
@@ -36,6 +36,8 @@ export function mapa(h){
 export let reloj=null;
 const TABS=[["vit","Vitales"],["tej","Tejidos"],["ras","Rasgos"],["cmp","Compuesto"],["reg","Registro"]];
 const num=(v,d)=>v.toFixed(d===undefined?1:d);
+const ORGANO={higado:"hígado",rinon:"riñón",inmune:"sistema inmune",nervioso:"sistema nervioso"};
+const org$=o=>ORGANO[o]||o;
 export function delta(v,p,d){
   if(p===undefined||Math.abs(v-p)<0.05) return "";
   const x=v-p;
@@ -51,7 +53,7 @@ export function renderInf(){
   const s=G.sujeto, H=s.historia, ult=H.length-1;
   if(G.dia===undefined||G.dia>ult) G.dia=0;
   $("#s-inf").innerHTML=`
-    <div class="card"><h3>Monitor <span>${s.cod} · ${s.edad} años</span></h3><div>
+    <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
         <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
         <div class="sd"><b id="sd-n">día ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
@@ -101,7 +103,7 @@ export function tabVitales(s,h,p){
   return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
     ${org.map(o=>{const v=h.carga[o], r=s.reserva[o], cr=h.crisis.includes(o);
       const ent=h.sumado?h.sumado[o]||0:0, sal=h.recuperado?h.recuperado[o]||0:0;
-      return `<p class="lbl" style="margin:9px 0 3px">${o}
+      return `<p class="lbl" style="margin:9px 0 3px">${org$(o)}
         <span class="val">${num(v)} de ${Math.round(r)}<span class="u">UTX</span>${cr?" ⚠":""}</span></p>
         ${barrita(v,r,v>r?"var(--blood)":v>r*0.6?"var(--amber)":"var(--phos)")}
         <div class="flujo">
@@ -111,11 +113,11 @@ export function tabVitales(s,h,p){
         </div>`}).join("")}
     <div class="det" style="margin-top:10px">
       <div class="kv"><span>Daño manifestado <span style="color:var(--faint)">(va detrás de la carga)</span></span><b class="u">UTX</b></div>
-      ${org.map(o=>`<div class="kv"><span style="padding-left:8px">${o}</span>
+      ${org.map(o=>`<div class="kv"><span style="padding-left:8px">${org$(o)}</span>
         <b>${num(h.dano[o]||0)}${delta(h.dano[o]||0,p?(p.dano[o]||0):undefined)}</b></div>`).join("")}
       <div class="kv"><span>Protector en circulación</span><b>${num(h.prot)}<span class="u">µg/mL</span>${delta(h.prot,p?p.prot:undefined)}</b></div>
       <div class="kv"><span>Reducción de daño que aplica</span><b>${h.prot>0.5?Math.round(60*(1-Math.exp(-h.prot/70)))+"%":"—"}</b></div>
-      <div class="kv"><span>Episodios críticos</span><b style="color:${h.crisis.length?'var(--blood)':'var(--dim)'}">${h.crisis.length?h.crisis.join(", "):"ninguno"}</b></div>
+      <div class="kv"><span>Episodios críticos</span><b style="color:${h.crisis.length?'var(--blood)':'var(--dim)'}">${h.crisis.length?h.crisis.map(org$).join(", "):"ninguno"}</b></div>
       <div class="kv"><span>Estado</span><b>${h.vivo?"en observación":"FALLECIDO"}</b></div>
     </div>
     <div class="det">

@@ -67,7 +67,7 @@ and reserve, which is why the tissue assay is a guide rather than an answer.
 
 ## Economy and time
 
-The calendar is real: the clinic opens on 3 March 1987 and every protocol
+The calendar is real: the clinic opens on 4 March 2030 and every protocol
 costs days. Rent and salaries land on the first of each month whether or not
 there was work, which is what stops the player from researching quietly for a
 season. Contracts expire on a date.
@@ -104,3 +104,14 @@ longer does more than an illustration would.
   contracts from it is a small step.
 - **Translation.** Player-facing strings live in `src/data/` and `src/ui/` but
   are not extracted. Pulling them into a locale map is the next step.
+
+## Setting and look
+
+The game is set in **2030**. The interface is deliberately not a game HUD: it is
+the lab-management software a small clinic would be stuck with, rendered in
+pixel art on purpose — paper and office grey, window title bars, bevelled
+buttons, a pixel typeface, and a phone-shaped column on desktop. Everything
+visual lives in `src/ui/styles.css` as CSS variables (`:root`) plus one theme
+block at the end, so re-skinning does not touch game code.
+
+Saves from the first prototype (which started in 1987) are shifted to 2030 on load.

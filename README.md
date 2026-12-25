@@ -136,3 +136,9 @@ yet extracted for translation; see `docs/design.md` for where that would go.
 See `docs/contributing.md`. Changes to the engine need a test that pins the
 behaviour, and any tuning change must keep `tests/campaign.test.js` green —
 every contract has to stay winnable.
+
+## Credits
+
+The pixel typeface is [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
+licensed under the SIL Open Font License 1.1 (see `src/ui/fonts/OFL.txt`).
+It is embedded in the build, so the game never loads anything from the network.

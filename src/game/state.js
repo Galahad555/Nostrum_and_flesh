@@ -6,7 +6,7 @@
  */
 
 const G = {
-  fecha:{d:3,m:3,a:1987}, caja:2000000, idx:0, hechos:0,
+  fecha:{d:4,m:3,a:2030}, caja:2000000, idx:0, hechos:0,
   formulas:[], plantel:[], historial:[], candidatos:[], sujetos:[],
   partes:{retinoico:1.0, hidroxiapatita:1.4, hialuronidasa:0, salina:1.0,
           dmso:0, colchicina:0, colageno:0, epo:0, deferoxamina:0, magnesio:0, citrato:0},

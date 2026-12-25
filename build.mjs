@@ -52,6 +52,14 @@ export function stripModuleSyntax(source) {
     .trim();
 }
 
+/** Inline the pixel fonts as base64 so the build stays a single file. */
+function styles() {
+  const font = (w) => readFileSync(join(root, `src/ui/fonts/PixelifySans-${w}.woff2`)).toString('base64');
+  return read('src/ui/styles.css')
+    .replace('__FONT_400__', font(400))
+    .replace('__FONT_700__', font(700));
+}
+
 export function bundle() {
   const body = ORDER.map((f) => `/* ${'='.repeat(6)} ${f} ${'='.repeat(6)} */\n` +
     stripModuleSyntax(read(f))).join('\n\n');
@@ -59,7 +67,7 @@ export function bundle() {
     'if (!G.vence) G.vence = sumarDias(G.fecha, 52);\n' +
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();\n';
   return read('src/ui/shell.html')
-    .replace('__STYLES__', '<style>\n' + read('src/ui/styles.css') + '</style>')
+    .replace('__STYLES__', '<style>\n' + styles() + '</style>')
     .replace('__SCRIPT__', '<script>\n' + body + boot + '</script>');
 }
 

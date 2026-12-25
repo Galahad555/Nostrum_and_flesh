@@ -1,5 +1,5 @@
 /**
- * In-world calendar. The clinic opens on 3 March 1987 and every protocol
+ * In-world calendar. The clinic opens on 4 March 2030 and every protocol
  * costs real days; fixed costs land on the first of each month.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
