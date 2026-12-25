@@ -18,7 +18,7 @@ function guardar(){
 }
 export function cargar(){
   try{
-    const d=JSON.parse(localStorage.getItem("nostrum_flesh_v2")||"null");
+    const d=JSON.parse(localStorage.getItem("nostrum_flesh_v2")||localStorage.getItem("vesalio_v2")||"null");
     if(!d) return false;
     Object.assign(G,{fecha:d.fecha,caja:d.caja,formulas:d.formulas||[],
       plantel:d.plantel||[],idx:d.idx||0,hechos:d.hechos||0,
@@ -30,6 +30,6 @@ export function cargar(){
 }
 export function borrarPartida(){
   if(!confirm("¿Borrar la partida y empezar de nuevo?")) return;
-  try{ localStorage.removeItem("nostrum_flesh_v2"); }catch(e){}
+  try{ localStorage.removeItem("nostrum_flesh_v2"); localStorage.removeItem("vesalio_v2"); }catch(e){}
   location.reload();
 }
