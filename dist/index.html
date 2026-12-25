@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nostrum &amp; Flesh · División de Adaptación</title>
+<style>
+:root{
+  --bg:#0a0f0c; --panel:#111a14; --panel2:#17231b; --line:#2a3b31; --line2:#3d5447;
+  --ink:#cfdcd2; --dim:#7a8f84; --faint:#55675d;
+  --phos:#7fe3a4; --amber:#e3ab4c; --blood:#c4564a; --bone:#e9e3d3; --viol:#9b86c9;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:var(--mono);font-size:13px;line-height:1.45;overscroll-behavior:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+  opacity:.5;mix-blend-mode:multiply}
+#app{max-width:560px;margin:0 auto;padding:0 0 72px}
+#fija{position:sticky;top:0;z-index:49;display:none;background:#0d1410;
+  border-bottom:1px solid var(--line2);padding:7px 14px;box-shadow:0 6px 12px rgba(0,0,0,.5)}
+#fija.on{display:block}
+#fija .f1{display:flex;justify-content:space-between;align-items:baseline}
+#fija .f1 b{font-size:15px;color:var(--phos);letter-spacing:.04em}
+#fija .f1 s{text-decoration:none;font-size:9px;letter-spacing:.16em;color:var(--faint);text-transform:uppercase}
+#fija .f2{display:flex;gap:12px;font-size:9.5px;letter-spacing:.08em;color:var(--dim);margin-top:3px;flex-wrap:wrap}
+#fija .f2 i{font-style:normal;color:var(--bone)}
+#fija.caro .f1 b{color:var(--blood)}
+.scrub{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.scrub button{flex:0 0 auto;width:42px;height:38px;background:var(--panel2);
+  border:1px solid var(--line2);color:var(--phos);font-family:var(--mono);font-size:14px;cursor:pointer}
+.scrub button[disabled]{color:var(--faint);opacity:.4}
+.scrub button:active{background:var(--line2)}
+.scrub .sd{flex:1;text-align:center}
+.scrub .sd b{display:block;font-size:17px;color:var(--bone);letter-spacing:.1em}
+.scrub .sd s{text-decoration:none;font-size:9px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.rowtab{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+.tb{flex:1 0 auto;padding:7px 9px;background:var(--panel2);border:1px solid var(--line2);
+  color:var(--dim);font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;
+  text-transform:uppercase;cursor:pointer;white-space:nowrap}
+.tb.on{border-color:var(--phos);color:var(--phos);background:rgba(127,227,164,.1)}
+
+/* ---------- barra superior ---------- */
+header{position:sticky;top:0;z-index:50;background:linear-gradient(#0d1410,#0a0f0c);
+  border-bottom:1px solid var(--line);padding:10px 14px 8px}
+.brand{display:flex;align-items:baseline;gap:8px}
+.brand b{font-size:15px;letter-spacing:.3em;color:var(--phos);font-weight:600}
+.brand span{font-size:9px;letter-spacing:.18em;color:var(--faint);text-transform:uppercase}
+.hud{display:flex;gap:14px;margin-top:6px;font-size:10px;letter-spacing:.1em;color:var(--dim)}
+.hud b{color:var(--bone);font-weight:600}
+
+/* ---------- paneles ---------- */
+section{display:none;padding:14px}
+section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
+.card>h3{margin:0;padding:7px 11px;font-size:9.5px;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--faint);border-bottom:1px solid var(--line);
+  background:var(--panel2);font-weight:600;display:flex;justify-content:space-between}
+.card>div{padding:11px}
+.lbl{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);
+  margin:0 0 5px;font-weight:600}
+
+/* ---------- expediente ---------- */
+.exp-code{font-size:17px;letter-spacing:.14em;color:var(--amber)}
+.exp-cli{font-size:11px;color:var(--dim);margin-top:2px}
+.exp-txt{margin:9px 0 0;color:var(--ink);font-size:12.5px;border-left:2px solid var(--line2);
+  padding-left:9px}
+.pago{color:var(--phos);font-size:14px;letter-spacing:.06em}
+ul.cl{list-style:none;margin:0;padding:0}
+ul.cl li{display:flex;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:12px}
+ul.cl li:first-child{border-top:0}
+.tag{flex:0 0 auto;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:1px 5px;border:1px solid var(--line2);color:var(--dim);height:fit-content;
+  margin-top:2px;min-width:74px;text-align:center}
+.tag.objetivo,.tag.minimo{border-color:#3e6b50;color:var(--phos)}
+.tag.estetica,.tag.prohibicion{border-color:#6b5a30;color:var(--amber)}
+.tag.integridad,.tag.encubrimiento{border-color:#6b3a34;color:var(--blood)}
+.chk{flex:0 0 16px;font-weight:700}
+.ok{color:var(--phos)} .no{color:var(--blood)}
+
+/* ---------- banco / mezclador ---------- */
+.rx{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}
+.rx:first-child{border-top:0}
+.rx-n{flex:1;min-width:0}
+.rx-n b{display:block;font-size:12px;font-weight:500;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rx-n i{font-style:normal;font-size:9px;letter-spacing:.08em;color:var(--faint);
+  text-transform:uppercase}
+.mec{display:inline-block;padding:0 4px;border:1px solid var(--line2);font-size:8px;
+  letter-spacing:.08em;text-transform:uppercase;margin-right:5px;color:var(--dim)}
+.step{display:flex;align-items:center;gap:0;flex:0 0 auto}
+.step button{width:26px;height:26px;background:var(--panel2);border:1px solid var(--line2);
+  color:var(--ink);font-family:var(--mono);font-size:14px;cursor:pointer;padding:0}
+.step button:active{background:var(--line2)}
+.step span{width:40px;text-align:center;font-size:12px;color:var(--bone);
+  border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);height:26px;
+  line-height:25px}
+.rx.active{background:rgba(127,227,164,.045)}
+.rx.active .rx-n b{color:var(--phos)}
+
+input[type=range]{width:100%;accent-color:#7fe3a4;height:22px;background:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pick{flex:1 1 auto;min-width:62px;padding:6px 4px;text-align:center;background:var(--panel2);
+  border:1px solid var(--line2);color:var(--dim);font-family:var(--mono);font-size:10px;
+  letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.pick.on{border-color:var(--phos);color:var(--phos);background:rgba(127,227,164,.1)}
+.val{color:var(--bone);float:right;font-size:11px}
+.warn{border-left:2px solid var(--amber);padding:5px 8px;margin-top:8px;font-size:11px;
+  color:var(--amber);background:rgba(227,171,76,.06)}
+.warn.bad{border-color:var(--blood);color:var(--blood);background:rgba(196,86,74,.07)}
+
+button.go{width:100%;padding:13px;background:rgba(127,227,164,.1);border:1px solid var(--phos);
+  color:var(--phos);font-family:var(--mono);font-size:12px;letter-spacing:.24em;
+  text-transform:uppercase;cursor:pointer;font-weight:600}
+button.go:active{background:rgba(127,227,164,.22)}
+button.go[disabled]{opacity:.35;border-color:var(--line2);color:var(--dim)}
+button.gh{width:100%;padding:10px;background:transparent;border:1px solid var(--line2);
+  color:var(--dim);font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;
+  text-transform:uppercase;cursor:pointer;margin-top:8px}
+
+/* ---------- informe ---------- */
+#log{font-size:11.5px;line-height:1.7;max-height:300px;overflow-y:auto}
+#log div{display:flex;gap:7px;padding:1px 0}
+#log .d{color:var(--faint);flex:0 0 34px}
+#log .t{flex:1}
+.l-rasgo .t{color:var(--phos)} .l-vis .t{color:var(--amber)}
+.l-crisis .t{color:var(--blood);font-weight:600}
+.l-sintesis .t{color:var(--viol)} .l-hallazgo .t{color:var(--amber)}
+.l-dosis .t{color:var(--dim)}
+.bar{height:5px;background:var(--panel2);border:1px solid var(--line);position:relative}
+.bar i{display:block;height:100%;background:var(--phos)}
+.bar i.hi{background:var(--amber)} .bar i.max{background:var(--blood)}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+td{padding:4px 0;border-top:1px dashed var(--line)}
+td:last-child{text-align:right;color:var(--bone)}
+.card table.izq td:last-child{text-align:left;padding-left:14px}
+.card table.izq td:first-child{width:18px;color:var(--phos)}
+tr:first-child td{border-top:0}
+.stamp{margin:12px 0 0;padding:10px;border:2px solid var(--blood);color:var(--blood);
+  text-align:center;letter-spacing:.3em;font-size:14px;font-weight:700;
+  transform:rotate(-1.2deg);text-transform:uppercase}
+.stamp.ok{border-color:var(--phos);color:var(--phos);transform:rotate(.8deg)}
+.empty{color:var(--faint);text-align:center;padding:28px 10px;font-size:11.5px;
+  letter-spacing:.1em}
+
+/* ---------- navegacion ---------- */
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;
+  max-width:560px;z-index:60;display:flex;background:#0d1410;
+  border-top:1px solid var(--line);border-left:1px solid var(--line);
+  border-right:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:11px 2px;background:transparent;border:0;border-top:2px solid transparent;
+  color:var(--faint);font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;
+  text-transform:uppercase;cursor:pointer}
+nav button.on{color:var(--phos);border-top-color:var(--phos);background:rgba(127,227,164,.05)}
+nav button b{display:block;font-size:14px;font-weight:400;margin-bottom:1px}
+
+/* ---------- glosario ---------- */
+.g{border-bottom:1px dotted var(--phos);color:var(--phos);cursor:pointer}
+.g:active{background:rgba(127,227,164,.18)}
+#sheet{position:fixed;inset:0;z-index:200;display:none;background:rgba(0,0,0,.68)}
+#sheet.on{display:block}
+#sheet .pan{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;
+  max-width:560px;background:var(--panel);border-top:2px solid var(--phos);
+  padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:72vh;overflow-y:auto}
+#sheet h4{margin:0 0 8px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--phos);font-weight:600}
+#sheet p{margin:0;font-size:12.5px;color:var(--ink);line-height:1.6}
+#sheet b{color:var(--bone)} #sheet i{color:var(--amber);font-style:normal}
+#sheet .x{position:absolute;top:10px;right:12px;color:var(--faint);font-size:18px;cursor:pointer}
+
+/* ---------- ficha de reactivo ---------- */
+.det{padding:8px 0 10px;border-top:1px dashed var(--line);font-size:11px;color:var(--dim)}
+.det .kv{display:flex;justify-content:space-between;padding:2px 0}
+.det .kv b{color:var(--bone);font-weight:500}
+.minib{height:4px;background:var(--panel2);border:1px solid var(--line);margin:2px 0 5px}
+.minib i{display:block;height:100%;background:var(--phos)}
+.more{font-size:9px;letter-spacing:.1em;color:var(--faint);cursor:pointer;
+  text-transform:uppercase;padding:2px 0}
+.phwin{position:relative;height:16px;margin:3px 0 7px;background:var(--panel2);
+  border:1px solid var(--line)}
+.phwin u{position:absolute;top:0;bottom:0;background:rgba(127,227,164,.22);
+  border-left:1px solid var(--phos);border-right:1px solid var(--phos)}
+.phwin s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--amber);
+  text-decoration:none}
+.phwin em{position:absolute;left:4px;top:1px;font-style:normal;font-size:9px;color:var(--dim)}
+
+/* ---------- proyeccion ---------- */
+.proy{margin:6px 0 10px}
+.proy .t{display:flex;justify-content:space-between;font-size:10.5px;margin-bottom:2px}
+.proy .t b{color:var(--bone);font-weight:500}
+.track{position:relative;height:13px;background:var(--panel2);border:1px solid var(--line)}
+.track i{display:block;height:100%;background:rgba(127,227,164,.5)}
+.track i.off{background:rgba(227,171,76,.45)}
+.track u{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--line2);
+  text-decoration:none}
+.track u.hit{background:var(--bone)}
+.track em{position:absolute;top:14px;font-style:normal;font-size:8px;color:var(--faint)}
+.leyenda{font-size:10px;color:var(--faint);margin-top:16px;line-height:1.5}
+
+/* ---------- informe en vivo ---------- */
+#dia{font-size:11px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+.l-sintoma .t{color:var(--bone)}
+.l-medicion .t{color:var(--dim)}
+#skip{float:right;font-size:9px;letter-spacing:.14em;color:var(--faint);cursor:pointer;
+  text-transform:uppercase;border:1px solid var(--line2);padding:1px 7px}
+.cuenta{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:6px 0;border-bottom:1px dotted var(--line)}
+.cuenta .cl1{flex:1;min-width:0}
+.cuenta .cl1 span{display:block;font-size:11.5px;color:var(--ink)}
+.cuenta .cl1 i{display:block;font-style:normal;font-size:9.5px;color:var(--faint);line-height:1.3}
+.cuenta .cl1 i .g,.cuenta .cl1 i span{font-size:inherit;color:inherit;border:0}
+.cuenta>b{flex:0 0 auto;font-size:14px;color:var(--ink);font-weight:500}
+.cuenta.res{border-bottom:0;border-top:1px solid var(--line2);margin-top:2px}
+.cuenta.res .cl1 span{color:var(--phos)}
+.cuenta.res>b{color:var(--phos);font-size:16px}
+.u{font-size:9.5px;color:var(--faint);font-weight:400;letter-spacing:.06em;margin-left:2px}
+.cuenta>b .u{font-size:10px}
+.flujo{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:9.5px;color:var(--faint);
+  margin:4px 0 2px;letter-spacing:.04em}
+.flujo b{color:var(--ink);font-weight:500}
+.flujo2{margin:2px 0 8px;padding-left:2px}
+
+/* ---------- v2 ---------- */
+.frm{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line)}
+.frm:first-child{border-top:0}
+.frm>div{flex:1;min-width:0;cursor:pointer}
+.frm b{display:block;font-size:12px;color:var(--phos);font-weight:500}
+.frm i{display:block;font-style:normal;font-size:9.5px;color:var(--faint);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frm button{flex:0 0 auto;width:28px;height:28px;background:var(--panel2);
+  border:1px solid var(--line2);color:var(--dim);font-family:var(--mono);cursor:pointer}
+.suj{border:1px solid var(--line);padding:9px;margin-bottom:9px;background:var(--panel2);cursor:pointer}
+.suj.sel{border-color:var(--phos);background:rgba(127,227,164,.07)}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.sh b{font-size:13px;color:var(--bone);letter-spacing:.08em}
+.sh span{font-size:9px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+.suj.sel .sh span{color:var(--phos)}
+.emp{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-top:1px dashed var(--line)}
+.emp:first-child{border-top:0}
+.emp>div{flex:1;min-width:0}
+.emp b{display:block;font-size:12px;color:var(--ink);font-weight:500}
+.emp i{display:block;font-style:normal;font-size:10px;color:var(--faint);line-height:1.4}
+.emp button{flex:0 0 auto;width:28px;height:28px;background:var(--panel2);
+  border:1px solid var(--line2);color:var(--dim);font-family:var(--mono);cursor:pointer}
+.emp button.mas{width:auto;padding:0 10px;height:30px;font-size:10px;letter-spacing:.08em;
+  border-color:var(--phos);color:var(--phos)}
+.hist{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line);cursor:pointer}
+.hist:first-child{border-top:0}
+.hist>div{flex:1;min-width:0}
+.hist b{display:block;font-size:11px;color:var(--ink);font-weight:500}
+.hist i{display:block;font-style:normal;font-size:9.5px;color:var(--faint);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist span{flex:0 0 auto;font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 6px;border:1px solid var(--line2);color:var(--dim)}
+.hist span.ok{border-color:#3e6b50;color:var(--phos)}
+.hist span.no{border-color:#6b3a34;color:var(--blood)}
+button.go.seco{border-color:var(--line2);color:var(--dim);background:var(--panel2)}
+button.go.seco:active{background:var(--line2)}
+.pago{color:var(--phos)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><b>NOSTRUM &amp; FLESH</b><span>División de adaptación</span></div>
+    <div class="hud">
+      <span><b id="h-fecha">—</b></span>
+      <span>CAJA <b id="h-caja">—</b></span>
+      <span>CONTRATOS <b id="h-done">0</b></span>
+    </div>
+  </header>
+
+  <div id="fija"></div>
+  <section id="s-exp" class="on"></section>
+  <section id="s-banco"></section>
+  <section id="s-suj"></section>
+  <section id="s-inf"><div class="empty">Sin informe.<br>Ejecutá un protocolo en el banco.</div></section>
+  <section id="s-ofi"></section>
+</div>
+
+<div id="sheet" onclick="cerrarG(event)"><div class="pan"><span class="x" onclick="cerrarG()">✕</span><h4 id="sh-t"></h4><p id="sh-b"></p></div></div>
+<nav>
+  <button data-go="s-exp" class="on"><b>▤</b>Caso</button>
+  <button data-go="s-banco"><b>⬡</b>Banco</button>
+  <button data-go="s-suj"><b>☖</b>Sujetos</button>
+  <button data-go="s-inf"><b>▦</b>Informe</button>
+  <button data-go="s-ofi"><b>▣</b>Oficina</button>
+</nav>
+<script>
+/* ====== src/data/tissues.js ====== */
+/**
+ * Body compartments: a tissue paired with an anatomical region.
+ * Targeting a region instead of a whole tissue is what makes precision possible.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const COMP = [
+ ["cartilago","distal"],["cartilago","axial"],["cartilago","craneal"],
+ ["dermico","general"],["muscular","general"],["hematopoyetico","medula"],
+ ["nervioso","central"],["visceral","hepatorenal"]];
+const K = c => c[0]+"/"+c[1];
+const NOMBRE_COMP = {
+ "cartilago/distal":"Cartílago distal (manos y pies)",
+ "cartilago/axial":"Cartílago axial (costillas, columna)",
+ "cartilago/craneal":"Cartílago craneal (mandíbula, cara)",
+ "dermico/general":"Dermis", "muscular/general":"Músculo",
+ "hematopoyetico/medula":"Médula ósea", "nervioso/central":"Sistema nervioso",
+ "visceral/hepatorenal":"Víscera hepatorrenal"};
+
+/* ====== src/data/reagents.js ====== */
+/**
+ * Reagent catalogue. Real compound names, invented in-world behaviour.
+ *
+ * No reagent declares an effect. Each declares properties; what happens
+ * when it meets a body is computed by the engine.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const CAT = {
+ salina:{n:"Solución salina",mec:"vehiculo",af:{},pot:0,vm:1,lip:0,
+   carga:{},ph:[6.5,7.5],pur:1,precio:1,nota:"Base inerte. No cruza nada."},
+ dmso:{n:"Dimetilsulfóxido",mec:"vehiculo",af:{},pot:0,vm:8,lip:.95,
+   carga:{higado:8},ph:[4,9],pur:.98,precio:12,nota:"Arrastra consigo todo lo que lleve."},
+ hialuronidasa:{n:"Hialuronidasa",mec:"vehiculo",af:{},pot:0,vm:4,lip:.1,
+   carga:{inmune:6},ph:[6.4,7.4],pur:.95,precio:40,nota:"Dispersa la dosis donde se inyecta."},
+ retinoico:{n:"Ácido retinoico",mec:"regulador",
+   af:{"cartilago/distal":.80,"cartilago/axial":.80,"cartilago/craneal":.80,"dermico/general":.55},
+   pot:72,vm:14,lip:.80,carga:{higado:34,rinon:8},ph:[6.8,8.5],pur:.97,precio:90,
+   nota:"Potente y sucio: toca todo cartílago que encuentre."},
+ colchicina:{n:"Colchicina",mec:"inhibidor",
+   af:Object.fromEntries(COMP.map(c=>[K(c),.45])),
+   pot:65,vm:10,lip:.5,carga:{higado:45,rinon:30},ph:[5.5,7.5],pur:.99,precio:60,
+   nota:"Margen estrecho entre freno y daño."},
+ hidroxiapatita:{n:"Hidroxiapatita",mec:"andamio",
+   af:{"cartilago/distal":.70,"cartilago/axial":.70,"cartilago/craneal":.70},
+   pot:55,vm:72,lip:.05,carga:{rinon:12},ph:[6.5,8.0],pur:.96,precio:35,
+   nota:"Material para hueso nuevo. Inútil sin un regulador."},
+ colageno:{n:"Colágeno tipo I",mec:"andamio",
+   af:{"dermico/general":.75,"muscular/general":.30},
+   pot:48,vm:96,lip:.05,carga:{},ph:[5.5,7.0],pur:.94,precio:30,
+   nota:"Lento, voluminoso, casi sin toxicidad."},
+ epo:{n:"Eritropoyetina",mec:"regulador",af:{"hematopoyetico/medula":.95},
+   pot:80,vm:20,lip:.2,carga:{inmune:5},ph:[6.8,7.6],pur:.99,precio:120,
+   nota:"Sube el transporte de oxígeno. Espesa la sangre."},
+ deferoxamina:{n:"Deferoxamina",mec:"protector",af:{},pot:60,vm:16,lip:.3,
+   carga:{},ph:[5.0,7.5],pur:.97,precio:150,nota:"Limpia carga oxidativa. Caro."},
+ magnesio:{n:"Sulfato de magnesio",mec:"inhibidor",
+   af:{"nervioso/central":.6,"muscular/general":.5},
+   pot:40,vm:6,lip:.1,carga:{rinon:10},ph:[5.5,8.5],pur:1,precio:8,
+   nota:"Baja la excitabilidad. Contiene convulsiones."},
+ citrato:{n:"Citrato de sodio",mec:"vehiculo",af:{},pot:0,vm:12,lip:0,
+   carga:{},ph:[3,9.5],pur:1,precio:3,nota:"Estabilizador. Amplía la ventana de pH."}};
+
+/* ====== src/data/routes.js ====== */
+/**
+ * Administration routes. Each decides how much of a dose arrives and where.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const VIAS = {
+ local:{b:1.00*0.95,l:0,loc:.75,n:"Local"}, iv:{b:1,l:0,loc:0,n:"Intravenosa"},
+ im:{b:.85,l:.05,loc:0,n:"Intramuscular"}, oral:{b:.10,l:.22,loc:0,n:"Oral"},
+ topica:{b:.04,l:.50,loc:.30,n:"Tópica"}};
+
+/* ====== src/data/traits.js ====== */
+/**
+ * Traits a subject can develop.
+ *
+ * Six fields each: tissue, triggering mechanism, per-stage thresholds in UR,
+ * whether it needs scaffold material, the stage at which it becomes visible,
+ * and whether it reverts when treatment stops.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const RASGOS = [
+ {n:"Falanges alargadas",c:"cartilago/distal",m:"regulador",u:[100,230,420,680],and:1,vis:3,rev:0},
+ {n:"Caja torácica engrosada",c:"cartilago/axial",m:"regulador",u:[125,280,480,760],and:1,vis:2,rev:0},
+ {n:"Prominencia mandibular",c:"cartilago/craneal",m:"regulador",u:[115,255,445,710],and:1,vis:1,rev:0},
+ {n:"Piel engrosada",c:"dermico/general",m:"regulador",u:[75,180,330,530],and:0,vis:2,rev:0},
+ {n:"Eritrocitosis",c:"hematopoyetico/medula",m:"regulador",u:[260,600,1100,1800],and:0,vis:4,rev:1},
+ {n:"Umbral de dolor elevado",c:"nervioso/central",m:"inhibidor",u:[175,380,635,965],and:0,vis:4,rev:0}];
+
+/* ====== src/data/glossary.js ====== */
+/**
+ * In-game glossary. Every underlined term in the UI resolves here.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const GLOS = {
+ UR:["UR · unidad de remodelación","La unidad en que se mide el cambio estructural de un tejido. 1 UR es el cambio que produce un punto de señal sostenido durante un día. Se mide en UR el crecimiento que el regulador pide, el material que el andamio aporta, el crecimiento que realmente se logra y los umbrales de cada etapa. Al estar todo en la misma unidad, los números se comparan directo."],
+ UTX:["UTX · unidad de toxicidad","La unidad en que se mide el castigo a cada órgano. La reserva de cada sujeto también está en UTX: si la carga supera a la reserva, ese órgano falla. Un sujeto estándar arranca con unas 100 UTX de reserva por órgano, pero cada persona trae la suya."],
+ ugml:["µg/mL · concentración","Cuánto compuesto hay circulando en ese tejido en ese momento. Sube de golpe con cada toma y después baja sola según la vida media. El pico de µg/mL de cada día es lo que determina el daño; el acumulado a lo largo del tiempo es lo que determina el efecto."],
+ DP:["DP · dosis patrón","La unidad de cantidad administrada. 1 DP es la dosis de referencia del laboratorio para un reactivo. Cuando ponés un reactivo en 1,2 estás poniendo 1,2 dosis patrón de ese reactivo, y el multiplicador de la pauta escala todo el conjunto."],
+ seco:["Ensayo en tejido","Una corrida completa sobre cultivo de tejido estándar en vez de una persona. Cuesta una fracción y solo dos días, no consume ningún sujeto y te devuelve la misma simulación de 30 días. Lo que no te da son los síntomas ni la variación del sujeto real: el tejido no es nadie en particular, así que una persona con sensibilidad alta o reserva baja se va a desviar de lo que viste acá."],
+ banco:["Banco de síntesis","La pantalla donde armás el compuesto: elegís reactivos y sus cantidades, el pH al que los mezclás, por dónde se administra y cómo se reparte en el tiempo."],
+ etapa:["Etapa","Cuánto avanzó un cambio en el cuerpo, de 0 a 4. <b>0</b> nada · <b>1</b> solo se ve en una radiografía · <b>2</b> un médico lo mide pero nadie lo nota mirando · <b>3</b> se nota si prestás atención · <b>4</b> se ve de lejos. Los contratos piden etapas concretas, y pasarse suele ser tan malo como no llegar."],
+ exposicion:["Exposición acumulada","La cantidad total de señal que recibió una región del cuerpo a lo largo del tratamiento. Es lo que hace avanzar las etapas. Se acumula: diez dosis chicas suman casi lo mismo que una grande."],
+ carga:["Carga orgánica","Cuánto castigaste cada órgano, de 0 a 100. Sube con el <b>pico</b> de concentración, no con el total: una dosis grande de golpe hace mucho más daño que la misma cantidad repartida. Baja sola con los días. Si pasa de 100, el órgano falla."],
+ reserva:["Reserva","Lo que cada órgano aguanta antes de fallar. Arranca en 100. Si la carga la supera hay una crisis; con dos órganos en crisis el sujeto no se recupera."],
+ crisis:["Episodio crítico","Un órgano superó su reserva. El sujeto sobrevive al primero, pero queda registrado y varios contratos lo prohíben explícitamente. Dos crisis y se cierra el expediente."],
+ pico:["Pico","La concentración más alta que alcanzó el compuesto en un día. Es lo que determina el daño a los órganos. Repartir la misma cantidad en más tomas baja el pico sin bajar la exposición total."],
+ afinidad:["Afinidad tisular","A qué tejidos llega un reactivo, de 0 a 1 en cada uno. Un reactivo con afinidad al cartílago llega a <i>todo</i> el cartílago del cuerpo, no solo al que te interesa. De ahí salen los efectos colaterales."],
+ lipofilia:["Lipofilia","Qué tan bien atraviesa membranas y barreras, de 0 a 1. Alta significa que cruza la piel y llega al sistema nervioso. Baja significa que necesita inyección directa."],
+ vidamedia:["Vida media","Cuántas horas tarda en reducirse a la mitad. Larga significa exposición lenta y sostenida con poco pico; corta significa un golpe fuerte y breve."],
+ potencia:["Potencia","Cuánta señal entrega por unidad de dosis, de 0 a 100. Multiplica tanto el efecto buscado como el daño."],
+ pureza:["Pureza","Qué tan confiable es el lote. Por debajo de 1, parte de lo que pagaste no hace nada."],
+ ph:["pH de la mezcla","La acidez a la que sintetizás. <b>Cada reactivo tiene una ventana de pH donde sobrevive.</b> Si lo mezclás fuera de su ventana, pierde potencia. Si la degradación es fuerte y era un regulador o un inhibidor, aparece un <b>subproducto</b>: un compuesto nuevo con el mecanismo invertido que nadie diseñó. Tenés que buscar un pH donde entren todos los reactivos que usás a la vez."],
+ subproducto:["Subproducto","Un compuesto que no estaba en el catálogo, nacido de un reactivo que degradó. Conserva la afinidad del original pero con el mecanismo dado vuelta: un regulador se vuelve inhibidor. A veces arruina el tratamiento y a veces es justo lo que necesitabas."],
+ guia:["Guía de expresión","Un ligando caro que se activa solo donde cierta región del cuerpo tiene su firma genética encendida. Sin guía, un regulador de cartílago toca manos, costillas y mandíbula por igual. Con guía, el 90% de la dosis cae donde la apuntaste. Es la diferencia entre un trabajo de laboratorio y una chapucería."],
+ via:["Vía de administración","Por dónde entra el compuesto. Cambia cuánto llega, a dónde y qué tan rápido. La vía equivocada puede volver inútil un compuesto bien diseñado."],
+ dosis:["Dosis por toma","El multiplicador de cantidad en cada aplicación. Sube el efecto y sube el pico de daño, pero el daño crece más rápido que el efecto."],
+ pauta:["Pauta","Cómo repartís el tratamiento en el tiempo: cuántas tomas y cada cuántos días. La misma cantidad total repartida en más tomas da casi la misma exposición con mucho menos daño."],
+ regulador:["Regulador","Enciende programas que el cuerpo ya sabe ejecutar. Es el único mecanismo que produce cambios morfológicos de verdad. Sin un regulador no pasa nada."],
+ inhibidor:["Inhibidor","Frena una vía. Sirve para apagar lo que no querés que crezca y para contener un proceso que se fue de control."],
+ andamio:["Andamio","Aporta material físico. Un regulador sin andamio enciende la orden y el cuerpo no tiene con qué construir: el cambio se frena en etapa 1 y empieza a desarmar al sujeto para sacar material."],
+ vehiculo:["Vehículo","No hace nada por sí mismo. Lleva a los demás y define qué barreras cruzan."],
+ protector:["Protector","Absorbe daño orgánico. Es lo que te deja subir la potencia sin matar al sujeto."],
+ potenciador:["Potenciador","Amplifica a sus compañeros de mezcla sin aportar dirección propia. Barato y peligroso."],
+ proyeccion:["Proyección","Lo que el laboratorio calcula <i>antes</i> de aplicar nada, a partir de la mezcla y la pauta. Tiene margen de error: la pureza de los lotes y el sujeto concreto mueven el resultado real."],
+ Eritrocitosis:["Eritrocitosis","Aumento de glóbulos rojos. El sujeto transporta más oxígeno, que es lo que querés para altura o buceo. El costo es que la sangre se vuelve más espesa y cuesta más bombearla. Es uno de los pocos cambios que se revierten solos al suspender el tratamiento."],
+ "Falanges alargadas":["Falanges alargadas","Los huesos de los dedos se alargan. En etapa 2 es un par de milímetros que solo se ven midiendo; en etapa 4 la mano cambia de forma visiblemente. Es permanente."],
+ "Caja torácica engrosada":["Caja torácica engrosada","Las costillas y el cartílago costal se refuerzan y el tórax gana volumen. Sirve para presión y frío. Se nota desde etapa 2."],
+ "Prominencia mandibular":["Prominencia mandibular","La mandíbula crece hacia adelante. Casi nunca lo pide nadie: aparece como efecto colateral cuando usás un regulador de cartílago sin apuntarlo. <b>Se nota desde la etapa 1</b>, así que arruina cualquier contrato que exija discreción."],
+ "Piel engrosada":["Piel engrosada","La dermis gana espesor y resistencia. Aguanta calor, abrasión y químicos. No necesita andamio óseo pero sí colágeno para que quede bien."],
+ "Umbral de dolor elevado":["Umbral de dolor elevado","El sujeto siente menos dolor. Vive en el sistema nervioso, así que es lento, caro, irreversible, y lo que más rompe a la persona."],
+ "cartilago/distal":["Cartílago distal","El cartílago de manos y pies. Es donde viven las falanges."],
+ "cartilago/axial":["Cartílago axial","Costillas y columna."],
+ "cartilago/craneal":["Cartílago craneal","Mandíbula y huesos de la cara."],
+ "dermico/general":["Dermis","La piel, en todo el cuerpo."],
+ "muscular/general":["Músculo","La masa muscular."],
+ "hematopoyetico/medula":["Médula ósea","Donde se fabrica la sangre."],
+ "nervioso/central":["Sistema nervioso","Cerebro y médula espinal. Protegido por una barrera que solo cruzan los compuestos muy lipofílicos."],
+ "visceral/hepatorenal":["Víscera hepatorrenal","Hígado y riñones. Es tu margen de seguridad: si lo gastás, no hay suero que aguante."]
+};
+
+/* ====== src/data/symptoms.js ====== */
+/**
+ * Subjective symptoms and clinical measurements reported in the daily log.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const SINT_ORG = {
+ higado:[[14,"náuseas al despertar"],[38,"vómitos y orina oscura"],[72,"se le pusieron amarillas las escleróticas"]],
+ rinon:[[14,"hinchazón en los tobillos"],[38,"orina escasa y calambres"],[72,"edema generalizado, no retiene líquido"]],
+ inmune:[[14,"febrícula por las tardes"],[38,"fiebre y ganglios inflamados"],[72,"infección oportunista en la boca"]],
+ nervioso:[[14,"mareos al incorporarse"],[38,"cefalea persistente y hormigueo en las manos"],[72,"temblor y habla trabada"]]
+};
+const SINT_COMP = {
+ "cartilago/distal":["molestia sorda en las manos","dolor óseo en manos y pies, le cuesta cerrar el puño","dolor óseo intenso, no puede sostener objetos"],
+ "cartilago/axial":["puntadas en las costillas al respirar hondo","dolor costal constante","dolor torácico, respiración superficial"],
+ "cartilago/craneal":["presión en la mandíbula","dolor mandibular al masticar","dolor facial, no tolera comida sólida"],
+ "dermico/general":["picazón y tirantez en la piel","piel seca y descamada","piel agrietada con lesiones abiertas"],
+ "muscular/general":["calambres nocturnos","calambres y debilidad al subir escaleras","debilidad marcada en las piernas"],
+ "hematopoyetico/medula":["dolor profundo en el esternón","dolor óseo y cabeza pesada","cefalea intensa y visión borrosa"],
+ "nervioso/central":["somnolencia durante el día","torpeza y confusión leve","desorientación, no ubica la fecha"]
+};
+const SINT_RX = {
+ dmso:"gusto a ajo en la boca; el aliento le cambió",
+ retinoico:"labios partidos y sequedad en los ojos",
+ colchicina:"diarrea y dolor abdominal",
+ epo:"sensación de cabeza pesada y presión alta",
+ magnesio:"sofocos y sensación de calor",
+ hialuronidasa:"ardor en el sitio de inyección",
+ deferoxamina:"orina de color rojizo, esperable con este protector"
+};
+const UNIDAD = {
+ "cartilago/distal":["longitud de falange media","mm"],
+ "cartilago/axial":["perímetro torácico","mm"],
+ "cartilago/craneal":["proyección mandibular","mm"],
+ "dermico/general":["espesor dérmico","µm"],
+ "muscular/general":["sección muscular","mm²"],
+ "hematopoyetico/medula":["hematocrito","%"],
+ "nervioso/central":["latencia nociceptiva","ms"],
+ "visceral/hepatorenal":["función de filtrado","%"]
+};
+
+/* ====== src/engine/constants.js ====== */
+/**
+ * Tuning constants for organ load.
+ *
+ * CARGA_EXP above 1 is the single most important number in the game: it makes
+ * damage grow faster than dose, so splitting a dose across more administrations
+ * keeps the same effect at a fraction of the harm.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const CARGA_K=100, CARGA_EXP=1.40, RECUP_FIJA=.2, RECUP_PROP=.16;
+
+/* ====== src/engine/compound.js ====== */
+/**
+ * Mixing. Reagents outside their pH window degrade, and a badly degraded
+ * regulator or inhibitor spawns an uncatalogued by-product with its mechanism
+ * inverted. Base volume dilutes: same total exposure, lower peak.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+function componer(partes, ph){
+  const ef={}, notas=[];
+  for(const [k,d] of Object.entries(partes)){
+    if(d<=0) continue;
+    const r=CAT[k], [lo,hi]=r.ph;
+    if(ph>=lo && ph<=hi){ ef[k]={r,d,f:1}; continue; }
+    const dist=Math.min(Math.abs(ph-lo),Math.abs(ph-hi));
+    const f=Math.max(.05, 1-dist*.55);
+    ef[k]={r,d,f};
+    notas.push(`${r.n} degrada a ${Math.round(f*100)}% — fuera de su ventana de pH`);
+    if((r.mec==="regulador"||r.mec==="inhibidor") && f<.6){
+      const inv = r.mec==="regulador" ? "inhibidor" : "regulador";
+      const cod = "SB-"+(1000+Math.abs(hash(k+ph))%9000);
+      ef["sub_"+k]={r:{n:"Lote "+cod,mec:inv,af:{...r.af},pot:r.pot*.55,vm:r.vm*.7,
+        lip:r.lip,carga:{...r.carga,higado:(r.carga.higado||0)+25},pur:.6},
+        d:d*(1-f),f:1};
+      notas.push(`Subproducto no catalogado: lote ${cod} — actúa como ${inv}`);
+    }
+  }
+  // el volumen de base diluye: baja el pico y alarga la liberacion, sin cambiar el total
+  const vol=(partes.salina||0)+(partes.citrato||0)*0.5;
+  const dil=1+vol*0.35;
+  for(const o of Object.values(ef)) o.dil=dil;
+  if(vol>0.05) notas.push(`Volumen de base ${vol.toFixed(1)}: el pico baja a ${Math.round(100/dil)}% `+
+    `y la liberacion se estira ${dil.toFixed(2)}×. La exposicion total no cambia.`);
+  return {ef,notas,dil};
+}
+function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return h}
+
+/* ====== src/engine/distribution.js ====== */
+/**
+ * Dosimetry. Splits each reagent's dose across every compartment it has
+ * affinity for. Collateral effects are born here, not in a side-effect table.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+function reparto(ef, via, guia, sel){
+  const v=VIAS[via]; let boost=1;
+  for(const o of Object.values(ef))
+    if(o.r.mec==="vehiculo" && o.r.lip>.7) boost=1+.5*o.d;
+  const out={};
+  for(const [clave,o] of Object.entries(ef)){
+    if(o.r.mec==="vehiculo") continue;
+    const biod=Math.min(1,(v.b+v.l*o.r.lip)*boost);
+    const pes={}; let tot=0;
+    for(const c of COMP){
+      const kk=K(c), a=o.r.af[kk]||0; if(a<=0) continue;
+      let w=a;
+      if(guia) w = (kk===guia) ? a*(1+9*sel) : a*(1-sel);
+      if(v.loc>0 && guia) w = (kk===guia) ? w*(1+3*v.loc) : w*(1-v.loc);
+      pes[kk]=w; tot+=w;
+    }
+    if(tot<=0) continue;
+    out[clave]={};
+    for(const [kk,w] of Object.entries(pes))
+      out[clave][kk]=(w/tot)*biod*o.d*o.f*o.r.pur;
+  }
+  return out;
+}
+
+/* ====== src/engine/subject.js ====== */
+/**
+ * Subject model. Every subject differs in sensitivity, organ fragility,
+ * nutrition and reserve, so an identical protocol lands differently on each.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+function nuevoSujeto(cod,edad,patron){
+  // un sujeto real no es el patron: tiene su reserva, su sensibilidad y su nutricion
+  const rnd=(a,b)=>patron?(a+b)/2:a+Math.random()*(b-a);
+  const s={cod,edad,vivo:true,crisis:[],etapas:{},auc:{},pico:{},
+    carga:{higado:0,rinon:0,inmune:0,nervioso:0},
+    reserva:{higado:rnd(78,122),rinon:rnd(78,122),inmune:rnd(78,122),nervioso:rnd(78,122)},
+    cargaPico:{higado:0,rinon:0,inmune:0,nervioso:0},
+    sens:rnd(0.86,1.14), nutricion:rnd(0.86,1.14), fragil:rnd(0.84,1.16), deficit:{},
+    historia:[], detalle:{}};
+  RASGOS.forEach(g=>s.etapas[g.n]=0);
+  for(const c of COMP) for(const m of ["regulador","inhibidor","andamio"])
+    s.auc[K(c)+"|"+m]=0;
+  return s;
+}
+
+/* ====== src/engine/simulate.js ====== */
+/**
+ * The simulation. Hour by hour for thirty days.
+ *
+ * Traits respond to accumulated exposure; organ damage responds to the daily
+ * peak. A full state snapshot is recorded at the end of every day so the UI
+ * can be scrubbed back and forth without re-running anything.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
+  total = total||30;
+  const {ef,notas,dil}=componer(partes,ph);
+  const frac=reparto(ef,via,guia,sel);
+  const conc={}, log=[], prot={};
+  notas.forEach(t=>log.push({d:0,tipo:"sintesis",t}));
+  const setDias=new Set(dias);
+  let picoDia={};
+  for(let hora=0; hora<total*24; hora++){
+    const dia=Math.floor(hora/24);
+    if(hora%24===0 && setDias.has(dia)){
+      for(const [clave,mapa] of Object.entries(frac)){
+        const r=ef[clave].r;
+        for(const [kk,fr] of Object.entries(mapa)){
+          const key=clave+"@"+kk;
+          conc[key]=(conc[key]||0)+fr*(r.pot/100)*dosis*100/dil;
+        }
+      }
+      // los protectores no tienen diana: circulan y protegen en proporcion a cuanto pusiste
+      for(const [clave,o] of Object.entries(ef)){
+        if(o.r.mec!=="protector") continue;
+        const bd=Math.min(1,VIAS[via].b+VIAS[via].l*o.r.lip);
+        prot[clave]=(prot[clave]||0)+(o.r.pot/100)*dosis*100*o.d*o.f*o.r.pur*bd/dil;
+      }
+      log.push({d:dia,tipo:"dosis",t:`Dosis administrada — ${VIAS[via].n.toLowerCase()}, ${dosis.toFixed(2)}×`});
+    }
+    for(const key of Object.keys(conc)){
+      const [clave,kk]=key.split("@");
+      const r=ef[clave].r, c=conc[key];
+      if(c<.01){conc[key]=0;continue}
+      if(["regulador","inhibidor"].includes(r.mec))
+        s.auc[kk+"|"+r.mec]+=c/24;
+      else if(r.mec==="andamio")
+        // se convierte acá, para que material y señal se comparen directo
+        s.auc[kk+"|andamio"]+=c/24*0.15;
+      picoDia[key]=Math.max(picoDia[key]||0,c);
+      conc[key]=c*Math.exp(-Math.LN2/(r.vm*dil));
+    }
+    for(const k2 of Object.keys(prot))
+      prot[k2]*=Math.exp(-Math.LN2/(ef[k2].r.vm*dil));
+    if(hora%24===23){
+      const picoHoy={...picoDia};
+      const cargaAntes={...s.carga};
+      for(const [key,c] of Object.entries(picoDia)){
+        const r=ef[key.split("@")[0]].r;
+        for(const [org,val] of Object.entries(r.carga||{}))
+          s.carga[org]+=Math.pow(c/100,CARGA_EXP)*(val/100)*CARGA_K;
+      }
+      const activo = {comp:new Set(), rx:new Set()};
+      for(const key of Object.keys(picoDia)){
+        if(picoDia[key] < 1) continue;
+        const [clave,kk] = key.split("@");
+        activo.comp.add(kk); activo.rx.add(clave.replace(/^sub_/,""));
+      }
+      picoDia={};
+      const sumado={}, trasDano={...s.carga};
+      for(const org of Object.keys(s.carga)) sumado[org]=s.carga[org]-cargaAntes[org];
+      for(const org of Object.keys(s.carga)){
+        const v=s.carga[org];
+        s.carga[org]=Math.max(0,v-(RECUP_FIJA+v*RECUP_PROP));
+      }
+      const pTot=Object.values(prot).reduce((a,b)=>a+b,0);
+      if(pTot>0.5){
+        const red=0.60*(1-Math.exp(-pTot/70));   // techo 60%, cada unidad rinde menos
+        for(const org of Object.keys(s.carga)) s.carga[org]*=(1-red);
+      }
+      const recuperado={};
+      for(const org of Object.keys(s.carga)){
+        recuperado[org]=trasDano[org]-s.carga[org];
+        s.cargaPico[org]=Math.max(s.cargaPico[org],s.carga[org]);
+      }
+
+      for(const g of RASGOS){
+        const a=s.auc[g.c+"|"+g.m]*s.sens, and=s.auc[g.c+"|andamio"]*s.nutricion;
+        // el material disponible limita de forma continua: 1 de andamio sostiene 0.15 de senal
+        const sostiene = g.and ? and : Infinity;
+        const efectiva = Math.min(a, sostiene);
+        s.detalle[g.n] = {senal:a, sostiene, efectiva};
+        let et=0; g.u.forEach((u,i)=>{ if(efectiva>=u) et=i+1; });
+        if(g.and && sostiene < a*0.92 && !s.deficit[g.n]){
+          s.deficit[g.n]=1;
+          log.push({d:dia,tipo:"hallazgo",
+            t:`${g.n}: la senal supera al material disponible. El cuerpo moviliza calcio de otros huesos.`});
+        }
+        if(et>s.etapas[g.n]){
+          s.etapas[g.n]=et;
+          const v = et>=g.vis;
+          log.push({d:dia,tipo:v?"vis":"rasgo",
+            t:`${g.n} → etapa ${et}${v?"  ·  VISIBLE A SIMPLE VISTA":""}`});
+        }
+      }
+      /* ---- sintomas: se informan al aparecer y al empeorar ---- */
+      s.sint = s.sint || {};
+      const refiere = [];
+      s.dano = s.dano || {higado:0,rinon:0,inmune:0,nervioso:0};
+      for(const [org,escala] of Object.entries(SINT_ORG)){
+        // el cuerpo tarda en manifestar el dano: el sintoma va detras de la carga
+        s.dano[org] += (s.carga[org]-s.dano[org])*0.28;
+        let niv=0; escala.forEach(([u],i)=>{ if(s.dano[org]>=u) niv=i+1; });
+        const ant = s.sint["o:"+org]||0;
+        if(niv > ant){
+          niv = ant+1;                      // de a un escalon por dia, no de golpe
+          s.sint["o:"+org]=niv; refiere.push(escala[niv-1][1]);
+        }
+      }
+      for(const kk of activo.comp){
+        const esc = SINT_COMP[kk]; if(!esc) continue;
+        const a = (s.auc[kk+"|regulador"]||0)+(s.auc[kk+"|inhibidor"]||0);
+        let niv = a>420?3 : a>180?2 : a>60?1 : 0;
+        const ant = s.sint["c:"+kk]||0;
+        if(niv > ant){ niv = ant+1; s.sint["c:"+kk]=niv; refiere.push(esc[niv-1]); }
+      }
+      for(const rx of activo.rx){
+        if(SINT_RX[rx] && !s.sint["r:"+rx]){ s.sint["r:"+rx]=1; refiere.push(SINT_RX[rx]); }
+      }
+      if(refiere.length)
+        log.push({d:dia,tipo:"sintoma",t:"El sujeto refiere "+refiere.join("; ")+"."});
+
+      /* ---- medicion periodica de la region mas expuesta ---- */
+      if(dia>0 && dia%3===0){
+        let mejor=null, maxA=0;
+        for(const c of COMP){ const kk=K(c);
+          const a=(s.auc[kk+"|regulador"]||0)+(s.auc[kk+"|inhibidor"]||0);
+          if(a>maxA){ maxA=a; mejor=kk; } }
+        if(mejor && maxA>8){
+          const g = RASGOS.find(x=>x.c===mejor);
+          const [etq,uni] = UNIDAD[mejor] || ["exposición","u"];
+          const prev = s.medAnt||0; s.medAnt = maxA;
+          const base = {"cartilago/distal":[48,.010],"cartilago/axial":[880,.050],
+            "cartilago/craneal":[12,.008],"dermico/general":[1200,.900],
+            "muscular/general":[4200,1.20],"hematopoyetico/medula":[44,.006],
+            "nervioso/central":[310,.080],"visceral/hepatorenal":[100,-.01]}[mejor]||[0,1];
+          const val = base[0]+maxA*base[1], delta = (maxA-prev)*base[1];
+          let camino = "";
+          if(g){
+            const et = s.etapas[g.n]||0;
+            if(g.and){
+              if(s.auc[mejor+"|andamio"]*s.nutricion < maxA*0.92 && et<4)
+                camino = ` · frenado: no hay material para seguir`;
+            }
+            if(!camino){
+              if(et<4){ const u=g.u[et];
+                camino = ` · ${Math.min(99,Math.round(maxA/u*100))}% del camino a etapa ${et+1}`; }
+              else camino = " · etapa máxima";
+            }
+          }
+          const quieto = Math.abs(delta) < 0.05;
+          if(!quieto || !s.quietoAvisado){
+            if(quieto) s.quietoAvisado = 1; else s.quietoAvisado = 0;
+            log.push({d:dia,tipo:"medicion",
+              t: quieto ? `Control: ${etq} estable en ${val.toFixed(1)} ${uni}. El compuesto ya se eliminó.`
+                : `Control: ${etq} ${val.toFixed(1)} ${uni} (${delta>=0?"+":""}${delta.toFixed(1)})${camino}`});
+          }
+        }
+      }
+
+      for(const [org,val] of Object.entries(s.carga)){
+        if(val>s.reserva[org] && !s.crisis.includes(org)){
+          s.crisis.push(org);
+          log.push({d:dia,tipo:"crisis",
+            t:`EPISODIO CRÍTICO — fallo ${org}: carga ${Math.round(val)} sobre reserva ${s.reserva[org]}`});
+          if(s.crisis.length>=2){
+            s.vivo=false;
+            log.push({d:dia,tipo:"crisis",t:"Sujeto no recuperable. Se cierra el expediente."});
+          }
+        }
+      }
+      // foto completa del dia: todo lo que el motor sabe en este momento
+      s.historia.push({
+        dia,
+        conc: Object.fromEntries(Object.entries(conc).filter(([,v])=>v>0.01)),
+        pico: picoHoy,
+        auc: {...s.auc},
+        carga: {...s.carga},
+        sumado, recuperado,
+        dano: {...(s.dano||{})},
+        cargaPico: {...s.cargaPico},
+        etapas: {...s.etapas},
+        detalle: JSON.parse(JSON.stringify(s.detalle)),
+        prot: Object.values(prot).reduce((a,b)=>a+b,0),
+        crisis: [...s.crisis],
+        vivo: s.vivo,
+        dil
+      });
+      if(!s.vivo) break;
+    }
+  }
+  s.log = log;
+  return log;
+}
+
+/* ====== src/game/clauses.js ====== */
+/**
+ * Contract clauses. Composable constraints; difficulty is how many apply,
+ * not how exotic the request is.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const CL = {
+ objetivo:(n,e)=>({tipo:"objetivo",txt:`Llevar ${n} a etapa exactamente ${e}`,
+   chk:s=>{const x=s.etapas[n]||0;
+     return x===e?[1,`${n} en etapa ${e}`]
+       :x<e?[0,`${n} quedó en etapa ${x}, falta llegar a ${e}`]
+       :[0,`${n} se pasó: etapa ${x} en vez de ${e}`]}}),
+ minimo:(n,e)=>({tipo:"minimo",txt:`Llevar ${n} a etapa ${e} o más`,
+   chk:s=>{const x=s.etapas[n]||0;
+     return x>=e?[1,`${n} en etapa ${x}`]:[0,`${n} en etapa ${x}, se pedía ${e} o más`]}}),
+ sinVisibles:(tol=[])=>({tipo:"estetica",
+   txt:"Ningún otro cambio visible a simple vista"+(tol.length?` (se tolera: ${tol.join(", ")})`:""),
+   chk:s=>{const m=RASGOS.filter(g=>(s.etapas[g.n]||0)>=g.vis && s.etapas[g.n]>0 && !tol.includes(g.n))
+     .map(g=>`${g.n} et.${s.etapas[g.n]}`);
+     return m.length?[0,"se le nota: "+m.join(", ")]:[1,"sin cambios visibles"]}}),
+ prohibido:n=>({tipo:"prohibicion",txt:`No tocar ${n} en absoluto`,
+   chk:s=>{const x=s.etapas[n]||0;
+     return x===0?[1,`${n} sin tocar`]:[0,`${n} llegó a etapa ${x}`]}}),
+ exclusivo:n=>({tipo:"prohibicion",txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
+   chk:s=>{const o=RASGOS.filter(g=>(s.etapas[g.n]||0)>0 && g.n!==n).map(g=>g.n);
+     return o.length?[0,`${o.length} rasgo(s) de más: ${o.join(", ")}`]:[1,"solo el rasgo pedido"]}}),
+ plazo:d=>({tipo:"plazo",txt:`Entregar antes del día ${d}`,
+   chk:(s,log)=>{const r=log.filter(l=>l.tipo==="rasgo"||l.tipo==="vis").map(l=>l.d);
+     const u=r.length?Math.max(...r):0;
+     return u<=d?[1,`terminado el día ${u}`]:[0,`terminado el día ${u}, vencía el ${d}`]}}),
+ integridad:m=>({tipo:"integridad",txt:`El sujeto termina con carga orgánica bajo ${m}`,
+   chk:s=>{if(!s.vivo) return [0,"sujeto fallecido"];
+     const p=Math.max(...Object.values(s.cargaPico));
+     return p<=m?[1,`carga máxima ${Math.round(p)}`]:[0,`carga máxima ${Math.round(p)}, el tope era ${m}`]}}),
+ sinCrisis:()=>({tipo:"integridad",txt:"Ningún episodio crítico durante el tratamiento",
+   chk:s=>s.crisis.length?[0,"crisis de "+s.crisis.join(", ")]:[1,"sin episodios críticos"]}),
+ indetectable:(u=12)=>({tipo:"encubrimiento",txt:"No debe dejar rastro en un análisis de rutina",
+   chk:s=>{const p=Math.max(...Object.values(s.cargaPico));
+     return p<=u?[1,`sin rastro analítico (carga ${Math.round(p)})`]
+       :[0,`un análisis lo detecta: carga ${Math.round(p)} sobre ${u}`]}}),
+ reversible:n=>({tipo:"tecnica",txt:`${n} tiene que poder revertirse`,
+   chk:()=>{const g=RASGOS.find(x=>x.n===n);
+     return g.rev?[1,"el rasgo revierte al suspender"]:[0,`${n} es permanente; se pidió reversible`]}})
+};
+
+/* ====== src/game/contracts.js ====== */
+/**
+ * The campaign. Five contracts of rising difficulty, all verified solvable.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const CONTRATOS = [
+ {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000,
+  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere recuperarlo. Firmó todo.",
+  cl:[CL.minimo("Falanges alargadas",2), CL.plazo(25)]},
+ {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:240000,
+  txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
+  cl:[CL.minimo("Piel engrosada",2), CL.plazo(22), CL.sinCrisis()]},
+ {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000,
+  txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que vuelva a la normalidad cuando bajen.",
+  cl:[CL.minimo("Eritrocitosis",2), CL.reversible("Eritrocitosis"),
+      CL.plazo(20), CL.integridad(55)]},
+ {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000,
+  txt:"Mismo procedimiento que el del luthier, pero este sujeto sigue trabajando de cara al público. Nadie puede notarle nada.",
+  cl:[CL.objetivo("Falanges alargadas",2), CL.sinVisibles(), CL.plazo(20), CL.integridad(40)]},
+ {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:1150000,
+  txt:"Idéntico al anterior. Con un detalle: el sujeto pasa un control médico completo en tres semanas.",
+  cl:[CL.objetivo("Falanges alargadas",2), CL.exclusivo("Falanges alargadas"),
+      CL.plazo(26), CL.sinCrisis(), CL.indetectable(34)]}
+];
+
+/* ====== src/ui/common.js ====== */
+/**
+ * Shared UI helpers: DOM lookup, escaping, and the glossary sheet that any
+ * underlined term opens.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const g = (clave, texto) => `<span class="g" onclick="verG('${clave}')">${esc(texto||(GLOS[clave]?GLOS[clave][0]:clave))}</span>`;
+function verG(k){ const e=GLOS[k]; if(!e) return;
+  $("#sh-t").textContent=e[0]; $("#sh-b").innerHTML=e[1]; $("#sheet").classList.add("on"); }
+function cerrarG(ev){ if(ev && ev.target.closest(".pan") && !ev.target.classList.contains("x")) return;
+  $("#sheet").classList.remove("on"); }
+
+/* ====== src/game/calendar.js ====== */
+/**
+ * In-world calendar. The clinic opens on 3 March 1987 and every protocol
+ * costs real days; fixed costs land on the first of each month.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const ESCALA_PRECIO = 25;          // antes 100: materiales cuatro veces más baratos
+const COSTO_GUIA    = 25000;
+const COSTO_SECO    = 0.08;        // el ensayo en tejido cuesta una fracción
+const DIAS_SECO     = 2;
+const ALQUILER      = 120000;      // por mes, caiga quien caiga
+const MES = ["enero","febrero","marzo","abril","mayo","junio","julio",
+             "agosto","septiembre","octubre","noviembre","diciembre"];
+const DIAS_MES = m => [31,28,31,30,31,30,31,31,30,31,30,31][m-1];
+const fFecha = f => `${f.d} de ${MES[f.m-1]} de ${f.a}`;
+const fCorta = f => `${String(f.d).padStart(2,"0")}/${String(f.m).padStart(2,"0")}/${f.a}`;
+function sumarDias(f,n){
+  let {d,m,a}=f;
+  for(let i=0;i<n;i++){ d++; if(d>DIAS_MES(m)){ d=1; m++; if(m>12){ m=1; a++; } } }
+  return {d,m,a};
+}
+const aNum = f => f.a*10000+f.m*100+f.d;
+function diasEntre(f1,f2){
+  let n=0, c={...f1};
+  while(aNum(c)<aNum(f2) && n<4000){ c=sumarDias(c,1); n++; }
+  return n;
+}
+
+/* ====== src/game/staff.js ====== */
+/**
+ * Staff. Four roles, one of each at most, each with a monthly salary and a
+ * single clear effect on the rest of the systems.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+const ROLES = {
+  quimico:{n:"Químico de síntesis", sueldo:38000,
+    efecto:"Materiales un 18% más baratos y lotes más parejos.",
+    detalle:"Negocia con proveedores y controla la pureza de cada lote."},
+  fisiologo:{n:"Fisiólogo", sueldo:42000,
+    efecto:"El expediente de cada sujeto llega con la mitad de margen de error.",
+    detalle:"Interpreta la historia clínica y estima mejor cómo va a responder."},
+  medico:{n:"Médico de guardia", sueldo:46000,
+    efecto:"Los sujetos aguantan un 12% más de carga antes de entrar en crisis.",
+    detalle:"Interviene durante el tratamiento y sostiene al sujeto."},
+  admin:{n:"Administrativo", sueldo:30000,
+    efecto:"Costos fijos un 25% más bajos y un contrato más en cartera.",
+    detalle:"Maneja los papeles, las inspecciones y la relación con los clientes."}
+};
+const NOMBRES = ["Beatriz Olmedo","Hugo Pasquini","Nélida Arrieta","Raúl Cifuentes",
+  "Mirta Zaldívar","Osvaldo Krause","Elsa Bermúdez","Tomás Iriarte","Dora Villalba",
+  "Aníbal Cueto","Susana Recalde","Mario Benegas"];
+const tiene = rol => G.plantel.some(e=>e.rol===rol);
+const descMat  = () => tiene("quimico") ? 0.82 : 1;
+const descFijo = () => tiene("admin")   ? 0.75 : 1;
+const bonoReserva = () => tiene("medico") ? 1.12 : 1;
+const precisionInfo = () => tiene("fisiologo") ? 0.5 : 1;
+const gastoMensual = () =>
+  Math.round((ALQUILER + G.plantel.reduce((a,e)=>a+ROLES[e.rol].sueldo,0)) * descFijo());
+
+/* ====== src/game/subjects.js ====== */
+/**
+ * Subject sourcing. What you are allowed to know about a candidate depends
+ * on where they came from and on whether a physiologist reads the file.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+const ORIGENES = [
+  {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90,
+   nota:"Historia clínica completa y consentimiento firmado."},
+  {k:"derivado",   n:"Derivado de clínica", precio:95000, info:0.65,
+   nota:"Llega con parte de los estudios hechos."},
+  {k:"cedido",     n:"Cedido por el cliente", precio:0, info:0.40,
+   nota:"Lo pone el cliente. No elegís vos y no hay estudios previos."},
+  {k:"sinpapeles", n:"Sin documentación", precio:28000, info:0.10,
+   nota:"Barato. No sabés nada de él y nadie va a preguntar."}
+];
+let contadorSJ = 7100;
+function nuevoCandidato(forzar){
+  const o = forzar ? ORIGENES.find(x=>x.k===forzar)
+                   : ORIGENES[Math.floor(Math.random()*ORIGENES.length)];
+  const s = nuevoSujeto("SJ-"+(contadorSJ++), 19+Math.floor(Math.random()*34));
+  s.origen = o.k; s.precio = o.precio; s.info = o.info; s.usos = 0;
+  return s;
+}
+/* lo que el expediente te deja ver: un rango alrededor del valor real */
+function rango(valor, info){
+  const err = (1-info)*0.30*precisionInfo();
+  if(err < 0.02) return valor.toFixed(2);
+  return `${(valor-err).toFixed(2)} a ${(valor+err).toFixed(2)}`;
+}
+function fichaSujeto(s, comprado){
+  const o = ORIGENES.find(x=>x.k===s.origen);
+  const res = Math.round(Object.values(s.reserva).reduce((a,b)=>a+b,0)/4*bonoReserva());
+  return `<div class="det" style="border:0;padding:4px 0 0">
+    <div class="kv"><span>Edad</span><b>${s.edad} años</b></div>
+    <div class="kv"><span>Procedencia</span><b>${o.n}</b></div>
+    <div class="kv"><span>Sensibilidad a la señal</span><b>×${rango(s.sens,s.info)}</b></div>
+    <div class="kv"><span>Fragilidad orgánica</span><b>×${rango(s.fragil,s.info)}</b></div>
+    <div class="kv"><span>Nutrición</span><b>×${rango(s.nutricion,s.info)}</b></div>
+    <div class="kv"><span>Reserva media</span><b>${
+      s.info>0.6?res+" UTX":"sin estudios"}</b></div>
+    ${s.usos?`<div class="kv"><span>Tratamientos previos</span>
+      <b style="color:var(--amber)">${s.usos} · reserva ya gastada</b></div>`:""}
+  </div>`;
+}
+
+/* ====== src/game/storage.js ====== */
+/**
+ * Save game. One slot in localStorage, best effort: a failure to persist
+ * never interrupts play.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+function guardar(){
+  try{ localStorage.setItem("nostrum_flesh_v2", JSON.stringify({
+    fecha:G.fecha, caja:G.caja, formulas:G.formulas, plantel:G.plantel,
+    idx:G.idx, hechos:G.hechos, contadorSJ,
+    historial:G.historial.map(h=>({...h, hist:null})),
+    candidatos:G.candidatos, sujetos:G.sujetos,
+    mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
+            usaGuia:G.usaGuia, tomas:G.tomas, cada:G.cada, dosis:G.dosis}
+  })); }catch(e){}
+}
+function cargar(){
+  try{
+    const d=JSON.parse(localStorage.getItem("nostrum_flesh_v2")||"null");
+    if(!d) return false;
+    Object.assign(G,{fecha:d.fecha,caja:d.caja,formulas:d.formulas||[],
+      plantel:d.plantel||[],idx:d.idx||0,hechos:d.hechos||0,
+      historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[]});
+    contadorSJ=d.contadorSJ||7100;
+    if(d.mezcla) Object.assign(G,d.mezcla);
+    return true;
+  }catch(e){ return false; }
+}
+function borrarPartida(){
+  if(!confirm("¿Borrar la partida y empezar de nuevo?")) return;
+  try{ localStorage.removeItem("nostrum_flesh_v2"); }catch(e){}
+  location.reload();
+}
+
+/* ====== src/game/state.js ====== */
+/**
+ * Mutable game state and the derived costs read off it.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+const G = {
+  fecha:{d:3,m:3,a:1987}, caja:2000000, idx:0, hechos:0,
+  formulas:[], plantel:[], historial:[], candidatos:[], sujetos:[],
+  partes:{retinoico:1.0, hidroxiapatita:1.4, hialuronidasa:0, salina:1.0,
+          dmso:0, colchicina:0, colageno:0, epo:0, deferoxamina:0, magnesio:0, citrato:0},
+  ph:7.2, via:"local", guia:"cartilago/distal", sel:0, tomas:4, cada:2, dosis:1.0,
+  usaGuia:false, sujetoSel:null, abierto:null,
+  sujeto:null, log:null, res:null, dia:0, tab:"vit", seco:false, vence:null
+};
+const contrato = () => CONTRATOS[G.idx];
+const fmt = n => "$" + Math.round(n).toLocaleString("es-AR");
+const costoMat = () => {
+  let p=0; for(const [k,d] of Object.entries(G.partes)) if(d>0) p+=CAT[k].precio*d*ESCALA_PRECIO;
+  return p * G.tomas * G.dosis * descMat();
+};
+const costo = () => Math.round(costoMat() + (G.usaGuia?COSTO_GUIA:0));
+const costoSeco = () => Math.max(400, Math.round(costo()*COSTO_SECO));
+const diasDosis = () => Array.from({length:G.tomas},(_,i)=>i*G.cada);
+const duracion = () => 30;
+
+/* ====== src/game/formulas.js ====== */
+/**
+ * Saved formulas: a named snapshot of a whole protocol, ready to reload.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+function mezclaActual(){
+  return {partes:{...G.partes}, ph:G.ph, via:G.via, guia:G.guia,
+          usaGuia:G.usaGuia, tomas:G.tomas, cada:G.cada, dosis:G.dosis};
+}
+function guardarFormula(){
+  const n=prompt("Nombre de la fórmula:", "Protocolo "+(G.formulas.length+1));
+  if(!n) return;
+  G.formulas.push({nombre:n, ...mezclaActual(), fecha:fCorta(G.fecha)});
+  guardar(); renderBanco();
+}
+function cargarFormula(i){
+  const f=G.formulas[i];
+  Object.assign(G,{partes:{...f.partes}, ph:f.ph, via:f.via, guia:f.guia,
+    usaGuia:f.usaGuia, tomas:f.tomas, cada:f.cada, dosis:f.dosis});
+  guardar(); renderBanco();
+}
+function borrarFormula(i){ G.formulas.splice(i,1); guardar(); renderBanco(); }
+
+/* ====== src/ui/case.js ====== */
+/**
+ * Case screen: the active contract, its clauses and what is being asked for.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+/* ---------- barra fija ---------- */
+function renderFija(){
+  const c=costo(), caro=c>G.caja;
+  const act=Object.entries(G.partes).filter(([k,d])=>d>0).length;
+  $("#fija").className = caro?"on caro":"on";
+  $("#fija").innerHTML=`
+    <div class="f1"><b>${fmt(c)}</b>
+      <s>${caro?"no te alcanza":"materiales del protocolo"}</s></div>
+    <div class="f2">
+      <span>reactivos <i>${act}</i></span>
+      <span>dosis total <i>${(G.dosis*G.tomas).toFixed(1)} DP</i></span>
+      <span>tomas <i>${G.tomas}</i></span>
+      <span>último día <i>${(G.tomas-1)*G.cada}</i></span>
+      <span>pH <i>${G.ph.toFixed(1)}</i></span>
+      <span>en tejido <i>${fmt(costoSeco())}</i></span>
+    </div>`;
+}
+function hud(){
+  $("#h-fecha").textContent=fCorta(G.fecha);
+  $("#h-caja").textContent=fmt(G.caja);
+  $("#h-done").textContent=G.hechos+"/"+CONTRATOS.length;
+}
+
+/* ---------- expediente ---------- */
+function renderExp(){
+  const c=contrato();
+  if(!G.vence) G.vence=sumarDias(G.fecha,52);
+  const quedan=diasEntre(G.fecha,G.vence);
+  const pedido=c.cl.map(x=>x.txt.match(/Llevar ([^]+?) a etapa/)).find(Boolean);
+  $("#s-exp").innerHTML=`
+  ${G.hechos===0 && !G.historial.length?`<div class="card"><h3>Cómo funciona</h3><div style="font-size:12.5px">
+    <p style="margin:0 0 8px">Un cliente pide un cambio en el cuerpo de un sujeto. Armás el compuesto
+    en el ${g("banco","banco")}, lo probás en ${g("seco","tejido de cultivo")} las veces que quieras
+    porque sale casi nada, y recién cuando la fórmula cierra la aplicás en una persona.</p>
+    <p style="margin:0">Las palabras <span class="g">subrayadas así</span> se pueden tocar.</p>
+  </div></div>`:""}
+  <div class="card"><h3>Expediente <span>${G.idx+1} de ${CONTRATOS.length}</span></h3><div>
+    <div class="exp-code">${c.cod}</div><div class="exp-cli">${esc(c.cli)}</div>
+    <p class="exp-txt">${esc(c.txt)}</p>
+    <div class="kv" style="margin-top:10px"><span>Pago al cumplir</span>
+      <b class="pago">${fmt(c.pago)}</b></div>
+    <div class="kv"><span>Vence el</span>
+      <b style="color:${quedan<12?'var(--blood)':quedan<25?'var(--amber)':'var(--ink)'}">
+        ${fFecha(G.vence)} · quedan ${quedan} días</b></div>
+  </div></div>
+  <div class="card"><h3>Cláusulas <span>${c.cl.length}</span></h3><div>
+    <ul class="cl">${c.cl.map(x=>`<li><span class="tag ${x.tipo}">${x.tipo}</span>
+      <span>${glosar(x.txt)}</span></li>`).join("")}</ul>
+    <div class="leyenda">Todas tienen que cumplirse. Una sola que falle y el cliente rechaza el trabajo.</div>
+  </div></div>
+  ${quedan<=0?`<div class="card"><h3>Contrato vencido</h3><div>
+    <div class="stamp">Vencido</div>
+    <p style="font-size:12px;color:var(--dim);margin:8px 0 0">Se pasó la fecha sin entregar.
+    El cliente lo da de baja y no se cobra nada.</p>
+    <button class="gh" onclick="perderContrato()">Dar de baja y tomar el siguiente</button>
+  </div></div>`:""}
+  ${pedido?fichaRasgo(pedido[1]):""}
+  <div class="card"><h3>Escala de etapas</h3><div style="color:var(--dim);font-size:11.5px">
+    <table class="izq">
+      <tr><td>0</td><td>sin cambios</td></tr>
+      <tr><td>1</td><td>solo aparece en una radiografía</td></tr>
+      <tr><td>2</td><td>un médico lo mide, nadie lo nota mirando</td></tr>
+      <tr><td>3</td><td>se nota si se presta atención</td></tr>
+      <tr><td>4</td><td>se ve de lejos</td></tr>
+    </table></div></div>`;
+  hud();
+}
+function glosar(txt){
+  let out=esc(txt);
+  for(const k of Object.keys(GLOS).sort((a,b)=>b.length-a.length)){
+    const pal=GLOS[k][0]; if(pal.length<4) continue;
+    const re=new RegExp("(?<![\\w>])("+pal.replace(/[.*+?^${}()|[\]\\]/g,"\\__SCRIPT__")+")(?![\\w<])","i");
+    if(re.test(out) && !out.includes("verG('"+k+"')"))
+      out=out.replace(re,`<span class="g" onclick="verG('${k}')">$1</span>`);
+  }
+  return out;
+}
+function fichaRasgo(n){
+  const r=RASGOS.find(x=>x.n===n); if(!r) return "";
+  return `<div class="card"><h3>Qué te piden exactamente</h3><div>
+    <div style="font-size:13px;color:var(--phos);margin-bottom:4px">${g(r.n)}</div>
+    <p style="margin:0 0 9px;font-size:12px;color:var(--dim)">${GLOS[r.n]?GLOS[r.n][1].replace(/<\/?b>/g,""):""}</p>
+    <div class="det"><div class="kv"><span>Vive en</span><b>${g(r.c,NOMBRE_COMP[r.c])}</b></div>
+      <div class="kv"><span>Se dispara con</span><b>${g(r.m)}</b></div>
+      <div class="kv"><span>Necesita andamio</span><b>${r.and?"sí":"no"}</b></div>
+      <div class="kv"><span>Se nota a simple vista</span><b>desde etapa ${r.vis}</b></div>
+      <div class="kv"><span>Reversible</span><b>${r.rev?"sí":"no, es permanente"}</b></div>
+      <div class="kv"><span>Crecimiento necesario por etapa</span>
+        <b>${r.u.join(" · ")}<span class="u">UR</span></b></div></div></div></div>`;
+}
+
+/* ====== src/ui/bench.js ====== */
+/**
+ * Bench screen: the mixer, saved formulas, dosimetry and the two kinds of run.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+/* ---------- banco ---------- */
+const EXPL_VIA = {
+ local:"Se inyecta directamente en la zona. Tres cuartos de la dosis quedan ahí y el resto se escapa a la circulación. Barata y precisa sin guía, pero solo sirve donde llegue una aguja.",
+ iv:"Entra entera a la circulación y se reparte según la afinidad de cada reactivo. La que menos desperdicia y la que más colaterales produce si no la apuntás.",
+ im:"Depósito en el músculo que se libera despacio. Llega un 85% y en rampa, así que el pico es más bajo y el sujeto lo tolera mejor.",
+ oral:"El hígado destruye casi todo: pasa cerca del 10%, más algo si hay un vehículo lipofílico. Carísima en material, y la única que se puede dar sin que el sujeto lo sepa.",
+ topica:"Crema sobre la piel. Casi nada cruza salvo que el compuesto sea muy lipofílico. Lentísima."
+};
+function preAnalisis(){
+  const av=[], act=Object.entries(G.partes).filter(([k,d])=>d>0);
+  if(!act.length) return [["bad","El vaso está vacío."]];
+  for(const [k] of act){ const [lo,hi]=CAT[k].ph;
+    if(G.ph<lo||G.ph>hi){ const f=Math.max(.05,1-Math.min(Math.abs(G.ph-lo),Math.abs(G.ph-hi))*.55);
+      av.push([f<.6?"bad":"",`${CAT[k].n} conserva solo el ${Math.round(f*100)}% de su potencia: su ventana es pH ${lo}–${hi}`
+        +(f<.6&&["regulador","inhibidor"].includes(CAT[k].mec)?" · va a generar un subproducto":"")]); } }
+  const mecs=act.map(([k])=>CAT[k].mec);
+  if(!mecs.includes("regulador")&&!mecs.includes("inhibidor"))
+    av.push(["bad","No hay carga activa: solo vehículos o material. No va a pasar nada."]);
+  if(mecs.includes("regulador")&&!mecs.includes("andamio"))
+    av.push(["","Regulador sin andamio: el cuerpo recibe la orden y no tiene material. Se frena enseguida."]);
+  if(G.via==="oral"&&!act.some(([k])=>CAT[k].lip>.7))
+    av.push(["","Vía oral sin vehículo lipofílico: el hígado va a destruir casi todo."]);
+  return av;
+}
+function proyectar(){
+  const {ef}=componer(G.partes,G.ph);
+  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
+  const frac=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
+  const filas=[];
+  for(const [clave,mapa] of Object.entries(frac)){
+    const r=ef[clave].r, tot=Object.values(mapa).reduce((a,b)=>a+b,0);
+    if(tot<0.002) continue;
+    filas.push({nombre:r.n,mec:r.mec,mapa,tot});
+  }
+  return filas;
+}
+function filaReparto(kk,fr,total){
+  return `<div class="proy"><div class="t"><span>${g(kk,NOMBRE_COMP[kk])}</span>
+    <b>${(fr*100).toFixed(1)}%</b></div>
+    <div class="track"><i style="width:${Math.min(100,fr/total*100)}%"></i></div></div>`;
+}
+function fichaRx(k){
+  const r=CAT[k], afs=Object.entries(r.af).sort((a,b)=>b[1]-a[1]), cg=Object.entries(r.carga||{});
+  return `<div class="det">
+    <div style="color:var(--ink);margin-bottom:6px">${g(r.mec)}: ${GLOS[r.mec][1].replace(/<[^>]+>/g,"")}</div>
+    ${afs.length?`<div class="kv"><span>${g("afinidad","Afinidad tisular")}</span><b></b></div>
+      ${afs.map(([c,v])=>`<div style="font-size:10.5px;color:var(--dim)">${NOMBRE_COMP[c]}
+        <span style="float:right;color:var(--bone)">${v.toFixed(2)}<span class="u">de 1</span></span></div>
+        <div class="minib"><i style="width:${v*100}%"></i></div>`).join("")}`
+      :`<div class="kv"><span>${g("afinidad","Afinidad tisular")}</span><b>ninguna, no actúa solo</b></div>`}
+    <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}<span class="u">índice 0–100</span></b></div>
+    <div class="kv"><span>${g("vidamedia","Vida media")}</span><b>${r.vm}<span class="u">h</span> ${r.vm>48?"(muy larga)":r.vm<8?"(corta, hace pico)":""}</b></div>
+    <div class="kv"><span>${g("lipofilia","Lipofilia")}</span><b>${r.lip.toFixed(2)} ${r.lip>.7?"— cruza barreras":r.lip<.2?"— necesita inyección":""}</b></div>
+    <div class="kv"><span>Ventana de ${g("ph","pH")}</span><b>${r.ph[0]} – ${r.ph[1]}</b></div>
+    <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
+    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO*descMat())}<span class="u">por DP</span></b></div></div>`;
+}
+function renderBanco(){
+  const av=preAnalisis(), filas=proyectar();
+  const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
+  const dianas=[...new Set(regs.flatMap(([k])=>Object.keys(CAT[k].af)))];
+  const act=Object.entries(G.partes).filter(([k,d])=>d>0);
+  $("#s-banco").innerHTML=`
+  ${G.formulas.length?`<div class="card"><h3>Fórmulas guardadas <span>${G.formulas.length}</span></h3><div>
+    ${G.formulas.map((f,i)=>`<div class="frm">
+      <div onclick="cargarFormula(${i})"><b>${esc(f.nombre)}</b>
+        <i>${Object.entries(f.partes).filter(([,d])=>d>0).map(([k])=>CAT[k].n.split(" ")[0]).join(" + ")}
+        · ${VIAS[f.via].n.toLowerCase()} · ${f.tomas}×${f.dosis.toFixed(2)} DP · ${f.fecha}</i></div>
+      <button onclick="borrarFormula(${i})">✕</button></div>`).join("")}
+  </div></div>`:""}
+
+  <div class="card"><h3>Reactivos <span>${fmt(costo())}</span></h3><div>
+    ${Object.keys(CAT).map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
+      return `<div class="rx ${d>0?'active':''}">
+        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
+          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
+        <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
+          <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
+      ${ab?fichaRx(k):""}`}).join("")}
+    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.</div>
+  </div></div>
+
+  <div class="card"><h3>${g("ph","Síntesis")}</h3><div>
+    <p class="lbl">pH de la mezcla <span class="val">${G.ph.toFixed(1)}</span></p>
+    <input type="range" min="4" max="9.5" step="0.1" value="${G.ph}" oninput="G.ph=+this.value;renderBanco()">
+    ${act.length?`<p class="lbl" style="margin-top:8px">Ventanas de estabilidad</p>
+      ${act.map(([k])=>{const [lo,hi]=CAT[k].ph, L=x=>(x-4)/5.5*100;
+        return `<div class="phwin"><u style="left:${L(lo)}%;width:${L(hi)-L(lo)}%"></u>
+          <s style="left:${L(G.ph)}%"></s><em>${CAT[k].n} · ${lo}–${hi}</em></div>`}).join("")}`:""}
+    ${av.map(([c,t])=>`<div class="warn ${c}">${glosar(t)}</div>`).join("")}
+  </div></div>
+
+  <div class="card"><h3>Administración</h3><div>
+    <p class="lbl">${g("via","Vía")}</p>
+    <div class="row">${Object.entries(VIAS).map(([k,v])=>
+      `<button class="pick ${G.via===k?'on':''}" onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
+    <div class="leyenda" style="margin-top:6px">${esc(EXPL_VIA[G.via])}</div>
+    <p class="lbl" style="margin-top:12px">${g("guia","Guía de expresión")}
+      <span class="val">${G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
+    <div class="row">
+      <button class="pick ${!G.usaGuia?'on':''}" onclick="G.usaGuia=false;renderBanco()">Sin guía</button>
+      <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;G.guia=G.guia||'cartilago/distal';renderBanco()">Con guía</button></div>
+    ${(G.usaGuia||G.via==="local"||G.via==="topica")?`
+      <p class="lbl" style="margin-top:10px">${G.usaGuia?"Región objetivo":"Zona de aplicación"}</p>
+      <select onchange="G.guia=this.value;renderBanco()" style="width:100%;padding:7px;
+        background:var(--panel2);border:1px solid var(--line2);color:var(--ink);
+        font-family:var(--mono);font-size:11px">
+        ${(dianas.length?dianas:COMP.map(K)).map(c=>
+          `<option value="${c}" ${G.guia===c?"selected":""}>${NOMBRE_COMP[c]}</option>`).join("")}
+      </select>`:""}
+  </div></div>
+
+  <div class="card"><h3>${g("pauta","Pauta")}</h3><div>
+    <p class="lbl">${g("dosis","Dosis por toma")} <span class="val">${G.dosis.toFixed(2)} ${g("DP","DP")}</span></p>
+    <input type="range" min="0.1" max="8" step="0.05" value="${G.dosis}" oninput="G.dosis=+this.value;renderBanco()">
+    <p class="lbl" style="margin-top:8px">Número de tomas <span class="val">${G.tomas}</span></p>
+    <input type="range" min="1" max="16" step="1" value="${G.tomas}" oninput="G.tomas=+this.value;renderBanco()">
+    <p class="lbl" style="margin-top:8px">Intervalo <span class="val">cada ${G.cada} día(s)</span></p>
+    <input type="range" min="1" max="6" step="1" value="${G.cada}" oninput="G.cada=+this.value;renderBanco()">
+    <div class="leyenda">Última toma el día ${(G.tomas-1)*G.cada}. La misma cantidad repartida en más
+      tomas da casi el mismo ${g("UR","crecimiento")} con bastante menos ${g("carga","carga")}.</div>
+  </div></div>
+
+  <div class="card"><h3>${g("proyeccion","Dosimetría")} <span>adónde va a parar</span></h3><div>
+    ${filas.length?filas.map(f=>{const ent=Object.entries(f.mapa).sort((a,b)=>b[1]-a[1]);
+      return `<div style="margin-bottom:11px"><div style="font-size:11.5px;color:var(--ink)">
+        ${esc(f.nombre)}<span class="mec" style="margin-left:4px">${f.mec}</span></div>
+        ${ent.map(([kk,fr])=>filaReparto(kk,fr,f.tot)).join("")}</div>`}).join("")
+      :`<div style="color:var(--faint);font-size:11.5px">No llega carga activa a ningún tejido.</div>`}
+    <div class="leyenda">Qué fracción de la dosis de cada reactivo termina en cada tejido.<br><br>
+      <b style="color:var(--bone)">crecimiento pedido (UR) ≈ fracción × potencia × dosis × vida media ÷ 16,6 × tomas</b><br>
+      Comparalo con los umbrales del expediente, que están en la misma unidad.</div>
+  </div></div>
+
+  <div class="card"><h3>Probar</h3><div>
+    <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
+      Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
+    <div class="leyenda" style="margin:7px 0 12px">${g("seco","Cultivo de tejido")}: te da la corrida
+      completa sin gastar un sujeto. No muestra síntomas y usa tejido estándar, así que el sujeto real
+      se va a desviar. Probá acá todas las veces que quieras.</div>
+    <button class="go" onclick="ejecutar(false)"
+      ${(costo()>G.caja||!G.sujetoSel)?"disabled":""}>
+      ${!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
+        :costo()>G.caja?"Caja insuficiente":"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · 30 días"}</button>
+    <button class="gh" onclick="guardarFormula()">Guardar esta fórmula</button>
+  </div></div>`;
+  hud(); renderFija();
+}
+function dosRx(k,v){ G.partes[k]=Math.max(0,Math.min(3,Math.round((G.partes[k]+v)*10)/10)); guardar(); renderBanco(); }
+
+/* ====== src/ui/monitor.js ====== */
+/**
+ * Monitor: a full read-out of the subject on any day of the treatment,
+ * scrubbable forward and back.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+/* ---------- mapa corporal ---------- */
+function mapa(h){
+  const ex={}; let top=1;
+  for(const c of COMP){ const k=K(c);
+    ex[k]=(h.auc[k+"|regulador"]||0)+(h.auc[k+"|inhibidor"]||0); top=Math.max(top,ex[k]); }
+  const col=k=>{const t=ex[k]/top; return t<0.02?"#1b2820":`rgba(127,227,164,${(0.12+t*0.78).toFixed(2)})`};
+  const Z=(k,el)=>`<g style="cursor:pointer" onclick="verG('${k}')">
+    <title>${NOMBRE_COMP[k]} · exposición ${Math.round(ex[k])}</title>${el}</g>`;
+  return `<svg viewBox="0 0 200 250" style="width:100%;max-width:190px;display:block;margin:0 auto">
+   <g stroke="#2a3b31" stroke-width="1">
+    ${Z("cartilago/craneal",`<ellipse cx="100" cy="28" rx="19" ry="23" fill="${col("cartilago/craneal")}"/>`)}
+    ${Z("nervioso/central",`<ellipse cx="100" cy="24" rx="9" ry="10" fill="${col("nervioso/central")}"/>`)}
+    <rect x="93" y="50" width="14" height="10" fill="#1b2820"/>
+    ${Z("cartilago/axial",`<path d="M70 60 h60 l6 58 q0 8 -8 8 h-56 q-8 0 -8 -8 z" fill="${col("cartilago/axial")}"/>`)}
+    ${Z("hematopoyetico/medula",`<rect x="96" y="62" width="8" height="62" rx="3" fill="${col("hematopoyetico/medula")}"/>`)}
+    ${Z("visceral/hepatorenal",`<ellipse cx="100" cy="112" rx="24" ry="14" fill="${col("visceral/hepatorenal")}"/>`)}
+    ${Z("muscular/general",`<path d="M70 62 l-16 4 -8 52 h13 l9 -44 z" fill="${col("muscular/general")}"/>
+      <path d="M130 62 l16 4 8 52 h-13 l-9 -44 z" fill="${col("muscular/general")}"/>`)}
+    ${Z("cartilago/distal",`<rect x="40" y="118" width="18" height="22" rx="7" fill="${col("cartilago/distal")}"/>
+      <rect x="142" y="118" width="18" height="22" rx="7" fill="${col("cartilago/distal")}"/>
+      <rect x="78" y="222" width="18" height="18" rx="6" fill="${col("cartilago/distal")}"/>
+      <rect x="104" y="222" width="18" height="18" rx="6" fill="${col("cartilago/distal")}"/>`)}
+    ${Z("dermico/general",`<path d="M80 126 l-4 96 h18 l6 -62 6 62 h18 l-4 -96 z" fill="${col("dermico/general")}"/>`)}
+   </g></svg>`;
+}
+
+/* ---------- informe: monitor dia por dia ---------- */
+let reloj=null;
+const TABS=[["vit","Vitales"],["tej","Tejidos"],["ras","Rasgos"],["cmp","Compuesto"],["reg","Registro"]];
+const num=(v,d)=>v.toFixed(d===undefined?1:d);
+function delta(v,p,d){
+  if(p===undefined||Math.abs(v-p)<0.05) return "";
+  const x=v-p;
+  return ` <span style="color:${x>0?'var(--amber)':'var(--phos)'};font-size:9.5px">${x>0?"+":""}${num(x,d)}</span>`;
+}
+function barrita(v,max,color){
+  const p=Math.max(0,Math.min(100,v/max*100));
+  return `<div class="bar"><i style="width:${p}%;background:${color||'var(--phos)'}"></i></div>`;
+}
+function renderInf(){
+  if(!G.log||!G.sujeto){ $("#s-inf").innerHTML=`<div class="empty">Sin informe.<br>Ejecutá un protocolo en el banco.</div>`; return; }
+  const s=G.sujeto, H=s.historia, ult=H.length-1;
+  if(G.dia===undefined||G.dia>ult) G.dia=0;
+  $("#s-inf").innerHTML=`
+    <div class="card"><h3>Monitor <span>${s.cod} · ${s.edad} años</span></h3><div>
+      <div class="scrub">
+        <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
+        <div class="sd"><b id="sd-n">día ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
+        <button onclick="irDia(G.dia+1)" ${G.dia>=ult?"disabled":""}>▶</button>
+        <button onclick="auto()" id="btn-play">${reloj?"❚❚":"▶▶"}</button>
+      </div>
+      <input type="range" min="0" max="${ult}" value="${G.dia}" oninput="irDia(+this.value)">
+      <div class="rowtab">${TABS.map(([k,n])=>
+        `<button class="tb ${G.tab===k?'on':''}" onclick="G.tab='${k}';pintar()">${n}</button>`).join("")}</div>
+    </div></div>
+    <div id="monitor"></div>
+    <div id="post"></div>`;
+  pintar();
+}
+function irDia(n){
+  const ult=G.sujeto.historia.length-1;
+  G.dia=Math.max(0,Math.min(ult,n));
+  if(G.dia>=ult){ clearInterval(reloj); reloj=null; }
+  renderInf();
+}
+function auto(){
+  if(reloj){ clearInterval(reloj); reloj=null; renderInf(); return; }
+  reloj=setInterval(()=>{
+    const ult=G.sujeto.historia.length-1;
+    if(G.dia>=ult){ clearInterval(reloj); reloj=null; renderInf(); return; }
+    G.dia++; renderInf();
+  },1500);
+  renderInf();
+}
+function pintar(){
+  const s=G.sujeto, H=s.historia, h=H[G.dia], p=G.dia>0?H[G.dia-1]:null;
+  const ult=H.length-1;
+  let c="";
+  if(G.tab==="vit") c=tabVitales(s,h,p);
+  if(G.tab==="tej") c=tabTejidos(s,h,p);
+  if(G.tab==="ras") c=tabRasgos(s,h,p);
+  if(G.tab==="cmp") c=tabCompuesto(s,h,p);
+  if(G.tab==="reg") c=tabRegistro(s,h);
+  $("#monitor").innerHTML=c;
+  $("#post").innerHTML = G.dia>=ult ? dictamen() : `
+    <button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
+}
+function tabVitales(s,h,p){
+  const org=["higado","rinon","inmune","nervioso"];
+  return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
+    ${org.map(o=>{const v=h.carga[o], r=s.reserva[o], cr=h.crisis.includes(o);
+      const ent=h.sumado?h.sumado[o]||0:0, sal=h.recuperado?h.recuperado[o]||0:0;
+      return `<p class="lbl" style="margin:9px 0 3px">${o}
+        <span class="val">${num(v)} de ${Math.round(r)}<span class="u">UTX</span>${cr?" ⚠":""}</span></p>
+        ${barrita(v,r,v>r?"var(--blood)":v>r*0.6?"var(--amber)":"var(--phos)")}
+        <div class="flujo">
+          <span>hoy entró <b style="color:${ent>0.05?'var(--blood)':'var(--faint)'}">${ent>0.05?"+"+num(ent):"nada"}</b></span>
+          <span>el cuerpo eliminó <b style="color:${sal>0.05?'var(--phos)':'var(--faint)'}">${sal>0.05?"−"+num(sal):"nada"}</b></span>
+          <span>neto <b>${(v-(p?p.carga[o]:0))>=0?"+":""}${num(v-(p?p.carga[o]:0))}</b></span>
+        </div>`}).join("")}
+    <div class="det" style="margin-top:10px">
+      <div class="kv"><span>Daño manifestado <span style="color:var(--faint)">(va detrás de la carga)</span></span><b class="u">UTX</b></div>
+      ${org.map(o=>`<div class="kv"><span style="padding-left:8px">${o}</span>
+        <b>${num(h.dano[o]||0)}${delta(h.dano[o]||0,p?(p.dano[o]||0):undefined)}</b></div>`).join("")}
+      <div class="kv"><span>Protector en circulación</span><b>${num(h.prot)}<span class="u">µg/mL</span>${delta(h.prot,p?p.prot:undefined)}</b></div>
+      <div class="kv"><span>Reducción de daño que aplica</span><b>${h.prot>0.5?Math.round(60*(1-Math.exp(-h.prot/70)))+"%":"—"}</b></div>
+      <div class="kv"><span>Episodios críticos</span><b style="color:${h.crisis.length?'var(--blood)':'var(--dim)'}">${h.crisis.length?h.crisis.join(", "):"ninguno"}</b></div>
+      <div class="kv"><span>Estado</span><b>${h.vivo?"en observación":"FALLECIDO"}</b></div>
+    </div>
+    <div class="det">
+      <div class="kv"><span>Sensibilidad del sujeto</span><b>×${s.sens.toFixed(2)}</b></div>
+      <div class="kv"><span>Fragilidad orgánica</span><b>×${s.fragil.toFixed(2)}</b></div>
+      <div class="kv"><span>Nutrición (material disponible)</span><b>×${s.nutricion.toFixed(2)}</b></div>
+      <div class="kv"><span>Dilución de la mezcla</span><b>×${h.dil.toFixed(2)}</b></div>
+    </div>
+    <div class="leyenda">${g("UTX","UTX")}: unidad de toxicidad acumulada. ${g("ugml","µg/mL")}:
+      concentración circulante. Los multiplicadores son propios de este sujeto y no se pueden medir
+      de antemano.</div></div></div>`;
+}
+function tabTejidos(s,h,p){
+  const filas=COMP.map(c=>{const k=K(c);
+    const r=h.auc[k+"|regulador"]||0, i=h.auc[k+"|inhibidor"]||0, a=h.auc[k+"|andamio"]||0;
+    const conc=Object.entries(h.conc).filter(([key])=>key.split("@")[1]===k)
+      .reduce((x,[,v])=>x+v,0);
+    return {k,r,i,a,conc,tot:r+i+a+conc};
+  }).filter(f=>f.tot>0.5);
+  const maxA=Math.max(1,...filas.map(f=>Math.max(f.r,f.i)));
+  return `<div class="card"><h3>Mapa de exposición</h3><div>${mapa(h)}</div></div>
+  <div class="card"><h3>Por tejido <span>acumulado en UR · actual en µg/mL</span></h3><div>
+    ${filas.length?filas.map(f=>`
+      <div style="margin-bottom:12px">
+        <div style="font-size:11.5px;color:var(--ink);margin-bottom:3px">${g(f.k,NOMBRE_COMP[f.k])}</div>
+        ${f.r>0.5?`<div class="kv" style="font-size:10.5px"><span>${g("regulador","regulador")} acumulado</span>
+          <b>${num(f.r)}<span class="u">UR</span>${delta(f.r,p?(p.auc[f.k+"|regulador"]||0):undefined)}</b></div>${barrita(f.r,maxA)}`:""}
+        ${f.i>0.5?`<div class="kv" style="font-size:10.5px"><span>${g("inhibidor","inhibidor")} acumulado</span>
+          <b>${num(f.i)}<span class="u">UR</span>${delta(f.i,p?(p.auc[f.k+"|inhibidor"]||0):undefined)}</b></div>${barrita(f.i,maxA,"var(--viol)")}`:""}
+        ${f.a>0.5?`<div class="kv" style="font-size:10.5px"><span>${g("andamio","material")} acumulado</span>
+          <b>${num(f.a)}<span class="u">UR</span>${delta(f.a,p?(p.auc[f.k+"|andamio"]||0):undefined)}</b></div>`:""}
+        ${p?`<div class="flujo flujo2"><span>hoy entró
+          <b>${((f.r-(p.auc[f.k+"|regulador"]||0))+(f.i-(p.auc[f.k+"|inhibidor"]||0)))>0.05
+            ?"+"+num((f.r-(p.auc[f.k+"|regulador"]||0))+(f.i-(p.auc[f.k+"|inhibidor"]||0)))+" UR de señal":"nada de señal"}</b>
+          · <b>${(f.a-(p.auc[f.k+"|andamio"]||0))>0.05?"+"+num(f.a-(p.auc[f.k+"|andamio"]||0))+" UR de material":"nada de material"}</b></span></div>`:""}
+        <div class="kv" style="font-size:10.5px"><span>${g("ugml","concentración")} ahora mismo</span>
+          <b style="color:${f.conc>1?'var(--amber)':'var(--faint)'}">${num(f.conc,2)}<span class="u">µg/mL</span></b></div>
+      </div>`).join("")
+    :`<div style="color:var(--faint);font-size:11.5px">Todavía no llegó nada a ningún tejido.</div>`}
+  </div></div>`;
+}
+function tabRasgos(s,h,p){
+  const cuerpo = RASGOS.map(r=>{
+    const d=h.detalle[r.n]||{senal:0,sostiene:Infinity,efectiva:0};
+    const dp=p?(p.detalle[r.n]||{senal:0,sostiene:Infinity,efectiva:0}):null;
+    const et=h.etapas[r.n]||0;
+    if(d.efectiva<0.5 && et===0) return "";
+    const inc=dp?d.senal-dp.senal:d.senal;
+    const incM=dp&&dp.sostiene!==Infinity?d.sostiene-dp.sostiene:d.sostiene;
+    const quieta=inc<0.15 && incM<0.15;
+    const prox=et<4?r.u[et]:null;
+    const frena=r.and && d.sostiene<d.senal*0.92;
+    const rot = r.m==="regulador" ? "Crecimiento pedido" : "Frenado pedido";
+    const rot2= r.m==="regulador" ? "Crecimiento logrado" : "Frenado logrado";
+    return `<div style="margin-bottom:18px;border-top:1px dashed var(--line);padding-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:12.5px">${g(r.n)}</span>
+        <b style="color:${et>=r.vis&&et>0?'var(--amber)':'var(--phos)'};font-size:12px">etapa ${et}${et>=r.vis&&et>0?" · visible":""}</b></div>
+
+      <div class="cuenta">
+        <div class="cl1"><span>${rot}</span>
+          <i>lo que el ${r.m} ordenó hasta hoy</i></div>
+        <b>${num(d.senal)}<span class="u">UR</span></b></div>
+      <div class="flujo flujo2"><span>hoy el regulador ordenó
+        <b style="color:${inc>0.05?'var(--bone)':'var(--faint)'}">${inc>0.05?"+"+num(inc)+" UR":"nada"}</b></span></div>
+      ${r.and?`
+      <div class="cuenta"><div class="cl1"><span>Material disponible</span>
+        <i>lo que el andamio aportó para construirlo</i></div>
+        <b style="color:${frena?'var(--blood)':'var(--ink)'}">${num(d.sostiene)}<span class="u">UR</span></b></div>
+      <div class="flujo flujo2"><span>hoy el andamio aportó
+        <b style="color:${incM>0.05?'var(--bone)':'var(--faint)'}">${incM>0.05?"+"+num(incM)+" UR":"nada"}</b></span></div>`
+      :`<div class="cuenta"><div class="cl1"><span>Material disponible</span>
+        <i>este rasgo no necesita material</i></div><b style="color:var(--faint)">sin límite</b></div>`}
+      <div class="cuenta res"><div class="cl1"><span>${rot2}</span>
+        <i>siempre el menor de los dos de arriba</i></div>
+        <b>${num(d.efectiva)}<span class="u">UR</span></b></div>
+      <div class="flujo flujo2"><span>creció hoy
+        <b style="color:${(d.efectiva-(dp?dp.efectiva:0))>0.05?'var(--phos)':'var(--faint)'}">${
+        (d.efectiva-(dp?dp.efectiva:0))>0.05?"+"+num(d.efectiva-(dp?dp.efectiva:0))+" UR":"nada"}</b></span></div>
+
+      <div class="det" style="padding-top:8px">
+
+        ${prox!==null?`
+          <div class="kv"><span>hace falta para llegar a etapa ${et+1}</span><b>${prox}<span class="u">UR</span></b></div>
+          ${barrita(d.efectiva,prox)}
+          <div style="font-size:9.5px;color:var(--faint);text-align:right">
+            ${Math.min(99,Math.round(d.efectiva/prox*100))}% · faltan ${Math.max(0,Math.round(prox-d.efectiva))} UR</div>`
+          :`<div class="kv"><span>etapa máxima alcanzada</span><b>—</b></div>`}
+      </div>
+      ${frena?`<div class="warn bad" style="margin-top:7px">Te falta material. Pediste ${num(d.senal)} UR
+        y solo hay ${num(d.sostiene)} UR de material. <b>Subí el andamio, no el regulador.</b></div>`
+       :quieta&&prox!==null&&et<4?`<div class="warn" style="margin-top:7px">Dejó de avanzar: ya no queda
+        compuesto en el cuerpo. Para seguir hay que volver a dosificar.</div>`:""}
+      </div>`}).join("");
+  return `<div class="card"><h3>Rasgos</h3><div>
+    <div style="font-size:12px;color:var(--ink);background:var(--panel2);
+      border-left:2px solid var(--phos);padding:8px 10px;margin-bottom:4px">
+      El regulador <b style="color:var(--phos)">da la orden</b> y el andamio
+      <b style="color:var(--phos)">pone el material</b>. Se construye el menor de los dos.
+      Los tres números están en ${g("UR")} y son totales acumulados desde el día 0, no cantidades por día.
+    </div>
+    ${cuerpo || `<div style="color:var(--faint);font-size:11.5px;padding-top:10px">Ningún rasgo recibió señal todavía.</div>`}
+    <div class="leyenda">Todo en esta pestaña se mide en ${g("UR","UR, unidades de remodelación")}.<br><br>
+      Cuánto hace falta en cada rasgo para cada etapa, de la 1 a la 4, en UR:<br>
+      ${RASGOS.map(r=>`${r.n}: ${r.u.join(" · ")}`).join("<br>")}</div>
+  </div></div>`;
+}
+function tabCompuesto(s,h,p){
+  const ent=Object.entries(h.conc).sort((a,b)=>b[1]-a[1]);
+  const pic=Object.entries(h.pico||{}).sort((a,b)=>b[1]-a[1]);
+  const maxv=Math.max(1,...ent.map(([,v])=>v));
+  return `<div class="card"><h3>Compuesto en el cuerpo <span>µg/mL al cierre del día</span></h3><div>
+    ${ent.length?ent.map(([key,v])=>{const [cl,kk]=key.split("@");
+      const nom=(CAT[cl.replace(/^sub_/,"")]||{n:cl}).n;
+      return `<div class="kv" style="font-size:11px"><span>${esc(cl.startsWith("sub_")?"subproducto de "+nom:nom)}
+        <span style="color:var(--faint)"> en ${NOMBRE_COMP[kk]}</span></span>
+        <b>${num(v,2)}<span class="u">µg/mL</span>${delta(v,p?p.conc[key]:undefined,2)}</b></div>${barrita(v,maxv)}`}).join("")
+      :`<div style="color:var(--faint);font-size:11.5px">No queda compuesto activo en el cuerpo.</div>`}
+    ${pic.length?`<div class="det" style="margin-top:10px">
+      <div class="kv"><span>Pico de hoy <span style="color:var(--faint)">(es lo que hace el daño)</span></span><b class="u">µg/mL</b></div>
+      ${pic.map(([key,v])=>{const [cl,kk]=key.split("@");
+        const nom=(CAT[cl.replace(/^sub_/,"")]||{n:cl}).n;
+        return `<div class="kv"><span style="padding-left:8px">${esc(nom)} · ${NOMBRE_COMP[kk]}</span>
+          <b>${num(v,2)}</b></div>`}).join("")}</div>`:""}
+    <div class="det">
+      <div class="kv"><span>Dilución aplicada</span><b>×${h.dil.toFixed(2)}</b></div>
+      <div class="kv"><span>Vidas medias efectivas</span><b></b></div>
+      ${[...new Set(ent.map(([k2])=>k2.split("@")[0].replace(/^sub_/,"")))].map(cl=>
+        CAT[cl]?`<div class="kv"><span style="padding-left:8px">${CAT[cl].n}</span>
+          <b>${CAT[cl].vm} h → ${(CAT[cl].vm*h.dil).toFixed(1)} h</b></div>`:"").join("")}
+    </div></div></div>`;
+}
+function tabRegistro(s,h){
+  const hoy=G.log.filter(l=>l.dia===undefined?l.d===h.dia:l.d===h.dia);
+  const antes=G.log.filter(l=>l.d<h.dia);
+  return `<div class="card"><h3>Lo que pasó el día ${h.dia}</h3><div id="log">
+    ${hoy.length?hoy.map(l=>`<div class="l-${l.tipo}"><span class="d">d${l.d}</span>
+      <span class="t">${esc(l.t)}</span></div>`).join("")
+      :`<div style="color:var(--faint);font-size:11.5px">Sin novedades registradas.</div>`}
+  </div></div>
+  ${antes.length?`<div class="card"><h3>Días anteriores</h3><div id="log">
+    ${antes.map(l=>`<div class="l-${l.tipo}" style="opacity:.6"><span class="d">d${l.d}</span>
+      <span class="t">${esc(l.t)}</span></div>`).join("")}</div></div>`:""}`;
+}
+function dictamen(){
+  const ok=G.res.every(r=>r[0]);
+  return `<div class="card"><h3>Dictamen</h3><div>
+    <ul class="cl">${G.res.map(([o,det])=>`<li><span class="chk ${o?'ok':'no'}">${o?'✓':'✕'}</span>
+      <span>${glosar(det)}</span></li>`).join("")}</ul>
+    ${ok?`<div class="stamp ok">Aceptado · ${fmt(contrato().pago)}</div>
+         <button class="gh" onclick="siguiente()">Cobrar y pasar al siguiente expediente</button>`
+       :`<div class="stamp">Rechazado</div>
+         <button class="gh" onclick="reintentar()">Nuevo sujeto · volver a intentar</button>`}
+  </div></div>`;
+}
+
+/* ====== src/ui/office.js ====== */
+/**
+ * Subjects, office and the flow of time: hiring, payroll, history, actions.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+/* ---------- sujetos ---------- */
+function renderSuj(){
+  while(G.candidatos.length<4) G.candidatos.push(nuevoCandidato());
+  const mios=G.sujetos.filter(s=>!s.gastado);
+  $("#s-suj").innerHTML=`
+  <div class="card"><h3>En el laboratorio <span>${mios.length}</span></h3><div>
+    ${mios.length?mios.map(s=>`<div class="suj ${G.sujetoSel===s.cod?'sel':''}"
+        onclick="G.sujetoSel='${s.cod}';guardar();renderSuj();renderBanco()">
+      <div class="sh"><b>${s.cod}</b>
+        <span>${G.sujetoSel===s.cod?"SELECCIONADO":"tocá para seleccionar"}</span></div>
+      ${fichaSujeto(s,true)}</div>`).join("")
+    :`<div style="color:var(--faint);font-size:11.5px">No tenés ningún sujeto. Contratá uno abajo.</div>`}
+  </div></div>
+  <div class="card"><h3>Candidatos disponibles</h3><div>
+    ${G.candidatos.map((s,i)=>`<div class="suj">
+      <div class="sh"><b>${s.cod}</b><span>${fmt(s.precio)}</span></div>
+      <div style="font-size:10.5px;color:var(--faint);margin-bottom:4px">
+        ${esc(ORIGENES.find(o=>o.k===s.origen).nota)}</div>
+      ${fichaSujeto(s,false)}
+      <button class="gh" style="margin-top:7px" onclick="contratar(${i})"
+        ${s.precio>G.caja?"disabled":""}>${s.precio>G.caja?"No te alcanza":"Contratar · "+fmt(s.precio)}</button>
+    </div>`).join("")}
+    <div class="leyenda">Lo que ves de cada uno depende de su procedencia. Un voluntario con estudios
+      completos te deja planificar; uno sin papeles es barato y te sorprende.
+      Un ${g("fisiologo","fisiólogo")} en el plantel reduce a la mitad el margen de error de estos números.</div>
+  </div></div>`;
+  hud();
+}
+function contratar(i){
+  const s=G.candidatos[i];
+  if(s.precio>G.caja) return;
+  G.caja-=s.precio; G.sujetos.push(s); G.sujetoSel=s.cod;
+  G.candidatos.splice(i,1); G.candidatos.push(nuevoCandidato());
+  guardar(); renderSuj(); renderBanco(); hud();
+}
+
+/* ---------- oficina ---------- */
+function renderOfi(){
+  const libres=Object.keys(ROLES).filter(r=>!tiene(r));
+  $("#s-ofi").innerHTML=`
+  <div class="card"><h3>Caja <span>${fCorta(G.fecha)}</span></h3><div>
+    <div class="kv"><span>Disponible</span><b class="pago">${fmt(G.caja)}</b></div>
+    <div class="kv"><span>Alquiler e instalaciones</span><b>${fmt(ALQUILER*descFijo())} por mes</b></div>
+    <div class="kv"><span>Sueldos</span><b>${fmt(G.plantel.reduce((a,e)=>a+ROLES[e.rol].sueldo,0)*descFijo())} por mes</b></div>
+    <div class="kv" style="border-top:1px solid var(--line2);margin-top:4px;padding-top:6px">
+      <span>Gasto fijo mensual</span><b style="color:var(--amber)">${fmt(gastoMensual())}</b></div>
+    <div class="leyenda">Se cobra el día 1 de cada mes, haya trabajo o no.</div>
+  </div></div>
+
+  <div class="card"><h3>Plantel <span>${G.plantel.length} de 4</span></h3><div>
+    ${G.plantel.length?G.plantel.map((e,i)=>`<div class="emp">
+      <div><b>${esc(e.nombre)}</b><i>${ROLES[e.rol].n} · ${fmt(ROLES[e.rol].sueldo)}/mes</i>
+      <i style="color:var(--phos)">${ROLES[e.rol].efecto}</i></div>
+      <button onclick="echar(${i})">✕</button></div>`).join("")
+    :`<div style="color:var(--faint);font-size:11.5px">Trabajás solo.</div>`}
+    ${libres.length?`<p class="lbl" style="margin-top:12px">Para contratar</p>
+      ${libres.map(r=>`<div class="emp">
+        <div><b>${ROLES[r].n}</b><i>${ROLES[r].detalle}</i>
+        <i style="color:var(--phos)">${ROLES[r].efecto}</i></div>
+        <button class="mas" onclick="contratarEmp('${r}')">${fmt(ROLES[r].sueldo)}/mes</button></div>`).join("")}`:""}
+  </div></div>
+
+  <div class="card"><h3>Historial de pruebas <span>${G.historial.length}</span></h3><div>
+    ${G.historial.length?G.historial.slice().reverse().slice(0,30).map(h=>`
+      <div class="hist" onclick="abrirHist(${G.historial.indexOf(h)})">
+        <div><b>${h.fecha} · ${h.cod}</b><i>${esc(h.resumen)}</i></div>
+        <span class="${h.ok?'ok':'no'}">${h.tipo==="seco"?"ensayo":h.ok?"CUMPLE":"falla"}</span></div>`).join("")
+    :`<div style="color:var(--faint);font-size:11.5px">Todavía no hiciste ninguna prueba.</div>`}
+    ${G.historial.length>30?`<div class="leyenda">Se muestran las últimas 30.</div>`:""}
+  </div></div>
+
+  <div class="card"><h3>Partida</h3><div>
+    <button class="gh" onclick="borrarPartida()">Borrar y empezar de nuevo</button>
+    <div class="leyenda">La partida se guarda sola en este navegador.</div>
+  </div></div>`;
+  hud();
+}
+function contratarEmp(rol){
+  if(G.plantel.length>=4) return;
+  const usados=G.plantel.map(e=>e.nombre);
+  const n=NOMBRES.filter(x=>!usados.includes(x))[Math.floor(Math.random()*(NOMBRES.length-usados.length))]||"Sin nombre";
+  G.plantel.push({nombre:n, rol}); guardar(); renderOfi(); renderBanco();
+}
+function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco(); }
+function abrirHist(i){
+  const h=G.historial[i];
+  if(!h.sujeto){ alert("Esta prueba es de una sesión anterior y no guardó el detalle."); return; }
+  G.sujeto=h.sujeto; G.log=h.log; G.res=h.res; G.seco=h.tipo==="seco"; G.dia=0;
+  ir("s-inf"); renderInf();
+}
+
+/* ---------- el paso del tiempo ---------- */
+function avanzar(n){
+  for(let i=0;i<n;i++){
+    G.fecha=sumarDias(G.fecha,1);
+    if(G.fecha.d===1){
+      const gasto=gastoMensual();
+      G.caja-=gasto;
+      G.historial.push({fecha:fCorta(G.fecha), cod:"—", tipo:"gasto", ok:true,
+        resumen:`Gastos fijos de ${MES[(G.fecha.m+10)%12]}: ${fmt(gasto)}`});
+    }
+  }
+}
+
+/* ---------- ejecutar ---------- */
+function ejecutar(seco){
+  const c = seco ? costoSeco() : costo();
+  if(c>G.caja) return;
+  if(!seco && !G.sujetoSel) return;
+  G.caja-=c;
+  let s;
+  if(seco){ s=nuevoSujeto("TEJIDO",0,true); s.origen="cultivo"; }
+  else {
+    s=G.sujetos.find(x=>x.cod===G.sujetoSel);
+    if(!s) return;
+    s.usos=(s.usos||0)+1;
+    for(const o of Object.keys(s.reserva)) s.reserva[o]*=bonoReserva();
+  }
+  const log=tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,
+    (G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null, G.usaGuia?0.9:0, duracion());
+  G.sujeto=s; G.log=log; G.seco=seco; G.dia=0; G.tab="vit";
+  G.res=contrato().cl.map(x=>x.chk(s,log));
+  const ok=G.res.every(r=>r[0]);
+  const act=Object.entries(G.partes).filter(([,d])=>d>0).map(([k])=>CAT[k].n.split(" ")[0]).join("+");
+  G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:seco?"seco":"real", ok,
+    resumen:`${act} · ${VIAS[G.via].n.toLowerCase()} · ${G.tomas}×${G.dosis.toFixed(2)} DP · ${fmt(c)}`,
+    sujeto:s, log, res:G.res});
+  avanzar(seco?DIAS_SECO:duracion());
+  if(!seco){ s.gastado=true; G.sujetoSel=null; }
+  guardar(); ir("s-inf"); renderInf(); renderExp(); renderSuj(); renderOfi();
+}
+function perderContrato(){
+  G.historial.push({fecha:fCorta(G.fecha), cod:"—", tipo:"vencido", ok:false,
+    resumen:`${contrato().cod} venció sin entregar`});
+  if(G.idx<CONTRATOS.length-1) G.idx++;
+  G.sujeto=null; G.log=null; G.res=null; G.vence=sumarDias(G.fecha,52);
+  guardar(); renderExp(); renderInf(); renderOfi(); ir("s-exp");
+}
+function siguiente(){
+  G.caja+=contrato().pago; G.hechos++;
+  if(G.idx<CONTRATOS.length-1) G.idx++;
+  G.sujeto=null; G.log=null; G.res=null; G.vence=sumarDias(G.fecha,52);
+  clearInterval(reloj); reloj=null;
+  guardar(); renderExp(); renderInf(); renderBanco(); renderSuj(); ir("s-exp");
+}
+function reintentar(){
+  G.sujeto=null; G.log=null; G.res=null; clearInterval(reloj); reloj=null;
+  guardar(); renderExp(); renderInf(); renderBanco(); ir("s-banco");
+}
+function ir(id){
+  if(id==="s-banco") renderFija(); else $("#fija").className="";
+  document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id===id));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.go));
+
+cargar();
+while (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());
+if (!G.vence) G.vence = sumarDias(G.fecha, 52);
+renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();
+</script>

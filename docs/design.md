@@ -1,0 +1,106 @@
+# Design notes
+
+## What the game is
+
+You run the laboratory of a private human-adaptation contractor. A client
+needs divers who can work at three hundred metres, or a bone degeneration
+reversed, or endurance that will not show up on a panel. You build the
+compound, choose the subject, administer it, and read thirty days of
+consequences.
+
+The tone is a legitimate contractor with its paperwork in order and a client
+list that is not always. Nobody in the game calls themselves a villain: there
+are file numbers, incident reports and an acceptable casualty figure. The
+discomfort comes from bureaucratic language applied to what you are doing, not
+from graphic content.
+
+### Why there are no animal hybrids
+
+Animal DNA is one source of traits, not the premise. A marmot gene grants cold
+tolerance, not ears. Transformation runs toward the adapted human — more
+myoglobin, thicker skin, longer fingers, a spleen that stores twice the red
+cells. That keeps the biology plausible and gives every change a real
+physiological cost, which is where the difficulty lives.
+
+## The central bet
+
+Compounds are not authored. The model computes them. This buys three things:
+
+- **Content for free.** A pH error produces an uncatalogued by-product with an
+  inverted mechanism. Nobody wrote that compound; it has a lot number and the
+  player has to find out what it does.
+- **Problems nobody designed.** Some protocols turn out to be impossible to
+  titrate. That was discovered by brute-forcing the dose space, not decided.
+- **Progression without an unlock tree.** The player does not unlock compounds,
+  they learn properties. What grows across a campaign is the laboratory's
+  knowledge.
+
+## Loop
+
+1. Read the contract and its clauses.
+2. Build a compound at the bench: vehicle, guide, active load, modulators.
+3. Run it on tissue culture — two days, a fraction of the cost, no subject
+   consumed. Iterate here.
+4. Source a subject, apply the protocol, lose thirty days.
+5. Read the monitor day by day. Deliver or retry.
+
+Step 3 exists because trial and error is how the model is learned, and
+learning should not be what bankrupts you. Commitment is what costs.
+
+## Contracts
+
+A contract is a target plus a list of independent clauses. Difficulty is how
+many clauses apply, not how exotic the request is: the first contract and the
+fourth ask for nearly the same change and are solved completely differently.
+
+Ten clause types compose freely — exact stage, minimum stage, forbid one
+trait, forbid everything else, tolerate specific side effects, deadline,
+maximum organ load, no crisis, undetectable on a panel, must be reversible.
+
+## Subjects
+
+Subjects are a resource with provenance: paid volunteer, clinic referral,
+supplied by the client, no paperwork. Price buys information. A volunteer with
+a complete history lets you plan; an undocumented subject is cheap and will
+surprise you. Each carries their own sensitivity, organ fragility, nutrition
+and reserve, which is why the tissue assay is a guide rather than an answer.
+
+## Economy and time
+
+The calendar is real: the clinic opens on 3 March 1987 and every protocol
+costs days. Rent and salaries land on the first of each month whether or not
+there was work, which is what stops the player from researching quietly for a
+season. Contracts expire on a date.
+
+Four staff roles, one of each at most, each with a salary and a single clear
+effect: chemist (cheaper materials), physiologist (better subject files),
+physician (more reserve), administrator (lower overheads).
+
+## Interface
+
+The fiction is that you are using the company's internal system, not playing a
+game: forms, tables, files, reports. The monitor is the heart of it — a full
+read-out of the subject on any day, scrubbable forward and back, with five
+tabs covering vitals, tissues, traits, compound and the daily log.
+
+Almost no art is required. The only graphic is a body map whose regions light
+up by exposure. Everything else is data presented as documents, which is also
+what makes the tone work: a line reporting that the subject asked how much
+longer does more than an illustration would.
+
+## Open threads
+
+- **Standing versus expiring orders.** Today a regulator's order stays pending
+  and is filled as material arrives, so a trait can advance after the drug has
+  cleared. The alternative — orders expire daily — would force the player to
+  synchronise signal and material in time by matching half-lives. More
+  interesting, not yet implemented.
+- **Knowledge as progression.** Reagent properties are currently all visible.
+  The intended system has them start unknown, revealed by assays that return
+  narrowing ranges, or by inference from treatments already run.
+- **Two reputations.** Commercial trust and regulatory scrutiny, moving in the
+  same direction when the money is good.
+- **Procedural contracts.** The clause system already composes; generating
+  contracts from it is a small step.
+- **Translation.** Player-facing strings live in `src/data/` and `src/ui/` but
+  are not extracted. Pulling them into a locale map is the next step.

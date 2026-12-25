@@ -1,0 +1,120 @@
+# The model
+
+Everything the game does comes out of this arithmetic. Nothing here is real
+pharmacology: compound names are real so that reading a label feels like
+reading a label, and what each one does in this world is invented.
+
+## Compartments
+
+The body is a list of `(tissue, region)` pairs. The region is what makes
+precision possible: cartilage exists in the fingers, the ribs and the jaw, and
+a protocol that cannot tell them apart will change all three.
+
+## Reagents
+
+A reagent declares properties, never an effect.
+
+| Field | Meaning |
+| --- | --- |
+| `af` | Affinity 0–1 per compartment: where it goes |
+| `mec` | Mechanism: regulator, inhibitor, scaffold, vehicle, enhancer, protector |
+| `pot` | Potency index 0–100 |
+| `vm` | Half-life in hours |
+| `lip` | Lipophilicity 0–1: which barriers it crosses |
+| `carga` | Load index per organ |
+| `ph` | Stability window |
+| `pur` | Lot purity |
+
+Six mechanisms are enough. Regulators switch on programmes the body already
+knows; scaffolds supply material; inhibitors brake; vehicles carry; enhancers
+amplify without direction; protectors absorb damage.
+
+## 1 — Mixing
+
+For each reagent, if the mix pH sits outside its window:
+
+```
+distance = min(|pH − low|, |pH − high|)
+factor   = max(0.05, 1 − distance × 0.55)
+```
+
+When `factor < 0.6` and the reagent was a regulator or an inhibitor, a
+by-product is created: same affinity, inverted mechanism, 55% of the potency,
+70% of the half-life, extra hepatic load, and a lot code instead of a name.
+
+Base volume (saline, citrate) dilutes:
+
+```
+dilution = 1 + volume × 0.35
+c₀      ÷= dilution
+halflife ×= dilution
+```
+
+Peak falls, area under the curve is unchanged.
+
+## 2 — Dosimetry
+
+For reagent *r* and compartment *c*:
+
+```
+weight(c) = affinity(r, c)
+            × (1 + 9 × selectivity)  if c is the targeted region
+            × (1 − selectivity)      otherwise
+fraction(c) = weight(c) / Σ weights × bioavailability(route, r)
+```
+
+Local and topical routes concentrate a further 75% / 30% on the injection
+site. The vehicle bonus applies when a lipophilic carrier is present.
+
+## 3 — Exposure
+
+On a dosing day, in each compartment:
+
+```
+c₀ = fraction × potency/100 × dose × 100 / dilution
+```
+
+Each hour: `exposure += c / 24`, then `c ×= exp(−ln2 / (halflife × dilution))`.
+
+A closed form good enough to plan with:
+
+```
+UR ≈ fraction × potency × dose × halflife ÷ 16.6 × doses
+```
+
+(16.6 = ln2 × 24.) Scaffold exposure is multiplied by 0.15 as it accumulates,
+so material and signal end up in the same unit and compare directly.
+
+## 4 — Stages
+
+```
+achieved = min(signal × sensitivity, material × nutrition)
+stage    = highest threshold achieved has passed
+```
+
+Thresholds are per trait, four of them, in UR. A trait becomes visible at a
+stage of its own, which is what makes discretion clauses bite.
+
+## 5 — Load and crisis
+
+Once a day, against that day's peak concentration:
+
+```
+load[organ] += (peak/100)^1.40 × (organ index/100) × 100 × fragility
+load[organ] -= 0.2 + load[organ] × 0.16          # recovery
+load[organ] ×= 1 − 0.60 × (1 − e^(−protector/70)) # if a protector circulates
+```
+
+The exponent above 1 is what makes splitting doses worthwhile. If load passes
+that subject's reserve the organ fails; two failures end the subject.
+
+Manifested damage lags the load (`damage += (load − damage) × 0.28`), which is
+what symptoms are read from, so jaundice takes days to appear rather than
+arriving with the syringe.
+
+## Subject variation
+
+Each subject draws sensitivity, organ fragility and nutrition from ±14%, and a
+reserve per organ from 78–122 UTX. The reference subject used by the
+tissue-culture assay takes the midpoint of every range, which is exactly why
+the assay is a guide and not an answer.

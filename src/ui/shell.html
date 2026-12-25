@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nostrum &amp; Flesh · División de Adaptación</title>
+__STYLES__
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><b>NOSTRUM &amp; FLESH</b><span>División de adaptación</span></div>
+    <div class="hud">
+      <span><b id="h-fecha">—</b></span>
+      <span>CAJA <b id="h-caja">—</b></span>
+      <span>CONTRATOS <b id="h-done">0</b></span>
+    </div>
+  </header>
+
+  <div id="fija"></div>
+  <section id="s-exp" class="on"></section>
+  <section id="s-banco"></section>
+  <section id="s-suj"></section>
+  <section id="s-inf"><div class="empty">Sin informe.<br>Ejecutá un protocolo en el banco.</div></section>
+  <section id="s-ofi"></section>
+</div>
+
+<div id="sheet" onclick="cerrarG(event)"><div class="pan"><span class="x" onclick="cerrarG()">✕</span><h4 id="sh-t"></h4><p id="sh-b"></p></div></div>
+<nav>
+  <button data-go="s-exp" class="on"><b>▤</b>Caso</button>
+  <button data-go="s-banco"><b>⬡</b>Banco</button>
+  <button data-go="s-suj"><b>☖</b>Sujetos</button>
+  <button data-go="s-inf"><b>▦</b>Informe</button>
+  <button data-go="s-ofi"><b>▣</b>Oficina</button>
+</nav>
+__SCRIPT__

@@ -1,0 +1,71 @@
+/**
+ * Build: bundles the ES modules into a single self-contained HTML file.
+ *
+ * The game ships as one file so it can be dropped anywhere — a static host, a
+ * phone home screen, an artifact — with no server and no toolchain. During
+ * development the same modules are loaded natively by the browser, so this
+ * script only strips the module syntax and concatenates in dependency order.
+ *
+ * Zero dependencies on purpose.
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const read = (p) => readFileSync(join(root, p), 'utf8');
+
+/** Dependency order. Everything is top-level, so order is the only contract. */
+export const ORDER = [
+  'src/data/tissues.js',
+  'src/data/reagents.js',
+  'src/data/routes.js',
+  'src/data/traits.js',
+  'src/data/glossary.js',
+  'src/data/symptoms.js',
+  'src/engine/constants.js',
+  'src/engine/compound.js',
+  'src/engine/distribution.js',
+  'src/engine/subject.js',
+  'src/engine/simulate.js',
+  'src/game/clauses.js',
+  'src/game/contracts.js',
+  'src/ui/common.js',
+  'src/game/calendar.js',
+  'src/game/staff.js',
+  'src/game/subjects.js',
+  'src/game/storage.js',
+  'src/game/state.js',
+  'src/game/formulas.js',
+  'src/ui/case.js',
+  'src/ui/bench.js',
+  'src/ui/monitor.js',
+  'src/ui/office.js',
+];
+
+/** Remove module syntax. Imports resolve to names already in scope once bundled. */
+export function stripModuleSyntax(source) {
+  return source
+    .replace(/^\s*import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^\s*export\s+(const|let|function|class)\s/gm, '$1 ')
+    .replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '')
+    .trim();
+}
+
+export function bundle() {
+  const body = ORDER.map((f) => `/* ${'='.repeat(6)} ${f} ${'='.repeat(6)} */\n` +
+    stripModuleSyntax(read(f))).join('\n\n');
+  const boot = '\n\ncargar();\nwhile (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());\n' +
+    'if (!G.vence) G.vence = sumarDias(G.fecha, 52);\n' +
+    'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();\n';
+  return read('src/ui/shell.html')
+    .replace('__STYLES__', '<style>\n' + read('src/ui/styles.css') + '</style>')
+    .replace('__SCRIPT__', '<script>\n' + body + boot + '</script>');
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  mkdirSync(join(root, 'dist'), { recursive: true });
+  const out = bundle();
+  writeFileSync(join(root, 'dist', 'index.html'), out);
+  console.log(`dist/index.html — ${(out.length / 1024).toFixed(1)} KB`);
+}
