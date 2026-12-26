@@ -271,5 +271,6 @@ test('every part that can change size has a real measurement, and it agrees with
       assert.equal(n(enReal(id, p.k, -e).cambio), -n(r.cambio) || 0, 'growing and shrinking are the same step');
     }
   }
+  for (const p of PIEZAS) assert.ok(!p.med || ['cm', 'mm'].includes(p.med[2]), `${p.k}: nobody can weigh that without opening the subject`);
   assert.equal(enReal('dedosmano:i', 'tamano', 2).cambio, '+1.0\u00a0cm');
 });

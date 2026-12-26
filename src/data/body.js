@@ -72,10 +72,10 @@ export const PIEZAS = [
  {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15, med:["largo del dedo gordo",5.0,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
- {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["peso",15.0,"kg"]},
- {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0, med:["peso",300,"g"]},
- {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0, med:["peso",1500,"g"]},
- {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0, med:["peso",150,"g"]},
+ {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0, med:["largo por ecografía",12.0,"cm"]},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0, med:["largo por ecografía",15.0,"cm"]},
+ {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0, med:["largo por ecografía",11.0,"cm"]},
  {k:"medula",     n:"Médula ósea", c:"Médula",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
  {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
  {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
@@ -169,7 +169,6 @@ export function fraccion(af, id, prop){
 /** The clinical reading for a property at a stage. */
 export const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;
 
-const deci = u => u==="g" ? 0 : 1;
 /**
  * A stage in real units. Size uses the part's own measurement; the rest are a
  * percentage of normal, or their own unit when they have one.
@@ -181,7 +180,7 @@ export function enReal(id, prop, etapa){
     const c=Math.round(p.paso*etapa/p.base*100);
     return {n:p.n.toLowerCase(), antes:"100%", ahora:(100+c)+"%", cambio:(c>0?"+":"")+c+"%"};
   }
-  const [n,base,u] = m || [p.n.toLowerCase(), p.base, p.u], d = m ? deci(u) : 0;
+  const [n,base,u] = m || [p.n.toLowerCase(), p.base, p.u], d = m ? 1 : 0;
   const c = +(base*p.paso*etapa/(m?100:base)).toFixed(d);
   return {n, u, antes:base.toFixed(d), ahora:(base+c).toFixed(d), cambio:(c>0?"+":"")+c.toFixed(d)+"\u00a0"+u};   // never split from its unit
 }

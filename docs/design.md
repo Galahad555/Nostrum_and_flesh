@@ -355,8 +355,9 @@ better the aim, the worse the result.
 The owner: "it says stages, but you don't know how much that really is." Every
 part that can change size carries one clinical measurement, taken the way it is
 taken in a consulting room: a length where there is one to measure, a tape
-around the limb where there is muscle, a weight for what is inside. The base is
-the same for every subject. One stage of size is 6% of it, the same step the
+around the limb where there is muscle, an ultrasound for the organs, a skinfold
+caliper for fat. Never a weight: nobody knows what an organ weighs without
+taking it out. The base is the same for every subject. One stage of size is 6% of it, the same step the
 size index always had, so stage and centimetres can never disagree.
 
 Everything that is not size reads as a percentage of normal, except irrigation,
