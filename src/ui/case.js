@@ -88,6 +88,7 @@ export function fichaRasgo(n){
     <div style="font-size:13px;color:var(--phos);margin-bottom:4px">${g(r.n)}</div>
     <p style="margin:0 0 9px;font-size:12px;color:var(--dim)">${GLOS[r.n]?GLOS[r.n][1].replace(/<\/?b>/g,""):""}</p>
     <div class="det"><div class="kv"><span>Vive en</span><b>${g(r.c,NOMBRE_COMP[r.c])}</b></div>
+    <div class="kv"><span>Ficha completa</span><b><span class="g" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">abrir en el vadem\u00e9cum</span></b></div>
       <div class="kv"><span>Se dispara con</span><b>${g(r.m)}</b></div>
       <div class="kv"><span>Necesita andamio</span><b>${r.and?"sí":"no"}</b></div>
       <div class="kv"><span>Se nota a simple vista</span><b>desde etapa ${r.vis}</b></div>

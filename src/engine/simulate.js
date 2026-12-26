@@ -9,13 +9,17 @@
  * code, comments and documentation are English.
  */
 
-import { COMP, K } from '../data/tissues.js';
+import { COMP, K, ORGANOS, cero } from '../data/tissues.js';
 import { VIAS } from '../data/routes.js';
-import { RASGOS } from '../data/traits.js';
+import { RASGOS, DEPENDE, FRENO, ANTAGONISTAS, TOPE_PAR } from '../data/traits.js';
 import { SINT_ORG, SINT_COMP, SINT_RX, UNIDAD } from '../data/symptoms.js';
-import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP } from './constants.js';
+import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA, FUGA_CARGA } from './constants.js';
 import { componer } from './compound.js';
 import { reparto } from './distribution.js';
+
+/** Antagonist lookup, built once: each trait maps to the one it competes with. */
+const PAREJA={};
+for(const [x,y] of ANTAGONISTAS){ PAREJA[x]=y; PAREJA[y]=x; }
 
 export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
   total = total||30;
@@ -49,6 +53,8 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
       if(c<.01){conc[key]=0;continue}
       if(["regulador","inhibidor"].includes(r.mec))
         s.auc[kk+"|"+r.mec]+=c/24;
+      else if(r.mec==="potenciador")
+        s.auc[kk+"|potenciador"]+=c/24;
       else if(r.mec==="andamio")
         // se convierte acá, para que material y señal se comparen directo
         s.auc[kk+"|andamio"]+=c/24*0.15;
@@ -90,12 +96,43 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
       }
 
       for(const g of RASGOS){
-        const a=s.auc[g.c+"|"+g.m]*s.sens, and=s.auc[g.c+"|andamio"]*s.nutricion;
+        // un potenciador no construye nada: multiplica la senal que ya hay
+        const mult = 1 + POT_MAX*(1-Math.exp(-(s.auc[g.c+"|potenciador"]||0)/POT_ESCALA));
+        let a=s.auc[g.c+"|"+g.m]*s.sens*mult;
+        const and=s.auc[g.c+"|andamio"]*s.nutricion;
+        // dependencias: sin el rasgo que lo habilita el crecimiento se frena
+        // y la senal que sobra se va en carga sobre un organo
+        let freno=null;
+        for(const dep of (DEPENDE[g.n]||[])){
+          if((s.etapas[dep.de]||0) < dep.et){
+            s.carga[dep.org] += a*(1-FRENO)*FUGA_CARGA;
+            a *= FRENO; freno=dep;
+          }
+        }
+        if(freno && !s.frenoAvisado[g.n]){
+          s.frenoAvisado[g.n]=1;
+          log.push({d:dia,tipo:"hallazgo",
+            t:`${g.n} no avanza: falta ${freno.de} en etapa ${freno.et} o mas. `+
+              `La senal que sobra la paga el ${freno.org}.`});
+        }
         // el material disponible limita de forma continua: 1 de andamio sostiene 0.15 de senal
         const sostiene = g.and ? and : Infinity;
         const efectiva = Math.min(a, sostiene);
-        s.detalle[g.n] = {senal:a, sostiene, efectiva};
+        s.detalle[g.n] = {senal:a, sostiene, efectiva, mult, freno:freno?freno.de:null};
         let et=0; g.u.forEach((u,i)=>{ if(efectiva>=u) et=i+1; });
+        // antagonismo: el par no puede sumar mas de TOPE_PAR etapas entre los dos
+        const par = PAREJA[g.n];
+        if(par){
+          const tope = Math.max(0, TOPE_PAR-(s.etapas[par]||0));
+          if(et>tope){
+            et=tope;
+            if(!s.topeAvisado[g.n]){
+              s.topeAvisado[g.n]=1;
+              log.push({d:dia,tipo:"hallazgo",
+                t:`${g.n} toca techo en etapa ${et}: compite con ${par} por el mismo tejido.`});
+            }
+          }
+        }
         if(g.and && sostiene < a*0.92 && !s.deficit[g.n]){
           s.deficit[g.n]=1;
           log.push({d:dia,tipo:"hallazgo",
@@ -111,7 +148,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
       /* ---- sintomas: se informan al aparecer y al empeorar ---- */
       s.sint = s.sint || {};
       const refiere = [];
-      s.dano = s.dano || {higado:0,rinon:0,inmune:0,nervioso:0};
+      s.dano = s.dano || cero();
       for(const [org,escala] of Object.entries(SINT_ORG)){
         // el cuerpo tarda en manifestar el dano: el sintoma va detras de la carga
         s.dano[org] += (s.carga[org]-s.dano[org])*0.28;
@@ -146,9 +183,14 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
           const [etq,uni] = UNIDAD[mejor] || ["exposición","u"];
           const prev = s.medAnt||0; s.medAnt = maxA;
           const base = {"cartilago/distal":[48,.010],"cartilago/axial":[880,.050],
-            "cartilago/craneal":[12,.008],"dermico/general":[1200,.900],
-            "muscular/general":[4200,1.20],"hematopoyetico/medula":[44,.006],
-            "nervioso/central":[310,.080],"visceral/hepatorenal":[100,-.01]}[mejor]||[0,1];
+            "cartilago/craneal":[12,.008],"oseo/general":[1150,.080],
+            "dermico/general":[1200,.900],"dermico/pigmento":[22,.030],
+            "muscular/general":[4200,1.20],"muscular/rapido":[38,.012],
+            "muscular/lento":[52,.012],"muscular/cardiaco":[64,-.004],
+            "adiposo/general":[18,-.006],"hematopoyetico/medula":[44,.006],
+            "vascular/general":[320,.140],"nervioso/central":[310,.080],
+            "nervioso/periferico":[48,.015],"ocular/retina":[0.90,-.0012],
+            "visceral/hepatorenal":[100,-.01]}[mejor]||[0,1];
           const val = base[0]+maxA*base[1], delta = (maxA-prev)*base[1];
           let camino = "";
           if(g){

@@ -14,21 +14,50 @@ export function mapa(h){
   const col=k=>{const t=ex[k]/top; return t<0.02?"#d9d4c4":`rgba(31,111,74,${(0.12+t*0.78).toFixed(2)})`};
   const Z=(k,el)=>`<g style="cursor:pointer" onclick="verG('${k}')">
     <title>${NOMBRE_COMP[k]} · exposición ${Math.round(ex[k])}</title>${el}</g>`;
-  return `<svg viewBox="0 0 200 250" style="width:100%;max-width:190px;display:block;margin:0 auto">
-   <g stroke="#2b2f3a" stroke-width="1">
-    ${Z("cartilago/craneal",`<ellipse cx="100" cy="28" rx="19" ry="23" fill="${col("cartilago/craneal")}"/>`)}
-    ${Z("nervioso/central",`<ellipse cx="100" cy="24" rx="9" ry="10" fill="${col("nervioso/central")}"/>`)}
-    <rect x="93" y="50" width="14" height="10" fill="#d9d4c4"/>
-    ${Z("cartilago/axial",`<path d="M70 60 h60 l6 58 q0 8 -8 8 h-56 q-8 0 -8 -8 z" fill="${col("cartilago/axial")}"/>`)}
-    ${Z("hematopoyetico/medula",`<rect x="96" y="62" width="8" height="62" rx="3" fill="${col("hematopoyetico/medula")}"/>`)}
-    ${Z("visceral/hepatorenal",`<ellipse cx="100" cy="112" rx="24" ry="14" fill="${col("visceral/hepatorenal")}"/>`)}
-    ${Z("muscular/general",`<path d="M70 62 l-16 4 -8 52 h13 l9 -44 z" fill="${col("muscular/general")}"/>
-      <path d="M130 62 l16 4 8 52 h-13 l-9 -44 z" fill="${col("muscular/general")}"/>`)}
-    ${Z("cartilago/distal",`<rect x="40" y="118" width="18" height="22" rx="7" fill="${col("cartilago/distal")}"/>
-      <rect x="142" y="118" width="18" height="22" rx="7" fill="${col("cartilago/distal")}"/>
-      <rect x="78" y="222" width="18" height="18" rx="6" fill="${col("cartilago/distal")}"/>
-      <rect x="104" y="222" width="18" height="18" rx="6" fill="${col("cartilago/distal")}"/>`)}
-    ${Z("dermico/general",`<path d="M80 126 l-4 96 h18 l6 -62 6 62 h18 l-4 -96 z" fill="${col("dermico/general")}"/>`)}
+  // mirrored pairs: the same region drawn on both sides of the body
+  const PAR=(k,izq,der)=>Z(k,izq+der);
+  // the silhouette is built from overlapping rounded primitives rather than one
+  // path: easier to keep readable at phone size, and each organ sits on top
+  return `<svg viewBox="0 0 220 284" style="width:100%;max-width:196px;display:block;margin:0 auto">
+   <g stroke="#2b2f3a" stroke-width="1" stroke-linejoin="round">
+    ${Z("dermico/general",`<g fill="${col("dermico/general")}">
+      <rect x="102" y="46" width="16" height="16"/>
+      <rect x="78" y="56" width="64" height="110" rx="15"/>
+      <rect x="54" y="64" width="20" height="104" rx="10"/>
+      <rect x="146" y="64" width="20" height="104" rx="10"/>
+      <rect x="84" y="156" width="24" height="100" rx="11"/>
+      <rect x="112" y="156" width="24" height="100" rx="11"/></g>`)}
+    ${Z("cartilago/craneal",`<ellipse cx="110" cy="28" rx="22" ry="25" fill="${col("cartilago/craneal")}"/>`)}
+    ${Z("nervioso/central",`<ellipse cx="110" cy="21" rx="12" ry="11" fill="${col("nervioso/central")}"/>`)}
+    ${PAR("ocular/retina",`<circle cx="102" cy="35" r="3.8" fill="${col("ocular/retina")}"/>`,
+                          `<circle cx="118" cy="35" r="3.8" fill="${col("ocular/retina")}"/>`)}
+    ${Z("dermico/pigmento",`<path d="M80 60 h60 v9 h-60 z" fill="${col("dermico/pigmento")}"/>`)}
+    ${Z("cartilago/axial",`<path d="M84 72 h52 l3 40 q0 6 -6 6 h-46 q-6 0 -6 -6 z" fill="${col("cartilago/axial")}"/>`)}
+    ${Z("hematopoyetico/medula",`<rect x="106" y="74" width="8" height="44" rx="3"
+      fill="${col("hematopoyetico/medula")}"/>`)}
+    ${Z("muscular/cardiaco",`<path d="M96 84 q6 -8 11 0 q5 -8 11 0 q0 11 -11 18 q-11 -7 -11 -18 z"
+      fill="${col("muscular/cardiaco")}"/>`)}
+    ${Z("visceral/hepatorenal",`<rect x="83" y="122" width="54" height="20" rx="9"
+      fill="${col("visceral/hepatorenal")}"/>`)}
+    ${Z("adiposo/general",`<rect x="86" y="146" width="48" height="16" rx="7" fill="${col("adiposo/general")}"/>`)}
+    ${PAR("muscular/general",`<rect x="56" y="68" width="16" height="46" rx="8" fill="${col("muscular/general")}"/>`,
+                             `<rect x="148" y="68" width="16" height="46" rx="8" fill="${col("muscular/general")}"/>`)}
+    ${PAR("nervioso/periferico",`<rect x="58" y="118" width="12" height="44" rx="6" fill="${col("nervioso/periferico")}"/>`,
+                                `<rect x="150" y="118" width="12" height="44" rx="6" fill="${col("nervioso/periferico")}"/>`)}
+    ${PAR("muscular/rapido",`<rect x="87" y="162" width="18" height="44" rx="8" fill="${col("muscular/rapido")}"/>`,
+                            `<rect x="115" y="162" width="18" height="44" rx="8" fill="${col("muscular/rapido")}"/>`)}
+    ${PAR("muscular/lento",`<rect x="88" y="208" width="16" height="42" rx="7" fill="${col("muscular/lento")}"/>`,
+                           `<rect x="116" y="208" width="16" height="42" rx="7" fill="${col("muscular/lento")}"/>`)}
+    ${PAR("oseo/general",`<rect x="94" y="166" width="4" height="80" fill="${col("oseo/general")}"/>`,
+                         `<rect x="122" y="166" width="4" height="80" fill="${col("oseo/general")}"/>`)}
+    ${Z("cartilago/distal",`<rect x="52" y="166" width="24" height="21" rx="8" fill="${col("cartilago/distal")}"/>
+      <rect x="144" y="166" width="24" height="21" rx="8" fill="${col("cartilago/distal")}"/>
+      <rect x="80" y="254" width="26" height="16" rx="6" fill="${col("cartilago/distal")}"/>
+      <rect x="114" y="254" width="26" height="16" rx="6" fill="${col("cartilago/distal")}"/>`)}
+    ${Z("vascular/general",`<path d="M110 70 v52 M110 92 l-16 12 M110 92 l16 12 M110 116 l-12 14 M110 116 l12 14"
+      fill="none" stroke-linecap="round"
+      stroke="${ex["vascular/general"]/top<0.02?"#aaa391":"#1f6f4a"}"
+      stroke-width="${(0.8+2.4*Math.min(1,ex["vascular/general"]/top)).toFixed(1)}"/>`)}
    </g></svg>`;
 }
 
@@ -36,7 +65,7 @@ export function mapa(h){
 export let reloj=null;
 const TABS=[["vit","Vitales"],["tej","Tejidos"],["ras","Rasgos"],["cmp","Compuesto"],["reg","Registro"]];
 const num=(v,d)=>v.toFixed(d===undefined?1:d);
-const ORGANO={higado:"hígado",rinon:"riñón",inmune:"sistema inmune",nervioso:"sistema nervioso"};
+const ORGANO={higado:"hígado",rinon:"riñón",inmune:"sistema inmune",nervioso:"sistema nervioso",corazon:"corazón"};
 const org$=o=>ORGANO[o]||o;
 export function delta(v,p,d){
   if(p===undefined||Math.abs(v-p)<0.05) return "";
@@ -99,7 +128,7 @@ export function pintar(){
 }
 
 export function tabVitales(s,h,p){
-  const org=["higado","rinon","inmune","nervioso"];
+  const org=ORGANOS;
   return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
     ${org.map(o=>{const v=h.carga[o], r=s.reserva[o], cr=h.crisis.includes(o);
       const ent=h.sumado?h.sumado[o]||0:0, sal=h.recuperado?h.recuperado[o]||0:0;

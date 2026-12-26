@@ -17,7 +17,7 @@ export const CONTRATOS = [
  {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000,
   txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que vuelva a la normalidad cuando bajen.",
   cl:[CL.minimo("Eritrocitosis",2), CL.reversible("Eritrocitosis"),
-      CL.plazo(20), CL.integridad(55)]},
+      CL.plazo(22), CL.integridad(65)]},
  {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000,
   txt:"Mismo procedimiento que el del luthier, pero este sujeto sigue trabajando de cara al público. Nadie puede notarle nada.",
   cl:[CL.objetivo("Falanges alargadas",2), CL.sinVisibles(), CL.plazo(20), CL.integridad(40)]},

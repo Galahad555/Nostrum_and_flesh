@@ -12,7 +12,9 @@ import { CONTRATOS } from '../src/game/contracts.js';
 const SOLUTIONS = {
   'MR-0912': { mix: { retinoico: 1, hidroxiapatita: 1.4, salina: 3 }, guide: 'cartilago/distal', doses: 4, every: 1, dose: 1.6 },
   'MR-1184': { mix: { retinoico: 1, colageno: 1.6, salina: 2 }, guide: 'dermico/general', doses: 4, every: 1, dose: 1.0 },
-  'MR-2207': { mix: { epo: 1, deferoxamina: 1.5, salina: 2 }, guide: null, doses: 4, every: 1, dose: 1.9 },
+  // erythrocytosis now needs iron: the order alone builds nothing
+  // erythrocytosis now needs iron, and iron accumulates: the dose has to be split
+  'MR-2207': { mix: { epo: 1, hierro: 2.2, nacetilcisteina: 2.5, salina: 2.5 }, guide: null, doses: 6, every: 2, dose: 1.4 },
   'MR-4471': { mix: { retinoico: 1, hidroxiapatita: 1.4, deferoxamina: 2, salina: 3 }, guide: 'cartilago/distal', doses: 4, every: 2, dose: 1.7 },
   'MR-7730': { mix: { retinoico: 1, hidroxiapatita: 1.4, deferoxamina: 2, salina: 3 }, guide: 'cartilago/distal', doses: 6, every: 2, dose: 1.1 },
 };

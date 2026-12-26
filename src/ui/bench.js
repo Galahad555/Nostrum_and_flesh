@@ -62,6 +62,122 @@ export function fichaRx(k){
     <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
     <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO*descMat())}<span class="u">por DP</span></b></div></div>`;
 }
+
+/* ---------- el estante: 40 reactivos que tienen que caber en un telefono ---------- */
+
+/** Reagents currently in the glass, whatever the filter says. */
+export function enVaso(){ return Object.keys(CAT).filter(k=>G.partes[k]>0); }
+
+/** Does this reagent survive the search box and the system filter? */
+export function pasaFiltro(k){
+  const r=CAT[k], q=(G.buscar||"").toLowerCase().trim();
+  if(q && !(r.n.toLowerCase().includes(q) || r.nota.toLowerCase().includes(q)
+            || r.mec.includes(q))) return false;
+  if(G.sistema){
+    const dianas=SISTEMA[G.sistema];
+    if(!dianas.some(c=>(r.af[c]||0)>0)) return false;
+  }
+  return true;
+}
+
+export function buscador(){
+  return `<input id="rx-q" class="busca" placeholder="Buscar reactivo" value="${esc(G.buscar||"")}"
+      oninput="G.buscar=this.value;renderBanco();foco()">
+    <div class="chips">
+      <button class="pick ${!G.sistema?'on':''}" onclick="G.sistema=null;renderBanco()">Todos</button>
+      ${Object.keys(SISTEMA).map(n=>`<button class="pick ${G.sistema===n?'on':''}"
+        onclick="G.sistema=G.sistema==='${esc(n)}'?null:'${esc(n)}';renderBanco()">${esc(n)}</button>`).join("")}
+    </div>
+    ${G.sistema?`<div class="leyenda" style="margin:0 0 8px">Solo los reactivos que llegan a
+      ${esc(G.sistema.toLowerCase())}. Protectores y vehículos no tienen diana, así que no aparecen.</div>`:""}`;
+}
+
+/** One reagent row. `vaso` rows ignore the filter so nothing in the mix hides. */
+export function filaRx(claves, vaso){
+  if(!claves.length) return "";
+  return (vaso?`<div class="fam-h vaso"><b>En el vaso</b><span>${claves.length}</span></div>`:"")
+    + claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
+      return `<div class="rx ${d>0?'active':''}">
+        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
+          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
+        <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
+          <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
+      ${ab?fichaRx(k):""}`}).join("");
+}
+
+export function familia(mec,titulo,para){
+  const todos=Object.keys(CAT).filter(k=>CAT[k].mec===mec);
+  const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
+  const usados=todos.filter(k=>G.partes[k]>0).length;
+  if(!visibles.length && !usados) return "";
+  const abierta = !!G.fam[mec] || !!(G.buscar||"").trim() || !!G.sistema;
+  return `<div class="fam-h ${abierta?'on':''}" onclick="G.fam['${mec}']=!G.fam['${mec}'];renderBanco()">
+      <b>${titulo}</b><i>${para}</i>
+      <span>${visibles.length}${usados?` · ${usados} en uso`:""}</span></div>
+    ${abierta?filaRx(visibles,false):""}`;
+}
+
+/** Keep the caret in the search box across the re-render. */
+export function foco(){ const e=document.querySelector("#rx-q");
+  if(e){ const v=e.value; e.focus(); e.setSelectionRange(v.length,v.length); } }
+
+/* ---------- vademecum: el catalogo de rasgos ---------- */
+
+/** Which reagents can reach this trait, read off their affinities. */
+export function alcanzan(rasgo){
+  const sig=Object.entries(CAT).filter(([,r])=>r.mec===rasgo.m && (r.af[rasgo.c]||0)>0)
+    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
+  const mat=Object.entries(CAT).filter(([,r])=>r.mec==="andamio" && (r.af[rasgo.c]||0)>0)
+    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
+  const amp=Object.entries(CAT).filter(([,r])=>r.mec==="potenciador" && (r.af[rasgo.c]||0)>0)
+    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
+  return {sig,mat,amp};
+}
+
+export function verRasgo(n){
+  const r=RASGOS.find(x=>x.n===n); if(!r) return;
+  const {sig,mat,amp}=alcanzan(r);
+  const lista=(t,arr)=>arr.length?`<div class="kv"><span>${t}</span><b></b></div>`+
+    arr.map(([k,x])=>`<div style="font-size:10.5px;color:var(--dim);padding-left:8px">${esc(x.n)}
+      <span style="float:right;color:var(--bone)">${x.af[r.c].toFixed(2)}</span></div>`).join(""):"";
+  const dep=(DEPENDE[r.n]||[]).map(d=>`${d.de} en etapa ${d.et} o más`);
+  const par=ANTAGONISTAS.find(p=>p.includes(r.n));
+  document.querySelector("#sh-t").textContent=r.n;
+  document.querySelector("#sh-b").innerHTML=`
+    <p style="margin:0 0 10px">${esc(r.d)}</p>
+    <div class="det">
+      <div class="kv"><span>Vive en</span><b>${NOMBRE_COMP[r.c]}</b></div>
+      <div class="kv"><span>Se dispara con</span><b>${r.m}</b></div>
+      <div class="kv"><span>Material</span><b>${r.and?"necesita andamio":"no necesita"}</b></div>
+      <div class="kv"><span>Umbrales</span><b>${r.u.join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>A simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
+      <div class="kv"><span>Al suspender</span><b>${r.rev?"revierte":"es permanente"}</b></div>
+      ${dep.length?`<div class="kv"><span>Exige</span><b>${dep.join(", ")}</b></div>`:""}
+      ${par?`<div class="kv"><span>Compite con</span><b>${par.find(x=>x!==r.n)}</b></div>`:""}
+    </div>
+    <div class="det" style="margin-top:8px">
+      ${lista("Lo disparan",sig)}${lista("Material",mat)}${lista("Lo amplifican",amp)}
+    </div>`;
+  document.querySelector("#sheet").classList.add("on");
+}
+
+export function verVademecum(){
+  const porSist={};
+  for(const r of RASGOS){
+    const sis=Object.keys(SISTEMA).find(n=>SISTEMA[n].includes(r.c))||"Otros";
+    (porSist[sis]=porSist[sis]||[]).push(r);
+  }
+  document.querySelector("#sh-t").textContent="Vadem\u00e9cum";
+  document.querySelector("#sh-b").innerHTML=
+    `<p style="margin:0 0 10px">Todo lo que un cuerpo puede hacer con este catálogo.
+      Tocá un rasgo para ver con qué se consigue.</p>`+
+    Object.entries(porSist).map(([sis,rs])=>`
+      <p class="lbl" style="margin:10px 0 4px">${esc(sis)}</p>
+      ${rs.map(r=>`<div class="vd" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">
+        <b>${esc(r.n)}</b><i>${esc(r.d)}</i></div>`).join("")}`).join("");
+  document.querySelector("#sheet").classList.add("on");
+}
+
 export function renderBanco(){
   const av=preAnalisis(), filas=proyectar();
   const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
@@ -77,14 +193,12 @@ export function renderBanco(){
   </div></div>`:""}
 
   <div class="card"><h3>Reactivos <span>${fmt(costo())}</span></h3><div>
-    ${Object.keys(CAT).map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
-      return `<div class="rx ${d>0?'active':''}">
-        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
-          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
-        <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
-          <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
-      ${ab?fichaRx(k):""}`}).join("")}
-    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.</div>
+    <button class="gh" style="margin:0 0 8px" onclick="verVademecum()">Vadem\u00e9cum \u00b7 ${RASGOS.length} rasgos y qu\u00e9 los produce</button>
+    ${buscador()}
+    ${filaRx(enVaso(),true)}
+    ${FAMILIAS.map(([mec,titulo,para])=>familia(mec,titulo,para)).join("")}
+    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.
+      El orden de las familias es el orden en que se arma una fórmula.</div>
   </div></div>
 
   <div class="card"><h3>${g("ph","Síntesis")}</h3><div>

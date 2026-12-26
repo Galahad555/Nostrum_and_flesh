@@ -118,3 +118,45 @@ Each subject draws sensitivity, organ fragility and nutrition from ±14%, and a
 reserve per organ from 78–122 UTX. The reference subject used by the
 tissue-culture assay takes the midpoint of every range, which is exactly why
 the assay is a guide and not an answer.
+
+## Potentiation
+
+A potentiator accumulates in its own channel, `auc[compartment|potenciador]`,
+and multiplies the signal a trait reads from that compartment:
+
+```
+multiplier(c) = 1 + POT_MAX × (1 − e^(−auc(c, potenciador) / POT_ESCALA))
+```
+
+`POT_MAX` is 0.75 and `POT_ESCALA` is 260, so a potentiator saturates: the
+first units buy most of the gain. It contributes no direction and no material,
+so a potentiator on its own still builds nothing.
+
+## Dependencies between traits
+
+Some traits cannot grow without another already in place. Before the scaffold
+limit is applied, a trait whose gate is unmet keeps only `FRENO` (0.4) of its
+signal, and the discarded remainder is added as load to a named organ:
+
+```
+carga(organ) += signal × (1 − FRENO) × FUGA_CARGA
+signal       *= FRENO
+```
+
+Muscle mass gated on vascularisation, fast fibres on erythrocytosis, working
+memory and night vision on vascularisation. This is why a muscle contract is a
+plan across several treatments rather than one formula: build the capillary
+bed, then the bone, then the muscle.
+
+## Antagonist pairs
+
+Three pairs compete for the same tissue and cannot exceed `TOPE_PAR` (5)
+stages between them. The clamp is applied when a stage is assigned, not as a
+correction afterwards, so it is stable and cannot oscillate:
+
+```
+stage = min(stage, TOPE_PAR − stage(partner))
+```
+
+Fast fibres against endurance, fat loss against thermogenesis, pain threshold
+against conduction speed.

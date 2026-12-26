@@ -389,6 +389,31 @@ nav button b{margin:0}
 .kv>b{text-align:right}
 .hud{font-size:11px}
 body{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
+
+/* ---- bench: search, system chips, reagent families, vademecum ---- */
+.busca{width:100%;padding:7px 8px;margin-bottom:7px;border:2px solid var(--edge);
+  background:#fff;color:var(--ink);font-family:var(--mono);font-size:11.5px;border-radius:0}
+.busca::placeholder{color:var(--faint)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:9px}
+.chips .pick{flex:0 0 auto;padding:4px 8px;font-size:10px}
+.fam-h{display:flex;align-items:baseline;gap:7px;cursor:pointer;margin:10px -2px 2px;
+  padding:5px 8px;background:var(--panel2);border:2px solid var(--line)}
+.fam-h.on{background:#e6edf8;border-color:#9db4dd}
+.fam-h.vaso{background:#dff0e6;border-color:#7fb596;cursor:default;margin-top:0}
+.fam-h b{font-size:11px;letter-spacing:.08em;color:var(--navy);font-weight:700}
+.fam-h i{font-size:10px;color:var(--dim);font-style:normal;flex:1}
+.fam-h span{font-size:10px;color:var(--faint);white-space:nowrap}
+.fam-h::after{content:"";width:0;height:0;border:4px solid transparent;
+  border-top-color:var(--dim);margin-top:4px;align-self:flex-start}
+.fam-h.on::after{border-top-color:transparent;border-bottom-color:var(--navy);margin-top:0}
+.fam-h.vaso::after{display:none}
+.vd{padding:6px 8px;border-bottom:1px dotted var(--line);cursor:pointer}
+.vd:active{background:#e6edf8}
+.vd b{display:block;font-size:11.5px;color:var(--navy)}
+.vd i{font-size:10.5px;color:var(--dim);font-style:normal}
+#sheet .pan{max-height:82vh;overflow-y:auto}
+.vd i{color:var(--dim)}
+#sheet .vd b{color:var(--navy)}
 </style>
 </head>
 <body>
@@ -424,21 +449,55 @@ body{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
  * Body compartments: a tissue paired with an anatomical region.
  * Targeting a region instead of a whole tissue is what makes precision possible.
  *
+ * Two compartments of the same tissue are genuinely different targets: a
+ * reagent that reaches fast motor units need not reach slow ones. That is what
+ * lets one tissue carry several traits that compete with each other.
+ *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 const COMP = [
  ["cartilago","distal"],["cartilago","axial"],["cartilago","craneal"],
- ["dermico","general"],["muscular","general"],["hematopoyetico","medula"],
- ["nervioso","central"],["visceral","hepatorenal"]];
+ ["oseo","general"],
+ ["muscular","general"],["muscular","rapido"],["muscular","lento"],["muscular","cardiaco"],
+ ["dermico","general"],["dermico","pigmento"],
+ ["adiposo","general"],
+ ["hematopoyetico","medula"],["vascular","general"],
+ ["nervioso","central"],["nervioso","periferico"],
+ ["ocular","retina"],
+ ["visceral","hepatorenal"]];
 const K = c => c[0]+"/"+c[1];
 const NOMBRE_COMP = {
  "cartilago/distal":"Cartílago distal (manos y pies)",
  "cartilago/axial":"Cartílago axial (costillas, columna)",
  "cartilago/craneal":"Cartílago craneal (mandíbula, cara)",
- "dermico/general":"Dermis", "muscular/general":"Músculo",
- "hematopoyetico/medula":"Médula ósea", "nervioso/central":"Sistema nervioso",
+ "oseo/general":"Hueso cortical",
+ "muscular/general":"Músculo esquelético (sección)",
+ "muscular/rapido":"Unidad motora rápida",
+ "muscular/lento":"Unidad motora lenta",
+ "muscular/cardiaco":"Miocardio",
+ "dermico/general":"Dermis",
+ "dermico/pigmento":"Capa pigmentaria",
+ "adiposo/general":"Tejido adiposo",
+ "hematopoyetico/medula":"Médula ósea",
+ "vascular/general":"Lecho capilar",
+ "nervioso/central":"Sistema nervioso central",
+ "nervioso/periferico":"Nervio periférico",
+ "ocular/retina":"Retina",
  "visceral/hepatorenal":"Víscera hepatorrenal"};
+
+/** Grouping for the bench's tissue filter: one chip per system. */
+const SISTEMA = {
+ "Esqueleto":["cartilago/distal","cartilago/axial","cartilago/craneal","oseo/general"],
+ "Músculo":["muscular/general","muscular/rapido","muscular/lento","muscular/cardiaco"],
+ "Piel":["dermico/general","dermico/pigmento"],
+ "Metabolismo":["adiposo/general","visceral/hepatorenal"],
+ "Sangre":["hematopoyetico/medula","vascular/general"],
+ "Nervio":["nervioso/central","nervioso/periferico","ocular/retina"]};
+
+/** Organs that accumulate toxic load. The heart is the one that does not warn. */
+const ORGANOS = ["higado","rinon","inmune","nervioso","corazon"];
+const cero = () => Object.fromEntries(ORGANOS.map(o=>[o,0]));
 
 /* ====== src/data/reagents.js ====== */
 /**
@@ -447,43 +506,172 @@ const NOMBRE_COMP = {
  * No reagent declares an effect. Each declares properties; what happens
  * when it meets a body is computed by the engine.
  *
+ * Declaration order is display order, and it is the order a formula is built
+ * in: regulador (what to change) → inhibidor (what to hold back) → andamio
+ * (what to build it out of) → potenciador (how hard to push) → protector
+ * (what to shield) → vehiculo (how to get it there). Within a family,
+ * reagents follow the body's own order: skeleton, muscle, blood, nerve,
+ * skin, metabolism.
+ *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
+
+const TODO = p => Object.fromEntries(COMP.map(c=>[K(c),p]));
+const CART = p => ({"cartilago/distal":p,"cartilago/axial":p,"cartilago/craneal":p});
 const CAT = {
- salina:{n:"Solución salina",mec:"vehiculo",af:{},pot:0,vm:1,lip:0,
-   carga:{},ph:[6.5,7.5],pur:1,precio:1,nota:"Base inerte. No cruza nada."},
- dmso:{n:"Dimetilsulfóxido",mec:"vehiculo",af:{},pot:0,vm:8,lip:.95,
-   carga:{higado:8},ph:[4,9],pur:.98,precio:12,nota:"Arrastra consigo todo lo que lleve."},
- hialuronidasa:{n:"Hialuronidasa",mec:"vehiculo",af:{},pot:0,vm:4,lip:.1,
-   carga:{inmune:6},ph:[6.4,7.4],pur:.95,precio:40,nota:"Dispersa la dosis donde se inyecta."},
+ /* ---------------- reguladores: dan la orden ---------------- */
  retinoico:{n:"Ácido retinoico",mec:"regulador",
-   af:{"cartilago/distal":.80,"cartilago/axial":.80,"cartilago/craneal":.80,"dermico/general":.55},
+   af:{...CART(.80),"dermico/general":.55},
    pot:72,vm:14,lip:.80,carga:{higado:34,rinon:8},ph:[6.8,8.5],pur:.97,precio:90,
    nota:"Potente y sucio: toca todo cartílago que encuentre."},
- colchicina:{n:"Colchicina",mec:"inhibidor",
-   af:Object.fromEntries(COMP.map(c=>[K(c),.45])),
+ somatotropina:{n:"Somatotropina",mec:"regulador",
+   af:{"cartilago/craneal":.72,"cartilago/axial":.60,"muscular/general":.75,"oseo/general":.55},
+   pot:78,vm:10,lip:.15,carga:{higado:26,corazon:14},ph:[6.5,8.0],pur:.96,precio:130,
+   nota:"Hueso y músculo a la vez. La mandíbula viene de regalo."},
+ mecasermina:{n:"Mecasermina (IGF‑1)",mec:"regulador",
+   af:{"muscular/general":.88,"oseo/general":.45},
+   pot:74,vm:12,lip:.18,carga:{higado:12},ph:[6.8,7.8],pur:.99,precio:310,
+   nota:"La versión limpia de la somatotropina, al triple de precio."},
+ oxandrolona:{n:"Oxandrolona",mec:"regulador",
+   af:{"muscular/rapido":.82,"muscular/general":.35},
+   pot:68,vm:9,lip:.72,carga:{higado:52},ph:[5.5,8.5],pur:.98,precio:55,
+   nota:"Funciona por boca. El hígado paga la diferencia."},
+ clenbuterol:{n:"Clenbuterol",mec:"regulador",
+   af:{"muscular/rapido":.70,"adiposo/general":.65},
+   pot:62,vm:26,lip:.60,carga:{corazon:44,nervioso:12},ph:[5.0,8.0],pur:.97,precio:40,
+   nota:"Dos rasgos de una. El corazón lo siente todos los días."},
+ aicar:{n:"AICAR",mec:"regulador",
+   af:{"muscular/lento":.85,"muscular/general":.25},
+   pot:58,vm:7,lip:.30,carga:{rinon:18,higado:10},ph:[6.5,8.0],pur:.97,precio:48,
+   nota:"Imita el ejercicio largo. Dura siete horas: hay que insistir."},
+ calcitriol:{n:"Calcitriol",mec:"regulador",af:{"oseo/general":.80},
+   pot:46,vm:30,lip:.85,carga:{rinon:26},ph:[6.0,8.0],pur:.98,precio:18,
+   nota:"Lento y baratísimo. Hueso denso sin tocar nada más."},
+ epo:{n:"Eritropoyetina",mec:"regulador",af:{"hematopoyetico/medula":.95},
+   pot:80,vm:20,lip:.2,carga:{inmune:5,corazon:10},ph:[6.8,7.6],pur:.99,precio:120,
+   nota:"Sube el transporte de oxígeno. Sin hierro no fabrica nada."},
+ vegf:{n:"VEGF recombinante",mec:"regulador",af:{"vascular/general":.90},
+   pot:70,vm:5,lip:.15,carga:{inmune:14},ph:[6.9,7.6],pur:.97,precio:175,
+   nota:"Dura cinco horas: exige muchas tomas para servir de algo."},
+ ngf:{n:"Factor de crecimiento nervioso",mec:"regulador",af:{"nervioso/periferico":.88},
+   pot:66,vm:16,lip:.12,carga:{nervioso:18,inmune:8},ph:[6.8,7.6],pur:.98,precio:340,
+   nota:"El reactivo más caro del catálogo."},
+ citicolina:{n:"Citicolina",mec:"regulador",af:{"nervioso/central":.78},
+   pot:52,vm:42,lip:.35,carga:{higado:8},ph:[6.0,8.0],pur:.99,precio:72,
+   nota:"Lenta y limpia. La única vía a la memoria de trabajo."},
+ zeaxantina:{n:"Zeaxantina",mec:"regulador",af:{"ocular/retina":.85},
+   pot:44,vm:60,lip:.90,carga:{},ph:[5.0,8.0],pur:.94,precio:60,
+   nota:"Se acumula en la retina y no molesta a nadie más."},
+ becaplermina:{n:"Becaplermina (PDGF)",mec:"regulador",af:{"dermico/general":.80},
+   pot:50,vm:18,lip:.40,carga:{},ph:[5.5,7.5],pur:.96,precio:85,
+   nota:"Piel sin tocar cartílago. Cara, pero no castiga nada."},
+ melanotan:{n:"Melanotán II",mec:"regulador",af:{"dermico/pigmento":.92},
+   pot:58,vm:8,lip:.25,carga:{nervioso:10},ph:[5.5,7.5],pur:.95,precio:26,
+   nota:"Pigmento barato. Las náuseas las va a notar el cliente."},
+ levotiroxina:{n:"Levotiroxina",mec:"regulador",
+   af:{"adiposo/general":.75,"muscular/cardiaco":.40},
+   pot:56,vm:36,lip:.55,carga:{corazon:38,nervioso:14},ph:[6.5,9.0],pur:.99,precio:22,
+   nota:"Acelera el metabolismo entero, el corazón incluido."},
+ obeticolico:{n:"Ácido obeticólico",mec:"regulador",af:{"visceral/hepatorenal":.85},
+   pot:54,vm:28,lip:.70,carga:{higado:10},ph:[6.0,8.0],pur:.97,precio:150,
+   nota:"Sube la depuración del sujeto para todo lo que venga después."},
+
+ /* ---------------- inhibidores: frenan ---------------- */
+ colchicina:{n:"Colchicina",mec:"inhibidor",af:TODO(.45),
    pot:65,vm:10,lip:.5,carga:{higado:45,rinon:30},ph:[5.5,7.5],pur:.99,precio:60,
    nota:"Margen estrecho entre freno y daño."},
+ magnesio:{n:"Sulfato de magnesio",mec:"inhibidor",
+   af:{"nervioso/central":.6,"muscular/general":.5,"muscular/rapido":.4},
+   pot:40,vm:6,lip:.1,carga:{rinon:10},ph:[5.5,8.5],pur:1,precio:8,
+   nota:"Baja la excitabilidad. Contiene convulsiones."},
+ finasterida:{n:"Finasterida",mec:"inhibidor",
+   af:{"cartilago/craneal":.78,"dermico/general":.55},
+   pot:58,vm:24,lip:.80,carga:{higado:14},ph:[5.0,8.0],pur:.98,precio:44,
+   nota:"Frena justo donde aparecen los colaterales que nadie pidió."},
+ orlistat:{n:"Orlistat",mec:"inhibidor",af:{"adiposo/general":.82},
+   pot:48,vm:4,lip:.88,carga:{},ph:[4.5,8.0],pur:.96,precio:16,
+   nota:"Baja grasa sin tocar ningún otro tejido."},
+
+ /* ---------------- andamios: ponen el material ---------------- */
  hidroxiapatita:{n:"Hidroxiapatita",mec:"andamio",
-   af:{"cartilago/distal":.70,"cartilago/axial":.70,"cartilago/craneal":.70},
+   af:{...CART(.70),"oseo/general":.80},
    pot:55,vm:72,lip:.05,carga:{rinon:12},ph:[6.5,8.0],pur:.96,precio:35,
    nota:"Material para hueso nuevo. Inútil sin un regulador."},
+ colagenoii:{n:"Colágeno tipo II",mec:"andamio",af:CART(.85),
+   pot:68,vm:80,lip:.05,carga:{},ph:[5.5,7.5],pur:.95,precio:72,
+   nota:"Solo cartílago, pero rinde la mitad más por unidad."},
  colageno:{n:"Colágeno tipo I",mec:"andamio",
    af:{"dermico/general":.75,"muscular/general":.30},
    pot:48,vm:96,lip:.05,carga:{},ph:[5.5,7.0],pur:.94,precio:30,
    nota:"Lento, voluminoso, casi sin toxicidad."},
- epo:{n:"Eritropoyetina",mec:"regulador",af:{"hematopoyetico/medula":.95},
-   pot:80,vm:20,lip:.2,carga:{inmune:5},ph:[6.8,7.6],pur:.99,precio:120,
-   nota:"Sube el transporte de oxígeno. Espesa la sangre."},
+ leucina:{n:"Leucina",mec:"andamio",
+   af:{"muscular/general":.70,"muscular/rapido":.45,"muscular/lento":.45},
+   pot:44,vm:5,lip:.15,carga:{},ph:[4.5,8.5],pur:.97,precio:9,
+   nota:"Barata y se va enseguida: hay que repetirla seguido."},
+ creatina:{n:"Creatina",mec:"andamio",af:{"muscular/general":.62},
+   pot:40,vm:34,lip:.08,carga:{rinon:8},ph:[5.0,8.5],pur:.98,precio:6,
+   nota:"Infla el volumen con agua. Barata y poco elegante."},
+ hierro:{n:"Hierro sacarosa",mec:"andamio",af:{"hematopoyetico/medula":.95},
+   pot:72,vm:55,lip:.05,carga:{higado:4},ph:[6.0,7.6],pur:.96,precio:28,
+   nota:"Sin esto, la eritropoyetina da la orden y no hay con qué."},
+ fosfolipidos:{n:"Fosfolípidos",mec:"andamio",
+   af:{"nervioso/periferico":.78,"nervioso/central":.62,"ocular/retina":.55,
+       "visceral/hepatorenal":.60},
+   pot:52,vm:88,lip:.92,carga:{},ph:[5.0,8.0],pur:.93,precio:58,
+   nota:"Membrana nueva: nervio, retina e hígado se construyen con esto."},
+
+ /* ---------------- potenciadores: amplifican la señal ---------------- */
+ folistatina:{n:"Folistatina",mec:"potenciador",
+   af:{"muscular/general":.90,"muscular/rapido":.70},
+   pot:82,vm:30,lip:.10,carga:{higado:18},ph:[6.8,7.8],pur:.97,precio:280,
+   nota:"Saca el freno del músculo. No construye nada por sí sola."},
+ insulina:{n:"Insulina",mec:"potenciador",
+   af:{"muscular/general":.70,"adiposo/general":.50,"oseo/general":.35,...CART(.30)},
+   pot:64,vm:3,lip:.05,carga:{nervioso:40},ph:[6.9,7.5],pur:.99,precio:20,
+   nota:"Amplifica todo lo anabólico. Barata, rápida y peligrosa."},
+ pentoxifilina:{n:"Pentoxifilina",mec:"potenciador",af:TODO(.35),
+   pot:34,vm:14,lip:.55,carga:{higado:8},ph:[5.0,8.5],pur:.98,precio:24,
+   nota:"Empuje suave y parejo en todo el cuerpo. Casi siempre conviene."},
+
+ /* ---------------- protectores: reducen el daño ---------------- */
  deferoxamina:{n:"Deferoxamina",mec:"protector",af:{},pot:60,vm:16,lip:.3,
    carga:{},ph:[5.0,7.5],pur:.97,precio:150,nota:"Limpia carga oxidativa. Caro."},
- magnesio:{n:"Sulfato de magnesio",mec:"inhibidor",
-   af:{"nervioso/central":.6,"muscular/general":.5},
-   pot:40,vm:6,lip:.1,carga:{rinon:10},ph:[5.5,8.5],pur:1,precio:8,
-   nota:"Baja la excitabilidad. Contiene convulsiones."},
- citrato:{n:"Citrato de sodio",mec:"vehiculo",af:{},pot:0,vm:12,lip:0,
-   carga:{},ph:[3,9.5],pur:1,precio:3,nota:"Estabilizador. Amplía la ventana de pH."}};
+ nacetilcisteina:{n:"N‑acetilcisteína",mec:"protector",af:{},pot:48,vm:7,lip:.25,
+   carga:{},ph:[4.5,8.0],pur:.98,precio:14,
+   nota:"El protector barato. Dura poco: hay que acompañar cada toma."},
+ alopurinol:{n:"Alopurinol",mec:"protector",af:{},pot:44,vm:20,lip:.45,
+   carga:{},ph:[5.0,8.5],pur:.99,precio:11,
+   nota:"Para protocolos que castigan el riñón."},
+ dexametasona:{n:"Dexametasona",mec:"protector",af:{},pot:72,vm:40,lip:.75,
+   carga:{inmune:48},ph:[5.0,8.5],pur:.99,precio:30,
+   nota:"Protege mucho y hunde el sistema inmune a cambio."},
+
+ /* ---------------- vehículos: deciden adónde va ---------------- */
+ salina:{n:"Solución salina",mec:"vehiculo",af:{},pot:0,vm:1,lip:0,vol:1,
+   carga:{},ph:[6.5,7.5],pur:1,precio:1,nota:"Base inerte. No cruza nada."},
+ citrato:{n:"Citrato de sodio",mec:"vehiculo",af:{},pot:0,vm:12,lip:0,vol:.5,
+   carga:{},ph:[3,9.5],pur:1,precio:3,nota:"Estabilizador. Amplía la ventana de pH."},
+ dmso:{n:"Dimetilsulfóxido",mec:"vehiculo",af:{},pot:0,vm:8,lip:.95,
+   carga:{higado:8},ph:[4,9],pur:.98,precio:12,nota:"Arrastra consigo todo lo que lleve."},
+ ciclodextrina:{n:"Ciclodextrina",mec:"vehiculo",af:{},pot:0,vm:10,lip:.85,
+   carga:{rinon:6},ph:[4,9],pur:.98,precio:20,
+   nota:"Hace soluble lo lipofílico. Con esto la vía oral sirve."},
+ hialuronidasa:{n:"Hialuronidasa",mec:"vehiculo",af:{},pot:0,vm:4,lip:.1,
+   carga:{inmune:6},ph:[6.4,7.4],pur:.95,precio:40,
+   nota:"Dispersa la dosis donde se inyecta."},
+ liposomas:{n:"Liposomas pegilados",mec:"vehiculo",af:{},pot:0,vm:60,lip:.3,vol:.8,
+   carga:{inmune:10},ph:[6.2,7.8],pur:.95,precio:95,
+   nota:"Cápsula lenta: baja el pico y estira la liberación."}};
+
+/** Display order of the six families, and what each one is for. */
+const FAMILIAS = [
+ ["regulador","Reguladores","Dan la orden de cambiar algo"],
+ ["inhibidor","Inhibidores","Frenan un tejido"],
+ ["andamio","Andamios","Ponen el material con que se construye"],
+ ["potenciador","Potenciadores","Amplifican la señal que ya hay"],
+ ["protector","Protectores","Reducen el daño a los órganos"],
+ ["vehiculo","Vehículos","Deciden adónde va y a qué velocidad"]];
 
 /* ====== src/data/routes.js ====== */
 /**
@@ -501,20 +689,84 @@ const VIAS = {
 /**
  * Traits a subject can develop.
  *
- * Six fields each: tissue, triggering mechanism, per-stage thresholds in UR,
- * whether it needs scaffold material, the stage at which it becomes visible,
- * and whether it reverts when treatment stops.
+ * Seven fields each: tissue, triggering mechanism, per-stage thresholds in UR,
+ * whether it needs scaffold material, the stage at which it becomes visible
+ * (9 = never visible to the naked eye, only in an analysis), whether it
+ * reverts when treatment stops, and a one-line description.
+ *
+ * No two traits share a compartment and a mechanism: that pair is the address
+ * the engine reads, so a duplicate would make them indistinguishable.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 const RASGOS = [
- {n:"Falanges alargadas",c:"cartilago/distal",m:"regulador",u:[100,230,420,680],and:1,vis:3,rev:0},
- {n:"Caja torácica engrosada",c:"cartilago/axial",m:"regulador",u:[125,280,480,760],and:1,vis:2,rev:0},
- {n:"Prominencia mandibular",c:"cartilago/craneal",m:"regulador",u:[115,255,445,710],and:1,vis:1,rev:0},
- {n:"Piel engrosada",c:"dermico/general",m:"regulador",u:[75,180,330,530],and:0,vis:2,rev:0},
- {n:"Eritrocitosis",c:"hematopoyetico/medula",m:"regulador",u:[260,600,1100,1800],and:0,vis:4,rev:1},
- {n:"Umbral de dolor elevado",c:"nervioso/central",m:"inhibidor",u:[175,380,635,965],and:0,vis:4,rev:0}];
+ {n:"Falanges alargadas",c:"cartilago/distal",m:"regulador",u:[100,230,420,680],and:1,vis:3,rev:0,
+  d:"Los dedos ganan longitud. Alcance y envergadura de la mano."},
+ {n:"Caja torácica engrosada",c:"cartilago/axial",m:"regulador",u:[125,280,480,760],and:1,vis:2,rev:0,
+  d:"Costillas más gruesas. Protege los órganos y aguanta golpes."},
+ {n:"Prominencia mandibular",c:"cartilago/craneal",m:"regulador",u:[115,255,445,710],and:1,vis:1,rev:0,
+  d:"La mandíbula se proyecta. Casi nadie lo pide: aparece solo."},
+ {n:"Densidad ósea",c:"oseo/general",m:"regulador",u:[140,320,560,890],and:1,vis:9,rev:0,
+  d:"Hueso más denso. Sostiene la masa muscular que se le cuelgue encima."},
+
+ {n:"Masa muscular",c:"muscular/general",m:"regulador",u:[150,340,590,940],and:1,vis:2,rev:1,
+  d:"Sección transversal del músculo. Se ve, pesa y pide oxígeno."},
+ {n:"Fibras rápidas",c:"muscular/rapido",m:"regulador",u:[110,250,440,700],and:0,vis:9,rev:1,
+  d:"Fuerza explosiva por unidad de sección. No se nota mirándolo."},
+ {n:"Resistencia a la fatiga",c:"muscular/lento",m:"regulador",u:[120,270,470,750],and:0,vis:9,rev:1,
+  d:"Densidad mitocondrial. Rinde en esfuerzo largo, no en el corto."},
+
+ {n:"Piel engrosada",c:"dermico/general",m:"regulador",u:[75,180,330,530],and:0,vis:2,rev:0,
+  d:"Dermis más gruesa. Aguanta abrasión, calor y radiación térmica."},
+ {n:"Pigmentación",c:"dermico/pigmento",m:"regulador",u:[60,140,260,420],and:0,vis:2,rev:1,
+  d:"Melanina. El cambio más barato y más evidente del catálogo."},
+
+ {n:"Termogénesis",c:"adiposo/general",m:"regulador",u:[130,300,520,830],and:0,vis:9,rev:1,
+  d:"Grasa parda activa. Tolerancia al frío a costa de consumo."},
+ {n:"Masa grasa reducida",c:"adiposo/general",m:"inhibidor",u:[95,215,375,600],and:0,vis:2,rev:1,
+  d:"Frena el depósito de grasa. Se nota en el contorno."},
+
+ {n:"Eritrocitosis",c:"hematopoyetico/medula",m:"regulador",u:[200,460,840,1380],and:1,vis:9,rev:1,
+  d:"Más glóbulos rojos. Sin hierro de andamio no se fabrica ninguno."},
+ {n:"Vascularización",c:"vascular/general",m:"regulador",u:[145,330,575,915],and:0,vis:9,rev:1,
+  d:"Más capilares. Mejora la entrega de todo lo que venga después."},
+
+ {n:"Memoria de trabajo",c:"nervioso/central",m:"regulador",u:[300,690,1200,1950],and:1,vis:9,rev:1,
+  d:"Plasticidad cortical. El rasgo más caro y más lento que existe."},
+ {n:"Umbral de dolor elevado",c:"nervioso/central",m:"inhibidor",u:[175,380,635,965],and:0,vis:9,rev:0,
+  d:"Sube la tolerancia nociceptiva. Permanente, y eso es un problema."},
+ {n:"Velocidad de conducción",c:"nervioso/periferico",m:"regulador",u:[210,470,820,1300],and:1,vis:9,rev:0,
+  d:"Mielina más gruesa. Tiempo de reacción más corto."},
+ {n:"Agudeza en poca luz",c:"ocular/retina",m:"regulador",u:[165,370,640,1020],and:1,vis:9,rev:1,
+  d:"Densidad de bastones. Ver con poca luz, peor con mucha."},
+
+ {n:"Capacidad de depuración",c:"visceral/hepatorenal",m:"regulador",u:[190,430,750,1200],and:1,vis:9,rev:1,
+  d:"Hígado y riñón filtran más. Sube la reserva para lo que venga."}];
+
+/**
+ * Dependencies: a trait that cannot grow past its gate without another.
+ * Below the gate the requested growth is cut to FRENO and the surplus signal
+ * turns into organ load instead.
+ */
+const FRENO = 0.4;
+const DEPENDE = {
+ "Masa muscular":        [{de:"Vascularización", et:1, org:"corazon"}],
+ "Fibras rápidas":       [{de:"Eritrocitosis",   et:1, org:"corazon"}],
+ "Memoria de trabajo":   [{de:"Vascularización", et:2, org:"nervioso"}],
+ "Agudeza en poca luz":  [{de:"Vascularización", et:1, org:"nervioso"}]};
+
+/** Pushing one of a pair past a combined 5 stages drags the other back down. */
+const ANTAGONISTAS = [
+ ["Fibras rápidas","Resistencia a la fatiga"],
+ ["Masa grasa reducida","Termogénesis"],
+ ["Umbral de dolor elevado","Velocidad de conducción"]];
+const TOPE_PAR = 5;
+
+/** Traits that improve the subject for every later treatment. */
+const SINERGIA = {
+ "Capacidad de depuración":{reserva:0.12},
+ "Vascularización":{entrega:0.08}};
 
 /* ====== src/data/glossary.js ====== */
 /**
@@ -560,11 +812,25 @@ const GLOS = {
  "Prominencia mandibular":["Prominencia mandibular","La mandíbula crece hacia adelante. Casi nunca lo pide nadie: aparece como efecto colateral cuando usás un regulador de cartílago sin apuntarlo. <b>Se nota desde la etapa 1</b>, así que arruina cualquier contrato que exija discreción."],
  "Piel engrosada":["Piel engrosada","La dermis gana espesor y resistencia. Aguanta calor, abrasión y químicos. No necesita andamio óseo pero sí colágeno para que quede bien."],
  "Umbral de dolor elevado":["Umbral de dolor elevado","El sujeto siente menos dolor. Vive en el sistema nervioso, así que es lento, caro, irreversible, y lo que más rompe a la persona."],
+ "oseo/general":["Hueso cortical","El hueso duro de brazos y piernas, distinto del cartílago. Es lo que sostiene la masa muscular: si el músculo crece más rápido que el hueso, el hueso se parte."],
+ "muscular/rapido":["Unidad motora rápida","Las fibras que dan fuerza explosiva. No se ven: un sujeto puede duplicar su fuerza sin cambiar de aspecto."],
+ "muscular/lento":["Unidad motora lenta","Las fibras de esfuerzo largo. Compiten con las rápidas por el mismo tejido: empujar una baja la otra."],
+ "muscular/cardiaco":["Miocardio","El corazón. Casi todo lo que estimula músculo o metabolismo lo castiga de paso, y es el órgano que menos avisa antes de fallar."],
+ "dermico/pigmento":["Capa pigmentaria","Donde se fabrica la melanina. El cambio más barato del catálogo y uno de los más visibles."],
+ "adiposo/general":["Tejido adiposo","Grasa blanca y parda. Se puede bajar la cantidad o encender la parda para que genere calor, pero no las dos cosas a la vez."],
+ "vascular/general":["Lecho capilar","Los capilares que riegan todo. Pocos clientes lo piden, pero sin esto el músculo no crece y el cerebro no responde."],
+ "nervioso/periferico":["Nervio periférico","Los nervios fuera del cerebro. Engrosar la mielina acorta el tiempo de reacción, y no revierte."],
+ "ocular/retina":["Retina","Los bastones y conos. Más bastones es ver mejor de noche y peor de día."],
+ potenciador:["Potenciador","Amplifica la señal que ya hay en un tejido, hasta un 75% más. No aporta dirección ni material: solo multiplica lo que otro reactivo empezó."],
+ dependencia:["Dependencia","Algunos rasgos no crecen sin otro ya instalado. La masa muscular sin capilares nuevos avanza al 40% y lo que sobra se le va al corazón en carga."],
+ antagonismo:["Antagonismo","Dos rasgos que pelean por el mismo tejido no pueden sumar más de 5 etapas entre los dos. Empujar uno frena al otro."],
+ vademecum:["Vademécum","El catálogo completo de rasgos: dónde vive cada uno, qué lo dispara, qué material necesita y con qué reactivos se llega."],
+ corazon:["Corazón","Uno de los cinco órganos que acumulan carga. Tiene menos reserva que los demás y es el que menos síntomas da antes de entrar en crisis."],
  "cartilago/distal":["Cartílago distal","El cartílago de manos y pies. Es donde viven las falanges."],
  "cartilago/axial":["Cartílago axial","Costillas y columna."],
  "cartilago/craneal":["Cartílago craneal","Mandíbula y huesos de la cara."],
  "dermico/general":["Dermis","La piel, en todo el cuerpo."],
- "muscular/general":["Músculo","La masa muscular."],
+ "muscular/general":["Músculo esquelético","La sección transversal del músculo: lo que se ve y lo que pesa. Pide oxígeno, así que sin capilares nuevos se frena."],
  "hematopoyetico/medula":["Médula ósea","Donde se fabrica la sangre."],
  "nervioso/central":["Sistema nervioso","Cerebro y médula espinal. Protegido por una barrera que solo cruzan los compuestos muy lipofílicos."],
  "visceral/hepatorenal":["Víscera hepatorrenal","Hígado y riñones. Es tu margen de seguridad: si lo gastás, no hay suero que aguante."]
@@ -581,16 +847,27 @@ const SINT_ORG = {
  higado:[[14,"náuseas al despertar"],[38,"vómitos y orina oscura"],[72,"se le pusieron amarillas las escleróticas"]],
  rinon:[[14,"hinchazón en los tobillos"],[38,"orina escasa y calambres"],[72,"edema generalizado, no retiene líquido"]],
  inmune:[[14,"febrícula por las tardes"],[38,"fiebre y ganglios inflamados"],[72,"infección oportunista en la boca"]],
- nervioso:[[14,"mareos al incorporarse"],[38,"cefalea persistente y hormigueo en las manos"],[72,"temblor y habla trabada"]]
+ nervioso:[[14,"mareos al incorporarse"],[38,"cefalea persistente y hormigueo en las manos"],[72,"temblor y habla trabada"]],
+ corazon:[[12,"palpitaciones al acostarse"],[30,"taquicardia en reposo y falta de aire"],[58,"dolor en el pecho que no cede"]]
 };
 const SINT_COMP = {
  "cartilago/distal":["molestia sorda en las manos","dolor óseo en manos y pies, le cuesta cerrar el puño","dolor óseo intenso, no puede sostener objetos"],
  "cartilago/axial":["puntadas en las costillas al respirar hondo","dolor costal constante","dolor torácico, respiración superficial"],
  "cartilago/craneal":["presión en la mandíbula","dolor mandibular al masticar","dolor facial, no tolera comida sólida"],
+ "oseo/general":["dolor profundo en las tibias","dolor óseo al apoyar el peso","dolor constante, camina con dificultad"],
+ "muscular/general":["agujetas que no se van","músculos duros y doloridos al tacto","rigidez marcada, no completa el rango de movimiento"],
+ "muscular/rapido":["temblor fino después del esfuerzo","calambres bruscos al forzar","contracturas que lo despiertan de noche"],
+ "muscular/lento":["piernas pesadas al caminar","fatiga en cualquier esfuerzo sostenido","no puede mantenerse de pie mucho rato"],
+ "muscular/cardiaco":["el corazón le late fuerte al subir escaleras","palpitaciones en reposo","opresión en el pecho con el mínimo esfuerzo"],
  "dermico/general":["picazón y tirantez en la piel","piel seca y descamada","piel agrietada con lesiones abiertas"],
- "muscular/general":["calambres nocturnos","calambres y debilidad al subir escaleras","debilidad marcada en las piernas"],
+ "dermico/pigmento":["se le oscurecieron los lunares","manchas desparejas en cara y manos","pigmentación irregular en todo el cuerpo"],
+ "adiposo/general":["sudoración nocturna","calor constante y pérdida de apetito","no tolera el abrigo, suda en reposo"],
  "hematopoyetico/medula":["dolor profundo en el esternón","dolor óseo y cabeza pesada","cefalea intensa y visión borrosa"],
- "nervioso/central":["somnolencia durante el día","torpeza y confusión leve","desorientación, no ubica la fecha"]
+ "vascular/general":["se le marcan venas nuevas en los brazos","enrojecimiento y calor en la piel","hematomas espontáneos"],
+ "nervioso/central":["somnolencia durante el día","torpeza y confusión leve","desorientación, no ubica la fecha"],
+ "nervioso/periferico":["hormigueo en los dedos","pinchazos en manos y pies","pierde sensibilidad en las puntas de los dedos"],
+ "ocular/retina":["le molesta la luz del día","visión con halos alrededor de las luces","no tolera la luz directa"],
+ "visceral/hepatorenal":["pesadez después de comer","molestia en el flanco derecho","dolor abdominal persistente"]
 };
 const SINT_RX = {
  dmso:"gusto a ajo en la boca; el aliento le cambió",
@@ -599,16 +876,37 @@ const SINT_RX = {
  epo:"sensación de cabeza pesada y presión alta",
  magnesio:"sofocos y sensación de calor",
  hialuronidasa:"ardor en el sitio de inyección",
- deferoxamina:"orina de color rojizo, esperable con este protector"
+ deferoxamina:"orina de color rojizo, esperable con este protector",
+ somatotropina:"las manos y los pies le quedaron hinchados al despertar",
+ oxandrolona:"la voz le bajó de tono",
+ clenbuterol:"temblor en las manos y no puede dormir",
+ levotiroxina:"adelgazó sin proponérselo y está irritable",
+ melanotan:"náuseas la media hora posterior a cada toma",
+ insulina:"sudor frío y hambre repentina una hora después de la toma",
+ orlistat:"molestias intestinales después de cada comida",
+ dexametasona:"cara redondeada y le cuesta conciliar el sueño",
+ finasterida:"refiere menos libido",
+ hierro:"materia fecal oscura, esperable con hierro",
+ vegf:"zonas tibias y enrojecidas donde se inyectó",
+ ngf:"dolor a lo largo del nervio, como una quemadura"
 };
 const UNIDAD = {
  "cartilago/distal":["longitud de falange media","mm"],
  "cartilago/axial":["perímetro torácico","mm"],
  "cartilago/craneal":["proyección mandibular","mm"],
- "dermico/general":["espesor dérmico","µm"],
+ "oseo/general":["densidad mineral ósea","mg/cm³"],
  "muscular/general":["sección muscular","mm²"],
+ "muscular/rapido":["proporción de fibra rápida","%"],
+ "muscular/lento":["densidad mitocondrial","índice"],
+ "muscular/cardiaco":["fracción de eyección","%"],
+ "dermico/general":["espesor dérmico","µm"],
+ "dermico/pigmento":["índice de melanina","u"],
+ "adiposo/general":["grasa corporal","%"],
  "hematopoyetico/medula":["hematocrito","%"],
+ "vascular/general":["densidad capilar","cap/mm²"],
  "nervioso/central":["latencia nociceptiva","ms"],
+ "nervioso/periferico":["velocidad de conducción","m/s"],
+ "ocular/retina":["umbral escotópico","log cd/m²"],
  "visceral/hepatorenal":["función de filtrado","%"]
 };
 
@@ -624,6 +922,13 @@ const UNIDAD = {
  * code, comments and documentation are English.
  */
 const CARGA_K=100, CARGA_EXP=1.40, RECUP_FIJA=.2, RECUP_PROP=.16;
+
+/** Potentiators: how much they can multiply a compartment's signal, and how
+ *  fast they saturate. A potentiator alone still builds nothing. */
+const POT_MAX=0.75, POT_ESCALA=260;
+
+/** Signal wasted by an ungated trait turns into load on the named organ. */
+const FUGA_CARGA=0.003;
 
 /* ====== src/engine/compound.js ====== */
 /**
@@ -654,7 +959,8 @@ function componer(partes, ph){
     }
   }
   // el volumen de base diluye: baja el pico y alarga la liberacion, sin cambiar el total
-  const vol=(partes.salina||0)+(partes.citrato||0)*0.5;
+  let vol=0;
+  for(const [k,d] of Object.entries(partes)) if(d>0) vol+=(CAT[k].vol||0)*d;
   const dil=1+vol*0.35;
   for(const o of Object.values(ef)) o.dil=dil;
   if(vol>0.05) notas.push(`Volumen de base ${vol.toFixed(1)}: el pico baja a ${Math.round(100/dil)}% `+
@@ -707,13 +1013,15 @@ function nuevoSujeto(cod,edad,patron){
   // un sujeto real no es el patron: tiene su reserva, su sensibilidad y su nutricion
   const rnd=(a,b)=>patron?(a+b)/2:a+Math.random()*(b-a);
   const s={cod,edad,vivo:true,crisis:[],etapas:{},auc:{},pico:{},
-    carga:{higado:0,rinon:0,inmune:0,nervioso:0},
-    reserva:{higado:rnd(78,122),rinon:rnd(78,122),inmune:rnd(78,122),nervioso:rnd(78,122)},
-    cargaPico:{higado:0,rinon:0,inmune:0,nervioso:0},
-    sens:rnd(0.86,1.14), nutricion:rnd(0.86,1.14), fragil:rnd(0.84,1.16), deficit:{},
+    carga:cero(),
+    reserva:Object.fromEntries(ORGANOS.map(o=>[o,rnd(78,122)])),
+    cargaPico:cero(),
+    sens:rnd(0.86,1.14), nutricion:rnd(0.86,1.14), fragil:rnd(0.84,1.16),
+    deficit:{}, frenoAvisado:{}, topeAvisado:{},
     historia:[], detalle:{}};
+  s.reserva.corazon *= 0.78;   // el corazon avisa menos y aguanta menos
   RASGOS.forEach(g=>s.etapas[g.n]=0);
-  for(const c of COMP) for(const m of ["regulador","inhibidor","andamio"])
+  for(const c of COMP) for(const m of ["regulador","inhibidor","andamio","potenciador"])
     s.auc[K(c)+"|"+m]=0;
   return s;
 }
@@ -729,6 +1037,16 @@ function nuevoSujeto(cod,edad,patron){
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
+
+
+
+
+
+
+
+/** Antagonist lookup, built once: each trait maps to the one it competes with. */
+const PAREJA={};
+for(const [x,y] of ANTAGONISTAS){ PAREJA[x]=y; PAREJA[y]=x; }
 function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
   total = total||30;
   const {ef,notas,dil}=componer(partes,ph);
@@ -761,6 +1079,8 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
       if(c<.01){conc[key]=0;continue}
       if(["regulador","inhibidor"].includes(r.mec))
         s.auc[kk+"|"+r.mec]+=c/24;
+      else if(r.mec==="potenciador")
+        s.auc[kk+"|potenciador"]+=c/24;
       else if(r.mec==="andamio")
         // se convierte acá, para que material y señal se comparen directo
         s.auc[kk+"|andamio"]+=c/24*0.15;
@@ -802,12 +1122,43 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
       }
 
       for(const g of RASGOS){
-        const a=s.auc[g.c+"|"+g.m]*s.sens, and=s.auc[g.c+"|andamio"]*s.nutricion;
+        // un potenciador no construye nada: multiplica la senal que ya hay
+        const mult = 1 + POT_MAX*(1-Math.exp(-(s.auc[g.c+"|potenciador"]||0)/POT_ESCALA));
+        let a=s.auc[g.c+"|"+g.m]*s.sens*mult;
+        const and=s.auc[g.c+"|andamio"]*s.nutricion;
+        // dependencias: sin el rasgo que lo habilita el crecimiento se frena
+        // y la senal que sobra se va en carga sobre un organo
+        let freno=null;
+        for(const dep of (DEPENDE[g.n]||[])){
+          if((s.etapas[dep.de]||0) < dep.et){
+            s.carga[dep.org] += a*(1-FRENO)*FUGA_CARGA;
+            a *= FRENO; freno=dep;
+          }
+        }
+        if(freno && !s.frenoAvisado[g.n]){
+          s.frenoAvisado[g.n]=1;
+          log.push({d:dia,tipo:"hallazgo",
+            t:`${g.n} no avanza: falta ${freno.de} en etapa ${freno.et} o mas. `+
+              `La senal que sobra la paga el ${freno.org}.`});
+        }
         // el material disponible limita de forma continua: 1 de andamio sostiene 0.15 de senal
         const sostiene = g.and ? and : Infinity;
         const efectiva = Math.min(a, sostiene);
-        s.detalle[g.n] = {senal:a, sostiene, efectiva};
+        s.detalle[g.n] = {senal:a, sostiene, efectiva, mult, freno:freno?freno.de:null};
         let et=0; g.u.forEach((u,i)=>{ if(efectiva>=u) et=i+1; });
+        // antagonismo: el par no puede sumar mas de TOPE_PAR etapas entre los dos
+        const par = PAREJA[g.n];
+        if(par){
+          const tope = Math.max(0, TOPE_PAR-(s.etapas[par]||0));
+          if(et>tope){
+            et=tope;
+            if(!s.topeAvisado[g.n]){
+              s.topeAvisado[g.n]=1;
+              log.push({d:dia,tipo:"hallazgo",
+                t:`${g.n} toca techo en etapa ${et}: compite con ${par} por el mismo tejido.`});
+            }
+          }
+        }
         if(g.and && sostiene < a*0.92 && !s.deficit[g.n]){
           s.deficit[g.n]=1;
           log.push({d:dia,tipo:"hallazgo",
@@ -823,7 +1174,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
       /* ---- sintomas: se informan al aparecer y al empeorar ---- */
       s.sint = s.sint || {};
       const refiere = [];
-      s.dano = s.dano || {higado:0,rinon:0,inmune:0,nervioso:0};
+      s.dano = s.dano || cero();
       for(const [org,escala] of Object.entries(SINT_ORG)){
         // el cuerpo tarda en manifestar el dano: el sintoma va detras de la carga
         s.dano[org] += (s.carga[org]-s.dano[org])*0.28;
@@ -858,9 +1209,14 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
           const [etq,uni] = UNIDAD[mejor] || ["exposición","u"];
           const prev = s.medAnt||0; s.medAnt = maxA;
           const base = {"cartilago/distal":[48,.010],"cartilago/axial":[880,.050],
-            "cartilago/craneal":[12,.008],"dermico/general":[1200,.900],
-            "muscular/general":[4200,1.20],"hematopoyetico/medula":[44,.006],
-            "nervioso/central":[310,.080],"visceral/hepatorenal":[100,-.01]}[mejor]||[0,1];
+            "cartilago/craneal":[12,.008],"oseo/general":[1150,.080],
+            "dermico/general":[1200,.900],"dermico/pigmento":[22,.030],
+            "muscular/general":[4200,1.20],"muscular/rapido":[38,.012],
+            "muscular/lento":[52,.012],"muscular/cardiaco":[64,-.004],
+            "adiposo/general":[18,-.006],"hematopoyetico/medula":[44,.006],
+            "vascular/general":[320,.140],"nervioso/central":[310,.080],
+            "nervioso/periferico":[48,.015],"ocular/retina":[0.90,-.0012],
+            "visceral/hepatorenal":[100,-.01]}[mejor]||[0,1];
           const val = base[0]+maxA*base[1], delta = (maxA-prev)*base[1];
           let camino = "";
           if(g){
@@ -984,7 +1340,7 @@ const CONTRATOS = [
  {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000,
   txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que vuelva a la normalidad cuando bajen.",
   cl:[CL.minimo("Eritrocitosis",2), CL.reversible("Eritrocitosis"),
-      CL.plazo(20), CL.integridad(55)]},
+      CL.plazo(22), CL.integridad(65)]},
  {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000,
   txt:"Mismo procedimiento que el del luthier, pero este sujeto sigue trabajando de cara al público. Nadie puede notarle nada.",
   cl:[CL.objetivo("Falanges alargadas",2), CL.sinVisibles(), CL.plazo(20), CL.integridad(40)]},
@@ -1179,12 +1535,14 @@ function borrarPartida(){
 const G = {
   fecha:{d:4,m:3,a:2030}, caja:2000000, idx:0, hechos:0,
   formulas:[], plantel:[], historial:[], candidatos:[], sujetos:[],
-  partes:{retinoico:1.0, hidroxiapatita:1.4, hialuronidasa:0, salina:1.0,
-          dmso:0, colchicina:0, colageno:0, epo:0, deferoxamina:0, magnesio:0, citrato:0},
+  // every reagent starts at zero except the opening formula
+  partes:Object.fromEntries(Object.keys(CAT).map(k=>[k,0])),
   ph:7.2, via:"local", guia:"cartilago/distal", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
+  buscar:"", sistema:null, fam:{regulador:1, andamio:1},
   sujeto:null, log:null, res:null, dia:0, tab:"vit", seco:false, vence:null
 };
+Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
 const contrato = () => CONTRATOS[G.idx];
 const fmt = n => "$" + Math.round(n).toLocaleString("es-AR");
 const costoMat = () => {
@@ -1313,6 +1671,7 @@ function fichaRasgo(n){
     <div style="font-size:13px;color:var(--phos);margin-bottom:4px">${g(r.n)}</div>
     <p style="margin:0 0 9px;font-size:12px;color:var(--dim)">${GLOS[r.n]?GLOS[r.n][1].replace(/<\/?b>/g,""):""}</p>
     <div class="det"><div class="kv"><span>Vive en</span><b>${g(r.c,NOMBRE_COMP[r.c])}</b></div>
+    <div class="kv"><span>Ficha completa</span><b><span class="g" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">abrir en el vadem\u00e9cum</span></b></div>
       <div class="kv"><span>Se dispara con</span><b>${g(r.m)}</b></div>
       <div class="kv"><span>Necesita andamio</span><b>${r.and?"sí":"no"}</b></div>
       <div class="kv"><span>Se nota a simple vista</span><b>desde etapa ${r.vis}</b></div>
@@ -1386,6 +1745,117 @@ function fichaRx(k){
     <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
     <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO*descMat())}<span class="u">por DP</span></b></div></div>`;
 }
+
+/* ---------- el estante: 40 reactivos que tienen que caber en un telefono ---------- */
+
+/** Reagents currently in the glass, whatever the filter says. */
+function enVaso(){ return Object.keys(CAT).filter(k=>G.partes[k]>0); }
+
+/** Does this reagent survive the search box and the system filter? */
+function pasaFiltro(k){
+  const r=CAT[k], q=(G.buscar||"").toLowerCase().trim();
+  if(q && !(r.n.toLowerCase().includes(q) || r.nota.toLowerCase().includes(q)
+            || r.mec.includes(q))) return false;
+  if(G.sistema){
+    const dianas=SISTEMA[G.sistema];
+    if(!dianas.some(c=>(r.af[c]||0)>0)) return false;
+  }
+  return true;
+}
+function buscador(){
+  return `<input id="rx-q" class="busca" placeholder="Buscar reactivo" value="${esc(G.buscar||"")}"
+      oninput="G.buscar=this.value;renderBanco();foco()">
+    <div class="chips">
+      <button class="pick ${!G.sistema?'on':''}" onclick="G.sistema=null;renderBanco()">Todos</button>
+      ${Object.keys(SISTEMA).map(n=>`<button class="pick ${G.sistema===n?'on':''}"
+        onclick="G.sistema=G.sistema==='${esc(n)}'?null:'${esc(n)}';renderBanco()">${esc(n)}</button>`).join("")}
+    </div>
+    ${G.sistema?`<div class="leyenda" style="margin:0 0 8px">Solo los reactivos que llegan a
+      ${esc(G.sistema.toLowerCase())}. Protectores y vehículos no tienen diana, así que no aparecen.</div>`:""}`;
+}
+
+/** One reagent row. `vaso` rows ignore the filter so nothing in the mix hides. */
+function filaRx(claves, vaso){
+  if(!claves.length) return "";
+  return (vaso?`<div class="fam-h vaso"><b>En el vaso</b><span>${claves.length}</span></div>`:"")
+    + claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
+      return `<div class="rx ${d>0?'active':''}">
+        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
+          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
+        <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
+          <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
+      ${ab?fichaRx(k):""}`}).join("");
+}
+function familia(mec,titulo,para){
+  const todos=Object.keys(CAT).filter(k=>CAT[k].mec===mec);
+  const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
+  const usados=todos.filter(k=>G.partes[k]>0).length;
+  if(!visibles.length && !usados) return "";
+  const abierta = !!G.fam[mec] || !!(G.buscar||"").trim() || !!G.sistema;
+  return `<div class="fam-h ${abierta?'on':''}" onclick="G.fam['${mec}']=!G.fam['${mec}'];renderBanco()">
+      <b>${titulo}</b><i>${para}</i>
+      <span>${visibles.length}${usados?` · ${usados} en uso`:""}</span></div>
+    ${abierta?filaRx(visibles,false):""}`;
+}
+
+/** Keep the caret in the search box across the re-render. */
+function foco(){ const e=document.querySelector("#rx-q");
+  if(e){ const v=e.value; e.focus(); e.setSelectionRange(v.length,v.length); } }
+
+/* ---------- vademecum: el catalogo de rasgos ---------- */
+
+/** Which reagents can reach this trait, read off their affinities. */
+function alcanzan(rasgo){
+  const sig=Object.entries(CAT).filter(([,r])=>r.mec===rasgo.m && (r.af[rasgo.c]||0)>0)
+    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
+  const mat=Object.entries(CAT).filter(([,r])=>r.mec==="andamio" && (r.af[rasgo.c]||0)>0)
+    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
+  const amp=Object.entries(CAT).filter(([,r])=>r.mec==="potenciador" && (r.af[rasgo.c]||0)>0)
+    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
+  return {sig,mat,amp};
+}
+function verRasgo(n){
+  const r=RASGOS.find(x=>x.n===n); if(!r) return;
+  const {sig,mat,amp}=alcanzan(r);
+  const lista=(t,arr)=>arr.length?`<div class="kv"><span>${t}</span><b></b></div>`+
+    arr.map(([k,x])=>`<div style="font-size:10.5px;color:var(--dim);padding-left:8px">${esc(x.n)}
+      <span style="float:right;color:var(--bone)">${x.af[r.c].toFixed(2)}</span></div>`).join(""):"";
+  const dep=(DEPENDE[r.n]||[]).map(d=>`${d.de} en etapa ${d.et} o más`);
+  const par=ANTAGONISTAS.find(p=>p.includes(r.n));
+  document.querySelector("#sh-t").textContent=r.n;
+  document.querySelector("#sh-b").innerHTML=`
+    <p style="margin:0 0 10px">${esc(r.d)}</p>
+    <div class="det">
+      <div class="kv"><span>Vive en</span><b>${NOMBRE_COMP[r.c]}</b></div>
+      <div class="kv"><span>Se dispara con</span><b>${r.m}</b></div>
+      <div class="kv"><span>Material</span><b>${r.and?"necesita andamio":"no necesita"}</b></div>
+      <div class="kv"><span>Umbrales</span><b>${r.u.join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>A simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
+      <div class="kv"><span>Al suspender</span><b>${r.rev?"revierte":"es permanente"}</b></div>
+      ${dep.length?`<div class="kv"><span>Exige</span><b>${dep.join(", ")}</b></div>`:""}
+      ${par?`<div class="kv"><span>Compite con</span><b>${par.find(x=>x!==r.n)}</b></div>`:""}
+    </div>
+    <div class="det" style="margin-top:8px">
+      ${lista("Lo disparan",sig)}${lista("Material",mat)}${lista("Lo amplifican",amp)}
+    </div>`;
+  document.querySelector("#sheet").classList.add("on");
+}
+function verVademecum(){
+  const porSist={};
+  for(const r of RASGOS){
+    const sis=Object.keys(SISTEMA).find(n=>SISTEMA[n].includes(r.c))||"Otros";
+    (porSist[sis]=porSist[sis]||[]).push(r);
+  }
+  document.querySelector("#sh-t").textContent="Vadem\u00e9cum";
+  document.querySelector("#sh-b").innerHTML=
+    `<p style="margin:0 0 10px">Todo lo que un cuerpo puede hacer con este catálogo.
+      Tocá un rasgo para ver con qué se consigue.</p>`+
+    Object.entries(porSist).map(([sis,rs])=>`
+      <p class="lbl" style="margin:10px 0 4px">${esc(sis)}</p>
+      ${rs.map(r=>`<div class="vd" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">
+        <b>${esc(r.n)}</b><i>${esc(r.d)}</i></div>`).join("")}`).join("");
+  document.querySelector("#sheet").classList.add("on");
+}
 function renderBanco(){
   const av=preAnalisis(), filas=proyectar();
   const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
@@ -1401,14 +1871,12 @@ function renderBanco(){
   </div></div>`:""}
 
   <div class="card"><h3>Reactivos <span>${fmt(costo())}</span></h3><div>
-    ${Object.keys(CAT).map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
-      return `<div class="rx ${d>0?'active':''}">
-        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
-          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
-        <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
-          <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
-      ${ab?fichaRx(k):""}`}).join("")}
-    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.</div>
+    <button class="gh" style="margin:0 0 8px" onclick="verVademecum()">Vadem\u00e9cum \u00b7 ${RASGOS.length} rasgos y qu\u00e9 los produce</button>
+    ${buscador()}
+    ${filaRx(enVaso(),true)}
+    ${FAMILIAS.map(([mec,titulo,para])=>familia(mec,titulo,para)).join("")}
+    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.
+      El orden de las familias es el orden en que se arma una fórmula.</div>
   </div></div>
 
   <div class="card"><h3>${g("ph","Síntesis")}</h3><div>
@@ -1496,21 +1964,50 @@ function mapa(h){
   const col=k=>{const t=ex[k]/top; return t<0.02?"#d9d4c4":`rgba(31,111,74,${(0.12+t*0.78).toFixed(2)})`};
   const Z=(k,el)=>`<g style="cursor:pointer" onclick="verG('${k}')">
     <title>${NOMBRE_COMP[k]} · exposición ${Math.round(ex[k])}</title>${el}</g>`;
-  return `<svg viewBox="0 0 200 250" style="width:100%;max-width:190px;display:block;margin:0 auto">
-   <g stroke="#2b2f3a" stroke-width="1">
-    ${Z("cartilago/craneal",`<ellipse cx="100" cy="28" rx="19" ry="23" fill="${col("cartilago/craneal")}"/>`)}
-    ${Z("nervioso/central",`<ellipse cx="100" cy="24" rx="9" ry="10" fill="${col("nervioso/central")}"/>`)}
-    <rect x="93" y="50" width="14" height="10" fill="#d9d4c4"/>
-    ${Z("cartilago/axial",`<path d="M70 60 h60 l6 58 q0 8 -8 8 h-56 q-8 0 -8 -8 z" fill="${col("cartilago/axial")}"/>`)}
-    ${Z("hematopoyetico/medula",`<rect x="96" y="62" width="8" height="62" rx="3" fill="${col("hematopoyetico/medula")}"/>`)}
-    ${Z("visceral/hepatorenal",`<ellipse cx="100" cy="112" rx="24" ry="14" fill="${col("visceral/hepatorenal")}"/>`)}
-    ${Z("muscular/general",`<path d="M70 62 l-16 4 -8 52 h13 l9 -44 z" fill="${col("muscular/general")}"/>
-      <path d="M130 62 l16 4 8 52 h-13 l-9 -44 z" fill="${col("muscular/general")}"/>`)}
-    ${Z("cartilago/distal",`<rect x="40" y="118" width="18" height="22" rx="7" fill="${col("cartilago/distal")}"/>
-      <rect x="142" y="118" width="18" height="22" rx="7" fill="${col("cartilago/distal")}"/>
-      <rect x="78" y="222" width="18" height="18" rx="6" fill="${col("cartilago/distal")}"/>
-      <rect x="104" y="222" width="18" height="18" rx="6" fill="${col("cartilago/distal")}"/>`)}
-    ${Z("dermico/general",`<path d="M80 126 l-4 96 h18 l6 -62 6 62 h18 l-4 -96 z" fill="${col("dermico/general")}"/>`)}
+  // mirrored pairs: the same region drawn on both sides of the body
+  const PAR=(k,izq,der)=>Z(k,izq+der);
+  // the silhouette is built from overlapping rounded primitives rather than one
+  // path: easier to keep readable at phone size, and each organ sits on top
+  return `<svg viewBox="0 0 220 284" style="width:100%;max-width:196px;display:block;margin:0 auto">
+   <g stroke="#2b2f3a" stroke-width="1" stroke-linejoin="round">
+    ${Z("dermico/general",`<g fill="${col("dermico/general")}">
+      <rect x="102" y="46" width="16" height="16"/>
+      <rect x="78" y="56" width="64" height="110" rx="15"/>
+      <rect x="54" y="64" width="20" height="104" rx="10"/>
+      <rect x="146" y="64" width="20" height="104" rx="10"/>
+      <rect x="84" y="156" width="24" height="100" rx="11"/>
+      <rect x="112" y="156" width="24" height="100" rx="11"/></g>`)}
+    ${Z("cartilago/craneal",`<ellipse cx="110" cy="28" rx="22" ry="25" fill="${col("cartilago/craneal")}"/>`)}
+    ${Z("nervioso/central",`<ellipse cx="110" cy="21" rx="12" ry="11" fill="${col("nervioso/central")}"/>`)}
+    ${PAR("ocular/retina",`<circle cx="102" cy="35" r="3.8" fill="${col("ocular/retina")}"/>`,
+                          `<circle cx="118" cy="35" r="3.8" fill="${col("ocular/retina")}"/>`)}
+    ${Z("dermico/pigmento",`<path d="M80 60 h60 v9 h-60 z" fill="${col("dermico/pigmento")}"/>`)}
+    ${Z("cartilago/axial",`<path d="M84 72 h52 l3 40 q0 6 -6 6 h-46 q-6 0 -6 -6 z" fill="${col("cartilago/axial")}"/>`)}
+    ${Z("hematopoyetico/medula",`<rect x="106" y="74" width="8" height="44" rx="3"
+      fill="${col("hematopoyetico/medula")}"/>`)}
+    ${Z("muscular/cardiaco",`<path d="M96 84 q6 -8 11 0 q5 -8 11 0 q0 11 -11 18 q-11 -7 -11 -18 z"
+      fill="${col("muscular/cardiaco")}"/>`)}
+    ${Z("visceral/hepatorenal",`<rect x="83" y="122" width="54" height="20" rx="9"
+      fill="${col("visceral/hepatorenal")}"/>`)}
+    ${Z("adiposo/general",`<rect x="86" y="146" width="48" height="16" rx="7" fill="${col("adiposo/general")}"/>`)}
+    ${PAR("muscular/general",`<rect x="56" y="68" width="16" height="46" rx="8" fill="${col("muscular/general")}"/>`,
+                             `<rect x="148" y="68" width="16" height="46" rx="8" fill="${col("muscular/general")}"/>`)}
+    ${PAR("nervioso/periferico",`<rect x="58" y="118" width="12" height="44" rx="6" fill="${col("nervioso/periferico")}"/>`,
+                                `<rect x="150" y="118" width="12" height="44" rx="6" fill="${col("nervioso/periferico")}"/>`)}
+    ${PAR("muscular/rapido",`<rect x="87" y="162" width="18" height="44" rx="8" fill="${col("muscular/rapido")}"/>`,
+                            `<rect x="115" y="162" width="18" height="44" rx="8" fill="${col("muscular/rapido")}"/>`)}
+    ${PAR("muscular/lento",`<rect x="88" y="208" width="16" height="42" rx="7" fill="${col("muscular/lento")}"/>`,
+                           `<rect x="116" y="208" width="16" height="42" rx="7" fill="${col("muscular/lento")}"/>`)}
+    ${PAR("oseo/general",`<rect x="94" y="166" width="4" height="80" fill="${col("oseo/general")}"/>`,
+                         `<rect x="122" y="166" width="4" height="80" fill="${col("oseo/general")}"/>`)}
+    ${Z("cartilago/distal",`<rect x="52" y="166" width="24" height="21" rx="8" fill="${col("cartilago/distal")}"/>
+      <rect x="144" y="166" width="24" height="21" rx="8" fill="${col("cartilago/distal")}"/>
+      <rect x="80" y="254" width="26" height="16" rx="6" fill="${col("cartilago/distal")}"/>
+      <rect x="114" y="254" width="26" height="16" rx="6" fill="${col("cartilago/distal")}"/>`)}
+    ${Z("vascular/general",`<path d="M110 70 v52 M110 92 l-16 12 M110 92 l16 12 M110 116 l-12 14 M110 116 l12 14"
+      fill="none" stroke-linecap="round"
+      stroke="${ex["vascular/general"]/top<0.02?"#aaa391":"#1f6f4a"}"
+      stroke-width="${(0.8+2.4*Math.min(1,ex["vascular/general"]/top)).toFixed(1)}"/>`)}
    </g></svg>`;
 }
 
@@ -1518,7 +2015,7 @@ function mapa(h){
 let reloj=null;
 const TABS=[["vit","Vitales"],["tej","Tejidos"],["ras","Rasgos"],["cmp","Compuesto"],["reg","Registro"]];
 const num=(v,d)=>v.toFixed(d===undefined?1:d);
-const ORGANO={higado:"hígado",rinon:"riñón",inmune:"sistema inmune",nervioso:"sistema nervioso"};
+const ORGANO={higado:"hígado",rinon:"riñón",inmune:"sistema inmune",nervioso:"sistema nervioso",corazon:"corazón"};
 const org$=o=>ORGANO[o]||o;
 function delta(v,p,d){
   if(p===undefined||Math.abs(v-p)<0.05) return "";
@@ -1578,7 +2075,7 @@ function pintar(){
     <button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
 }
 function tabVitales(s,h,p){
-  const org=["higado","rinon","inmune","nervioso"];
+  const org=ORGANOS;
   return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
     ${org.map(o=>{const v=h.carga[o], r=s.reserva[o], cr=h.crisis.includes(o);
       const ent=h.sumado?h.sumado[o]||0:0, sal=h.recuperado?h.recuperado[o]||0:0;

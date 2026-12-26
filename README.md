@@ -122,6 +122,12 @@ yet extracted for translation; see `docs/design.md` for where that would go.
 
 1. **Model, not content.** A rule that generates a hundred situations beats a
    hundred authored situations. By-products and emergent traits are free.
+
+The catalogue it runs on: 17 body compartments, 18 traits across seven
+systems, and 40 reagents in six mechanism families. No two traits share a
+compartment and a mechanism — that pair is the address the engine reads — and
+a test enforces it, along with the rule that every trait must be reachable by
+some reagent and, when it needs one, by some scaffold.
 2. **The player can do the arithmetic.** Dosimetry is shown; outcomes are not.
    Every number needed to predict a result by hand is on screen, in a unit that
    matches the thresholds it will be compared against.

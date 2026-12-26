@@ -9,6 +9,7 @@ import { reparto } from '../src/engine/distribution.js';
 import { nuevoSujeto } from '../src/engine/subject.js';
 import { tratar } from '../src/engine/simulate.js';
 import { RASGOS } from '../src/data/traits.js';
+import { CAT } from '../src/data/reagents.js';
 
 const FINGERS = 'Falanges alargadas';
 const DISTAL = 'cartilago/distal';
@@ -102,10 +103,34 @@ test('the reference subject is deterministic and a real one is not', () => {
   assert.ok(new Set(population).size > 20, 'real subjects vary');
 });
 
-test('traits declare the six fields the engine needs and nothing else', () => {
+test('traits declare the fields the engine needs and nothing else', () => {
   for (const trait of RASGOS) {
     assert.equal(trait.u.length, 4, `${trait.n} needs four stage thresholds`);
     assert.ok(['regulador', 'inhibidor'].includes(trait.m));
-    assert.ok(trait.vis >= 1 && trait.vis <= 4);
+    // 1-4 is the stage it becomes visible; 9 means it never shows to the eye
+    assert.ok((trait.vis >= 1 && trait.vis <= 4) || trait.vis === 9);
+    assert.ok(trait.d && trait.d.length > 10, `${trait.n} needs a description`);
+  }
+});
+
+test('no two traits share a compartment and a mechanism', () => {
+  // that pair is the address the engine reads, so a duplicate would make
+  // the two traits indistinguishable
+  const seen = new Map();
+  for (const trait of RASGOS) {
+    const address = `${trait.c}|${trait.m}`;
+    assert.ok(!seen.has(address), `${trait.n} collides with ${seen.get(address)}`);
+    seen.set(address, trait.n);
+  }
+});
+
+test('every trait is reachable by some reagent', () => {
+  for (const trait of RASGOS) {
+    const reach = Object.values(CAT).filter((r) => r.mec === trait.m && (r.af[trait.c] || 0) > 0);
+    assert.ok(reach.length, `nothing with mechanism ${trait.m} reaches ${trait.c}`);
+    if (trait.and) {
+      const material = Object.values(CAT).filter((r) => r.mec === 'andamio' && (r.af[trait.c] || 0) > 0);
+      assert.ok(material.length, `${trait.n} needs scaffold and no scaffold reaches ${trait.c}`);
+    }
   }
 });

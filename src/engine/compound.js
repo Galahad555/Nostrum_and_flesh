@@ -29,7 +29,8 @@ export function componer(partes, ph){
     }
   }
   // el volumen de base diluye: baja el pico y alarga la liberacion, sin cambiar el total
-  const vol=(partes.salina||0)+(partes.citrato||0)*0.5;
+  let vol=0;
+  for(const [k,d] of Object.entries(partes)) if(d>0) vol+=(CAT[k].vol||0)*d;
   const dil=1+vol*0.35;
   for(const o of Object.values(ef)) o.dil=dil;
   if(vol>0.05) notas.push(`Volumen de base ${vol.toFixed(1)}: el pico baja a ${Math.round(100/dil)}% `+
