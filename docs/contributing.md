@@ -3,11 +3,18 @@
 ## Running it
 
 ```
-npm test          # 21 tests, no dependencies, under a second
+npm test          # 34 tests, no dependencies, a few seconds
 npm run build     # → dist/index.html
+npm run clicks    # 21 real-tap checks against the built page
 ```
 
-Node 20 or newer. There is nothing to install.
+Node 20 or newer. There is nothing to install for the first two; the
+click-through needs Python Playwright with a Chromium.
+
+Read [CLAUDE.md](../CLAUDE.md) first — it carries the project's
+non-negotiables, the shape of the model, and the traps that have already cost
+somebody a day. `dev/` holds the design document and the decision log, so you
+can see why a thing is the way it is before changing it.
 
 ## Rules of the house
 
@@ -34,11 +41,15 @@ properties and no special-casing anywhere else. If a change needs an
 
 | Path | Holds |
 | --- | --- |
-| `src/data/` | Reagents, tissues, traits, routes, symptoms, glossary |
+| `src/data/` | Body (parts, properties, slots), reagents, tissues, routes, symptoms, glossary |
 | `src/engine/` | Pure simulation. No DOM, no game state |
-| `src/game/` | Contracts, clauses, economy, calendar, staff, saves |
+| `src/game/` | Runs and the calendar, mail and the ledger, contracts, clauses, economy, staff, saves |
 | `src/ui/` | Screens. Reads game state, writes DOM |
 | `build.mjs` | `ORDER` declares the concatenation order. A new file goes in it |
+| `dev/` | Design document, decision log, screenshots, last verification run |
+
+Everything lands in one scope after the build, so a new top-level name can
+collide with an existing one across files. CLAUDE.md has the scan for it.
 
 `src/engine/` must stay importable on its own — the tests do exactly that.
 
@@ -61,3 +72,7 @@ it has just filled, a tab row that reflows under your thumb so the tap lands
 on the wrong tab, or a button sitting under the fixed dock. All three of
 those shipped before it was written. Add a check to it whenever you add
 something a player has to touch.
+
+`python3 tools/screens.py` refreshes `dev/screens/`. Run it after any change
+to the shell, the theme or a screen, so the pictures in the repository are
+still the truth.

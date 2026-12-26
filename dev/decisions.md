@@ -1,0 +1,117 @@
+# Decisions
+
+In the order they were made, with what was rejected. The point of this file is
+that nothing here gets quietly undone by someone who did not know it was a
+decision.
+
+---
+
+### The game is a management game, not a body-horror toy
+
+It started from *Mutaries Corporation* (mutasheep, itch.io), where you test
+compounds on subjects and watch them mutate. What is kept: the lab, the
+subjects, the escalating orders. What is dropped: the cartoon transformations.
+This one is realistic in register — 2030, a contractor, paperwork — and the
+mutations are medical, not comic.
+
+### The engine was built headless first, and played before it had a screen
+
+Results were read as numbers and argued about before any interface existed.
+Every interface decision since has been downstream of a model that already
+worked. Reversing that order is how you get a pretty game with nothing in it.
+
+### No compound has a scripted effect
+
+A reagent declares affinity and axes; the engine works out what happens. The
+alternative — a table of serum → outcome — was never on the table, because the
+whole project is the deduction. Consequence: features that would require a
+scripted outcome get redesigned, not added.
+
+### Parts and properties replaced a trait catalogue
+
+**This was a correction, not an improvement.** The first model had a list of
+traits (lengthen the phalanges, thicken the cartilage) with each one authored.
+That is wrong twice over: a trait that can go up and not down is not a model,
+and a model that knows about fingers but not about the nose, the tongue or the
+left arm is a list wearing a model's coat.
+
+Now: 26 parts of 10 tissues, 37 slots, 6 properties, each running −4 to +4. A
+part has a property if it is made of the right stuff. A reagent pushes axes.
+Lengthening a finger and shortening a nose are one axis with opposite signs.
+
+Invariants pinned by tests: every property of every part movable in both
+directions by something in the catalogue; every growth has a scaffold to be
+built from; taking a property down costs less signal than putting it up.
+
+### Toxicity tracks the daily peak, not the average
+
+`CARGA_EXP` = 1.40 on the peak, effect linear in the total. So four doses of
+1.00 DP achieve what one dose of 4.00 DP achieves, for 58% of the damage. This
+is the central trade-off of the game and the first thing every player finds.
+Flattening the exponent would remove the reason to think.
+
+### Reagents are compounds people have heard of
+
+Adrenaline, cortisol, botulinum, testosterone, caffeine, nicotine, lidocaine,
+capsaicin, EDTA, ginkgo, ginseng, valerian, milk thistle, turmeric. Invented
+names made the catalogue unreadable and the pharmacology unguessable: a player
+who knows roughly what adrenaline does has a foothold, which is the point.
+
+### Everything on screen is labelled and in a unit
+
+Four units: **UR** (structural change), **UTX** (organ load), **µg/mL**
+(circulating now), **DP** (dose administered). An unlabelled number was the
+single biggest source of confusion in testing — "señal 55, material 83" meant
+nothing until both carried units and the hidden ×0.15 between them was removed.
+
+Related: every term a newcomer would not know is a glossary chip, and the
+projection panel deliberately shows *less* than it could. Showing the predicted
+outcome removes the game.
+
+### The interface is lab software, not a game
+
+Office palette, paper and navy, forms and tables, Pixelify Sans embedded. Pixel
+art as an obvious style decision rather than a retro gesture. The first version
+was a dark netrunner HUD and it made the fiction worse: this is paperwork with
+consequences, and it should look like paperwork.
+
+### The tissue assay had to stop lying
+
+It charged two calendar days and returned a full thirty-day report with organ
+load, crises and whole-body collateral — strictly better than using a person,
+which made subjects pointless. Now the dish holds **one part and nothing
+else**, has no organs unless a cultures technician's perfused chip is on staff,
+and every assay report opens by saying the bioreactor runs accelerated.
+
+### Time advances one day at a time, and runs happen in parallel
+
+A protocol used to swallow thirty days whole, which meant the bench was a queue
+of one and a month of game time passed with no decisions in it. Now
+`avanzarDia()` steps every run in flight inside one calendar day. Two cultures
+and a subject can be going at once; the limit is bancadas and camillas, which
+are bought with money, not the clock.
+
+A culture counts **cycles**, not days, at 15 per calendar day — calling them
+days was the thing that made the accelerated reactor read as a cheat.
+
+### The shell is a company handset
+
+Not a metaphor laid on top: the outfit is illegal, so the device is issued
+*instead of* a trail. No signal, no messaging, no going to the lab, no reason
+for the player to ever leave the apartment. That buys the home screen, the mail
+app that carries every notification, the transfers app that carries the money,
+and the first message, which hands over $250.000 and explains the rules.
+
+### The opening economy is small on purpose
+
+$250.000 against a $60.000 rent, down from $2.000.000 against $120.000. A level
+I contract pays $180.000–$250.000, so the first delivery is the first real
+money. This also solved the employee problem without touching salaries: four
+hires come to $182.000 a month, which is simply not affordable yet.
+
+### Verification is three commands, not one
+
+Model tests catch arithmetic. The click-through catches what they structurally
+cannot — a sheet that closes when you tap inside it, a tab row that reflows
+under your finger, a control hidden behind the dock. Both exist because each
+class of bug shipped once.

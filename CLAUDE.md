@@ -1,0 +1,197 @@
+# Working on Nostrum & Flesh
+
+Read this before touching anything. It is written for whoever picks the project
+up next — a new session, a new contributor — so that nobody has to be told the
+same things twice.
+
+**What it is.** A management game about a black-market human-adaptation lab in
+2030. You read a work order, design a compound out of real pharmacology, pick a
+subject, administer it, and live with thirty days of consequences. The whole
+project exists for the model underneath: nothing is scripted.
+
+- **Live build:** https://claude.ai/artifact/JXcYNsMSuMBKgp4jD7rRcu
+- **Design document (source of truth for intent):** `dev/design/game-design-doc.md`
+- **The maths in full:** `docs/model.md` · **Design notes:** `docs/design.md`
+- **Why things are the way they are:** `dev/decisions.md`
+
+---
+
+## Non-negotiables
+
+These came from the project owner and hold for every change.
+
+1. **Design first, then implement.** Anything bigger than a bug fix gets
+   written down before it gets written in code — in `docs/design.md` or the
+   design document. Reaching for a layout before the content exists produces a
+   polished shell with nothing in it.
+2. **Code, comments, commits and documentation in English. Every word the
+   player reads is in Spanish.** Argentine register, informal but not jokey. No
+   mixing inside a file.
+3. **Real compounds, invented effects.** Reagents are things people have heard
+   of — adrenaline, cortisol, botulinum toxin, caffeine, ginkgo, turmeric. What
+   they do in the game is invented, and it is invented *as properties*, never
+   as an effect. If you find yourself writing "this combination lengthens
+   phalanges", stop: that is a scripted serum, and the project does not have
+   those.
+4. **Symmetry is a rule, not a feature.** If something can be grown it can be
+   shrunk. If strength can be added it can be removed. If a part can be
+   hardened it can be made brittle. A one-way axis is a bug in the model.
+5. **Every part of the body is modelled.** The nose, the tongue, each arm, each
+   set of toes, each ear. A property the player can imagine changing exists on
+   every part made of the right tissue, or the model is incomplete.
+6. **Explain every term, label every magnitude.** Any number on screen carries
+   its unit, and any term a newcomer would not know is a glossary chip. A
+   player who cannot do the arithmetic by hand cannot play this game.
+7. **It looks like lab software, not like a game.** Office colours, paper and
+   navy, forms and tables, pixel art as a deliberate style decision. The shell
+   is a company-issued handset — see *The PDA* below. No HUD, no neon, no
+   netrunner palette.
+8. **Test what you ship.** Model change → a test that pins it. UI change → a
+   click-through check. "I didn't try it" is not available; a bug the owner
+   finds by tapping is a bug the harness should have found.
+
+---
+
+## The model, briefly
+
+Enough to orient; `docs/model.md` has the arithmetic.
+
+- The body is **26 parts** (`PIEZAS`) made of **10 tissues**, expanded to **37
+  slots** (`SLOTS`) because eleven parts are paired left/right.
+- **6 properties** (`PROPIEDADES`): `tamano`, `dureza`, `fuerza`, `movilidad`,
+  `sensibilidad`, `irrigacion`. A part *has* a property when their tissues
+  overlap. Each (slot, property) runs **−4 to +4**, 0 = untreated.
+- A **reagent declares `af`** (per-tissue affinity) and **`ejes`** (which
+  property axes it pushes, in which direction, how hard). It never declares an
+  effect. Lengthening a finger and shortening a nose are one axis with opposite
+  signs, which is why neither is written down anywhere.
+- Growth needs **scaffold**; shrinking does not (`NECESITA_ANDAMIO`). Taking a
+  property down costs less signal than putting it up (`COSTO_BAJA`).
+- Organ load tracks the **daily peak**, raised to `CARGA_EXP` = 1.40, so
+  splitting a dose keeps the effect and cuts the harm. That one exponent is the
+  game's central trade-off; do not flatten it.
+
+### Time and runs
+
+The engine is **resumable**: `tratar(…, opc)` takes `opc.estado` and
+`opc.hasta` and advances exactly one day. Everything else is built on that.
+
+- `G.corridas` holds every protocol in flight. `avanzarDia()` moves the
+  calendar one day and steps each of them inside it; `avanzarHasta()` keeps
+  going until something needs the player.
+- A **culture advances `CICLOS_DIA` (15) cycles per calendar day** — the report
+  says *ciclo*, never *día* — so its 30 cycles fit in `DIAS_SECO` (2) days. A
+  person advances one day per day.
+- Capacity (`G.bancadas`, `G.camillas`) is what limits parallelism, not the
+  clock. An event holds its own run and blocks the day until answered.
+
+### The PDA
+
+The shell is a company handset: a home screen of app icons over graph-paper
+wallpaper, one app per screen, a dock with a home button. The fiction is
+load-bearing — the outfit is illegal, so the device is issued *instead of* a
+trail: no signal, no messaging, no going to the lab. Its own two services are
+**Correo** (the welcome, results, inspections) and **Transferencias** (opening
+capital and the ledger). Notifications go through `avisar()`; money moves only
+through `gastar()` / `ingresar()` so the ledger stays true.
+
+---
+
+## Layout
+
+```
+src/
+  data/      body.js (parts, properties, slots) · reagents.js (53, with af/ejes)
+             tissues.js · routes.js · symptoms.js · glossary.js
+  engine/    compound.js (mixing, pH) · distribution.js (dosimetry)
+             subject.js · simulate.js (the resumable loop) · constants.js
+  game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
+             calendar.js · state.js · contracts.js · clauses.js · events.js
+             staff.js · subjects.js · qualities.js · formulas.js · storage.js
+  ui/        shell.html · styles.css · common.js · home.js (PDA, correo, plata,
+             corridas) · case.js · bench.js · monitor.js · office.js
+tests/       engine.test.js · campaign.test.js · runs.test.js
+tools/       clickthrough.py (real taps) · screens.py (dev/screens/*.png)
+dev/         design doc, decisions, screenshots — see dev/README.md
+build.mjs    concatenates src/ into dist/index.html. Zero dependencies.
+```
+
+**There is no bundler and no package to install.** `build.mjs` strips module
+syntax and concatenates files in the `ORDER` array; every top-level name shares
+one scope. In development the browser loads the same modules natively, so the
+two paths cannot diverge.
+
+---
+
+## How to work
+
+```bash
+npm test                                      # 34 model tests
+node build.mjs                                # → dist/index.html
+python3 -m http.server 8731 --directory dist &
+python3 tools/clickthrough.py                 # 21 real-tap checks
+python3 tools/screens.py                      # refresh dev/screens/
+```
+
+Then publish the artifact (`mcp__claude-artifacts__publish_files` with
+`dist/index.html`, the slug above, and the current `base_version`) and push.
+
+**Always run all three** before saying something is done. The model tests catch
+arithmetic, the click-through catches the class of bug the model tests cannot
+see — a handler that closes the panel it just filled, a tab that renders empty,
+a button under the dock.
+
+### Adding a file
+
+Add it to `ORDER` in `build.mjs`, in dependency order, and check for a
+top-level name collision afterwards:
+
+```bash
+node build.mjs && python3 - <<'EOF'
+import re
+js = re.search(r'<script>(.*)</script>', open('dist/index.html').read(), re.S).group(1)
+n = {}
+for m in re.finditer(r'^(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)', js, re.M):
+    n.setdefault(m.group(1), []).append(m.start())
+print({k: len(v) for k, v in n.items() if len(v) > 1} or "sin duplicados")
+EOF
+```
+
+---
+
+## Traps that have already cost a day each
+
+- **`String.replace` reads `$$` in the *replacement* as a pattern.** The build
+  must use function replacements for `__SCRIPT__` and friends, or the code's own
+  `$$` silently becomes `$` and collides with `common.js`'s `$`.
+- **One scope.** Two files can each declare `et` or `tej` or `desvios` and both
+  work as modules, then break the bundle. Run the collision scan.
+- **CSS uppercases headings**, so `inner_text` in the click-through returns
+  `BIENVENIDO`. Compare lowercase.
+- **A sheet that refills itself detaches the node you clicked**, so
+  `ev.target.closest(".pan")` returns null and the sheet closes. Close only on
+  the backdrop or the ✕.
+- **Fixed dock**: every screen needs `padding-bottom` or its last control is
+  unreachable.
+- **The vademécum once printed a flat ±1.00** because the display read the
+  direction instead of the weight. A suspiciously round number in a readout is
+  usually the readout, not the model — but check the model first anyway.
+- **`preparar(s)` clears the chart** at the start of a run; `desgastar(s)`
+  applies permanent wear at the end. Do not merge them.
+- A run's **contract is stored on the run**, because by the time it finishes
+  the active contract may be another one.
+
+---
+
+## Open threads
+
+- Generated tier III/IV contracts are only tested for being well formed and
+  paying more, not for being solvable. Balance across 26 parts × 6 properties
+  is untested.
+- Two treatments finished against the same contract overwrite each other's
+  verdict on screen (both survive in `G.historial`). A pending-results tray
+  would fix it.
+- Employee pricing was left alone on purpose: the smaller opening economy
+  already makes a four-person payroll impossible early. Revisit only if that
+  stops being true.
+- UI strings are not extracted for translation. The game is Spanish by design.
