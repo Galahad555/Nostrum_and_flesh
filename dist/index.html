@@ -748,6 +748,15 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .card table.limites td:nth-child(2){color:var(--dim);white-space:normal}
 .card table.limites td:last-child{text-align:right;padding-left:4px}
 .card table.limites .manda td{background:#f6e8c8;color:#6e4700;font-weight:700}
+
+/* real measurements */
+.medicion{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;background:#e6edf8;
+  border-left:4px solid var(--navy);padding:5px 9px;margin:0 0 8px}
+.medicion span{font-size:12px;color:var(--dim);grid-column:1/-1}
+.medicion b{font-size:19px;color:var(--navy);font-weight:700}
+.medicion i{font-style:normal;font-size:15px;font-weight:700}
+.escalera i{display:block;font-style:normal;font-size:11px;color:var(--navy)}
+.hist i{white-space:normal;overflow:visible}
 </style>
 </head>
 <body>
@@ -840,36 +849,37 @@ const PROP = Object.fromEntries(PROPIEDADES.map(p=>[p.k,p]));
 /**
  * Parts. `tej` is what it is made of, `esc` how much signal it takes to move
  * (a nose moves with far less than a thigh), `vis` how much a change on it
- * shows, `par` whether there is a left one and a right one.
+ * shows, `par` whether there is a left one and a right one. `med` is how its
+ * size is measured on a person: what, the usual value, the unit.
  */
 const PIEZAS = [
- {k:"nariz",      n:"Nariz",        gr:"Cabeza", tej:{cartilago:.70,dermico:.30}, esc:.55, vis:1.00},
- {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95},
- {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90},
- {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25},
- {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60},
- {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50},
+ {k:"nariz",      n:"Nariz",        gr:"Cabeza", tej:{cartilago:.70,dermico:.30}, esc:.55, vis:1.00, med:["largo",5.0,"cm"]},
+ {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95, med:["alto",6.3,"cm"]},
+ {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90, med:["ancho",11.0,"cm"]},
+ {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25, med:["largo fuera de la boca",4.5,"cm"]},
+ {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60, med:["diámetro",24.0,"mm"]},
+ {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
 
- {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80},
- {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60},
- {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65},
- {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20},
+ {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
+ {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60, med:["contorno",96.0,"cm"]},
+ {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65, med:["contorno",85.0,"cm"]},
+ {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20, med:["largo de espalda",45.0,"cm"]},
 
- {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80},
- {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80},
- {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90},
- {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90},
+ {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80, med:["contorno",32.0,"cm"]},
+ {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80, med:["contorno",27.0,"cm"]},
+ {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90, med:["largo",19.0,"cm"]},
+ {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90, med:["largo del dedo mayor",8.0,"cm"]},
 
- {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50},
- {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60},
- {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30},
- {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15},
+ {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50, med:["contorno",56.0,"cm"]},
+ {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60, med:["contorno",37.0,"cm"]},
+ {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30, med:["largo",26.0,"cm"]},
+ {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15, med:["largo del dedo gordo",5.0,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
- {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55},
- {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0},
- {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0},
- {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0},
+ {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["peso",15.0,"kg"]},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0, med:["peso",300,"g"]},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0, med:["peso",1500,"g"]},
+ {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0, med:["peso",150,"g"]},
  {k:"medula",     n:"Médula ósea", c:"Médula",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
  {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
  {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
@@ -962,6 +972,23 @@ function fraccion(af, id, prop){
 }
 /** The clinical reading for a property at a stage. */
 const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;
+
+const deci = u => u==="g" ? 0 : 1;
+/**
+ * A stage in real units. Size uses the part's own measurement; the rest are a
+ * percentage of normal, or their own unit when they have one.
+ * The end value is start plus the rounded change, so what is shown adds up.
+ */
+function enReal(id, prop, etapa){
+  const m = prop==="tamano" && PIEZA[SLOT[id].k].med, p = PROP[prop];
+  if(!m && p.u==="índice"){
+    const c=Math.round(p.paso*etapa/p.base*100);
+    return {n:p.n.toLowerCase(), antes:"100%", ahora:(100+c)+"%", cambio:(c>0?"+":"")+c+"%"};
+  }
+  const [n,base,u] = m || [p.n.toLowerCase(), p.base, p.u], d = m ? deci(u) : 0;
+  const c = +(base*p.paso*etapa/(m?100:base)).toFixed(d);
+  return {n, u, antes:base.toFixed(d), ahora:(base+c).toFixed(d), cambio:(c>0?"+":"")+c.toFixed(d)+"\u00a0"+u};   // never split from its unit
+}
 
 /* ====== src/data/reagents.js ====== */
 /**
@@ -1858,7 +1885,9 @@ function leer(k, v){
 
 
 const etC = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
-const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`;
+const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`
+  // a size is asked for in what it measures, not only in stages
+  + (prop==="tamano" ? ` (${enReal(id,prop,e).cambio})` : "");
 const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
    txt:`Llevar ${firma(id,prop,e)}, exactamente`,
@@ -1866,7 +1895,7 @@ const CL = {
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
    txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
-           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos`,
+           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos${prop==="tamano"?` (${enReal(id,prop,e).cambio})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [(e>0 ? v>=e : v<=e) ? 1:0,
        `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${e>0?"≥":"≤"} ${sig(e)})`]}}),
@@ -2895,6 +2924,10 @@ function ajustar(f, b){
 const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
 const signo = v => (v>0?"+":"")+v;
 
+/** "de 4.5 a 5.0 cm" for a size, "+36%" for the rest. */
+const conReal = (id,prop,v) => { const r=enReal(id,prop,v);
+  return prop==="tamano" ? `de ${r.antes} a ${r.ahora} ${r.u}` : r.cambio; };
+
 /** Parts this test was about: the target, plus whatever the contract asks for. */
 const buscadas = (s, pieza) =>
   new Set([pieza, s.cultivo, ...((s.pauta||{}).buscadas||[])].filter(Boolean));
@@ -2926,7 +2959,7 @@ function relato(s, pieza, termino){
   for(const l of pasos.values()){ const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
   for(const ls of dias.values())
     va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et):"vuelve a lo normal"}`).join(", ")}`+
+        `${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
       `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
@@ -2974,7 +3007,7 @@ function relato(s, pieza, termino){
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
       .map(([k,v])=>{ const [id,prop]=k.split("|");
-        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v); });
+        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v)})`; });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
         (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
@@ -3024,9 +3057,11 @@ const nombrePrueba = c =>
 
 /** The outcome in a few words: the strongest changes, by name. */
 function resumenCambios(s, n){
-  const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa));
+  const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa)
+    || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
-  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+(d.etapa>0?"+":"")+d.etapa;
+  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+(d.etapa>0?"+":"")+d.etapa+
+    (d.prop==="tamano" ? ` (${enReal(d.id,d.prop,d.etapa).cambio})` : "");
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }
@@ -3578,6 +3613,7 @@ function verEscala(){
     <div class="kv"><span>±2</span><b>un médico lo mide</b></div>
     <div class="kv"><span>±3</span><b>se nota si se presta atención</b></div>
     <div class="kv"><span>±4</span><b>se ve de lejos</b></div>
+    <p style="margin:7px 0 0">Una etapa de tamaño es un 6% de lo que mide la pieza: medio centímetro en un dedo, unos tres en el contorno de un muslo.</p>
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }
@@ -3738,7 +3774,7 @@ function tarjetaDosimetria(){
       ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
           b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
-      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}</b></div>${tablaLimites(b)}`:""}`).join("")
+      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}${b.et?` <span class="u">${enReal(b.id,b.prop,b.et).cambio}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
     <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
@@ -3989,6 +4025,7 @@ function verPieza(id){
   abrirHoja(nombreSlot(id), `
     <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
       .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
+      ${p.med?`<div class="kv"><span>Mide</span><b>${enReal(id,"tamano",0).antes} ${p.med[2]} <span class="u">${p.med[0]}</span></b></div>`:""}
       <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
       <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
     ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
@@ -4019,6 +4056,7 @@ function verEje(id, prop){
       <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
       <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
         Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>Cada etapa cambia</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
       <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
       <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
       <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
@@ -4128,7 +4166,7 @@ function tabCuerpo(s,h){
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
       return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
-        <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${vis?' <span class="u">se ve</span>':""}</b></div>`;
+        <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v} <span class="u">${enReal(id,prop,v).cambio}${vis?" · se ve":""}</span></b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
@@ -4137,6 +4175,12 @@ function tabCuerpo(s,h){
 /* ---------- medidas: el balance ---------- */
 const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
 const et = v => (v>0?"+":"")+v;
+
+/** Before, after and difference, in what a clinic would write down. */
+const medicion = (id,prop,v) => { const r=enReal(id,prop,v);
+  return `<div class="medicion"><span>${r.n[0].toUpperCase()+r.n.slice(1)}</span>
+    <b>${v?`${r.antes} → ${r.ahora}`:r.antes}${r.u&&(r.u.length<3||!v)?`&nbsp;${r.u}`:""}</b>
+    <i class="${v>0?"sube":v<0?"baja":""}">${v?r.cambio:"sin cambios"}</i></div>`; };
 
 /** Two bars on one scale, and what they add up to. */
 function tarjetaBalance(b){
@@ -4151,6 +4195,7 @@ function tarjetaBalance(b){
     : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
     : !b.sig ? "Está en el máximo." : "";
   return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
+    ${medicion(b.id,b.prop,b.et)}
     <div class="kv"><span>${g("senal","Señal recibida")}</span><b class="n-senal">${ur(b.pide)}</b></div>
     ${barra(b.pide,b.dir<0?"baja":"")}
     ${b.usa?`<div class="kv"><span>${g("andamio","Andamio recibido")}</span><b class="n-andamio">${ur(b.material)}</b></div>
@@ -4159,13 +4204,12 @@ function tarjetaBalance(b){
         b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
-      <b>${et(n)}</b>${u.toFixed(0)} UR</div>`).join("")}</div>
+      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
     ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
     ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
       onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
     ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
-    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · normal ${PROP[b.prop].base}</span></b></div>
     ${consejo(b)}
   </div></div>`;
 }
@@ -4246,6 +4290,7 @@ function verCausa(key){
   const medio=todos[Math.floor(todos.length/2)][1], grande=todos[todos.length-1];
   const f=formulaVista();
   abrirHoja(titulo, `
+    ${medicion(id,prop,v)}
     <p class="lbl" style="margin:0 0 3px">Qué lo movió</p>
     ${aportes(cs)}
     <p class="lbl" style="margin:11px 0 3px">Por qué llegó acá</p>
@@ -4293,7 +4338,7 @@ function tabPropiedades(s,h){
   const mias=buscadas(s,piezaVista()), D=h.detalle||{};
   const claves=Object.keys(D).filter(k=>mias.has(k.split("|")[0]) && Math.abs(D[k].pide===undefined?D[k].senal:D[k].pide)>=1)
     // what is being held back comes first: it is what the reader came for
-    .sort((a,b)=>(D[b].tope?1:0)-(D[a].tope?1:0) || Math.abs(D[b].senal)-Math.abs(D[a].senal));
+    .sort((a,b)=>(D[b].tope?1:0)-(D[a].tope?1:0) || (b.endsWith("|tamano")?1:0)-(a.endsWith("|tamano")?1:0) || Math.abs(D[b].senal)-Math.abs(D[a].senal));
   const otras=clavesOtras(s,h);
   // the free lab also audits the parts nobody is looking at
   const raras=G.sandbox?Object.keys(D).map(k=>balance(k,D[k],h.etapa[k]||0)).filter(b=>b&&!b.cierra&&!mias.has(b.id)):[];

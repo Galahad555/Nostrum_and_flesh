@@ -139,6 +139,7 @@ export function verEscala(){
     <div class="kv"><span>±2</span><b>un médico lo mide</b></div>
     <div class="kv"><span>±3</span><b>se nota si se presta atención</b></div>
     <div class="kv"><span>±4</span><b>se ve de lejos</b></div>
+    <p style="margin:7px 0 0">Una etapa de tamaño es un 6% de lo que mide la pieza: medio centímetro en un dedo, unos tres en el contorno de un muslo.</p>
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }

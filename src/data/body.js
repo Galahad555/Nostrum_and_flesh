@@ -45,36 +45,37 @@ export const PROP = Object.fromEntries(PROPIEDADES.map(p=>[p.k,p]));
 /**
  * Parts. `tej` is what it is made of, `esc` how much signal it takes to move
  * (a nose moves with far less than a thigh), `vis` how much a change on it
- * shows, `par` whether there is a left one and a right one.
+ * shows, `par` whether there is a left one and a right one. `med` is how its
+ * size is measured on a person: what, the usual value, the unit.
  */
 export const PIEZAS = [
- {k:"nariz",      n:"Nariz",        gr:"Cabeza", tej:{cartilago:.70,dermico:.30}, esc:.55, vis:1.00},
- {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95},
- {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90},
- {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25},
- {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60},
- {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50},
+ {k:"nariz",      n:"Nariz",        gr:"Cabeza", tej:{cartilago:.70,dermico:.30}, esc:.55, vis:1.00, med:["largo",5.0,"cm"]},
+ {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95, med:["alto",6.3,"cm"]},
+ {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90, med:["ancho",11.0,"cm"]},
+ {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25, med:["largo fuera de la boca",4.5,"cm"]},
+ {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60, med:["diámetro",24.0,"mm"]},
+ {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
 
- {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80},
- {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60},
- {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65},
- {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20},
+ {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
+ {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60, med:["contorno",96.0,"cm"]},
+ {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65, med:["contorno",85.0,"cm"]},
+ {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20, med:["largo de espalda",45.0,"cm"]},
 
- {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80},
- {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80},
- {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90},
- {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90},
+ {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80, med:["contorno",32.0,"cm"]},
+ {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80, med:["contorno",27.0,"cm"]},
+ {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90, med:["largo",19.0,"cm"]},
+ {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90, med:["largo del dedo mayor",8.0,"cm"]},
 
- {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50},
- {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60},
- {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30},
- {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15},
+ {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50, med:["contorno",56.0,"cm"]},
+ {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60, med:["contorno",37.0,"cm"]},
+ {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30, med:["largo",26.0,"cm"]},
+ {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15, med:["largo del dedo gordo",5.0,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
- {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55},
- {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0},
- {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0},
- {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0},
+ {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["peso",15.0,"kg"]},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0, med:["peso",300,"g"]},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0, med:["peso",1500,"g"]},
+ {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0, med:["peso",150,"g"]},
  {k:"medula",     n:"Médula ósea", c:"Médula",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
  {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
  {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
@@ -167,3 +168,20 @@ export function fraccion(af, id, prop){
 }
 /** The clinical reading for a property at a stage. */
 export const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;
+
+const deci = u => u==="g" ? 0 : 1;
+/**
+ * A stage in real units. Size uses the part's own measurement; the rest are a
+ * percentage of normal, or their own unit when they have one.
+ * The end value is start plus the rounded change, so what is shown adds up.
+ */
+export function enReal(id, prop, etapa){
+  const m = prop==="tamano" && PIEZA[SLOT[id].k].med, p = PROP[prop];
+  if(!m && p.u==="índice"){
+    const c=Math.round(p.paso*etapa/p.base*100);
+    return {n:p.n.toLowerCase(), antes:"100%", ahora:(100+c)+"%", cambio:(c>0?"+":"")+c+"%"};
+  }
+  const [n,base,u] = m || [p.n.toLowerCase(), p.base, p.u], d = m ? deci(u) : 0;
+  const c = +(base*p.paso*etapa/(m?100:base)).toFixed(d);
+  return {n, u, antes:base.toFixed(d), ahora:(base+c).toFixed(d), cambio:(c>0?"+":"")+c.toFixed(d)+"\u00a0"+u};   // never split from its unit
+}

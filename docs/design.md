@@ -349,3 +349,19 @@ better the aim, the worse the result.
 - A brake is news only while it is still braking.
 - A decision that adds a reagent is not offered when there are no doses left
   to carry it.
+
+## Real measurements
+
+The owner: "it says stages, but you don't know how much that really is." Every
+part that can change size carries one clinical measurement, taken the way it is
+taken in a consulting room: a length where there is one to measure, a tape
+around the limb where there is muscle, a weight for what is inside. The base is
+the same for every subject. One stage of size is 6% of it, the same step the
+size index always had, so stage and centimetres can never disagree.
+
+Everything that is not size reads as a percentage of normal, except irrigation,
+which already had a unit (capillaries per mm²).
+
+The balance opens with before, after and difference; the ladder says what each
+stage is worth; the log, the list of tests, the body tab, the vademecum and the
+contract that asks for a size all carry it.

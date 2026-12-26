@@ -741,3 +741,12 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .card table.limites td:nth-child(2){color:var(--dim);white-space:normal}
 .card table.limites td:last-child{text-align:right;padding-left:4px}
 .card table.limites .manda td{background:#f6e8c8;color:#6e4700;font-weight:700}
+
+/* real measurements */
+.medicion{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline;background:#e6edf8;
+  border-left:4px solid var(--navy);padding:5px 9px;margin:0 0 8px}
+.medicion span{font-size:12px;color:var(--dim);grid-column:1/-1}
+.medicion b{font-size:19px;color:var(--navy);font-weight:700}
+.medicion i{font-style:normal;font-size:15px;font-weight:700}
+.escalera i{display:block;font-style:normal;font-size:11px;color:var(--navy)}
+.hist i{white-space:normal;overflow:visible}

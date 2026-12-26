@@ -131,7 +131,7 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 42 model tests
+npm test                                      # 43 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
 python3 tools/clickthrough.py                 # 27 real-tap checks, at 375 px
@@ -205,6 +205,8 @@ EOF
 - **A new cap on a stage needs a row in `limites` (`balance()`)**, or the free
   lab will tell the player the game contradicts itself. A test sweeps 250 random
   mixes for exactly that.
+- **Real units come from `enReal()`** and nowhere else. A part that can change
+  size needs a `med` in `body.js`; a test fails without it.
 - **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
   Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.

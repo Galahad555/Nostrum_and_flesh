@@ -82,7 +82,7 @@ export function tabCuerpo(s,h){
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
       return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
-        <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${vis?' <span class="u">se ve</span>':""}</b></div>`;
+        <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v} <span class="u">${enReal(id,prop,v).cambio}${vis?" · se ve":""}</span></b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
@@ -91,6 +91,12 @@ export function tabCuerpo(s,h){
 /* ---------- medidas: el balance ---------- */
 const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
 const et = v => (v>0?"+":"")+v;
+
+/** Before, after and difference, in what a clinic would write down. */
+export const medicion = (id,prop,v) => { const r=enReal(id,prop,v);
+  return `<div class="medicion"><span>${r.n[0].toUpperCase()+r.n.slice(1)}</span>
+    <b>${v?`${r.antes} → ${r.ahora}`:r.antes}${r.u&&(r.u.length<3||!v)?`&nbsp;${r.u}`:""}</b>
+    <i class="${v>0?"sube":v<0?"baja":""}">${v?r.cambio:"sin cambios"}</i></div>`; };
 
 /** Two bars on one scale, and what they add up to. */
 export function tarjetaBalance(b){
@@ -105,6 +111,7 @@ export function tarjetaBalance(b){
     : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
     : !b.sig ? "Está en el máximo." : "";
   return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
+    ${medicion(b.id,b.prop,b.et)}
     <div class="kv"><span>${g("senal","Señal recibida")}</span><b class="n-senal">${ur(b.pide)}</b></div>
     ${barra(b.pide,b.dir<0?"baja":"")}
     ${b.usa?`<div class="kv"><span>${g("andamio","Andamio recibido")}</span><b class="n-andamio">${ur(b.material)}</b></div>
@@ -113,13 +120,12 @@ export function tarjetaBalance(b){
         b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
-      <b>${et(n)}</b>${u.toFixed(0)} UR</div>`).join("")}</div>
+      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
     ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
     ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
       onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
     ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
-    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · normal ${PROP[b.prop].base}</span></b></div>
     ${consejo(b)}
   </div></div>`;
 }
@@ -200,6 +206,7 @@ export function verCausa(key){
   const medio=todos[Math.floor(todos.length/2)][1], grande=todos[todos.length-1];
   const f=formulaVista();
   abrirHoja(titulo, `
+    ${medicion(id,prop,v)}
     <p class="lbl" style="margin:0 0 3px">Qué lo movió</p>
     ${aportes(cs)}
     <p class="lbl" style="margin:11px 0 3px">Por qué llegó acá</p>
@@ -248,7 +255,7 @@ export function tabPropiedades(s,h){
   const mias=buscadas(s,piezaVista()), D=h.detalle||{};
   const claves=Object.keys(D).filter(k=>mias.has(k.split("|")[0]) && Math.abs(D[k].pide===undefined?D[k].senal:D[k].pide)>=1)
     // what is being held back comes first: it is what the reader came for
-    .sort((a,b)=>(D[b].tope?1:0)-(D[a].tope?1:0) || Math.abs(D[b].senal)-Math.abs(D[a].senal));
+    .sort((a,b)=>(D[b].tope?1:0)-(D[a].tope?1:0) || (b.endsWith("|tamano")?1:0)-(a.endsWith("|tamano")?1:0) || Math.abs(D[b].senal)-Math.abs(D[a].senal));
   const otras=clavesOtras(s,h);
   // the free lab also audits the parts nobody is looking at
   const raras=G.sandbox?Object.keys(D).map(k=>balance(k,D[k],h.etapa[k]||0)).filter(b=>b&&!b.cierra&&!mias.has(b.id)):[];

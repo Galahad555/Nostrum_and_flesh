@@ -148,7 +148,7 @@ export function tarjetaDosimetria(){
       ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
           b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
-      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}</b></div>${tablaLimites(b)}`:""}`).join("")
+      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}${b.et?` <span class="u">${enReal(b.id,b.prop,b.et).cambio}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
     <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
@@ -402,6 +402,7 @@ export function verPieza(id){
   abrirHoja(nombreSlot(id), `
     <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
       .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
+      ${p.med?`<div class="kv"><span>Mide</span><b>${enReal(id,"tamano",0).antes} ${p.med[2]} <span class="u">${p.med[0]}</span></b></div>`:""}
       <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
       <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
     ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
@@ -432,6 +433,7 @@ export function verEje(id, prop){
       <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
       <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
         Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>Cada etapa cambia</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
       <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
       <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
       <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4

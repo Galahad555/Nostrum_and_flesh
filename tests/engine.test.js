@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { PIEZAS, PROPIEDADES, SLOTS, PROP, tieneProp, etapaDe, COSTO_BAJA,
-         UMBRAL, acople, fraccion } from '../src/data/body.js';
+         UMBRAL, acople, fraccion, PIEZA, SLOT, enReal } from '../src/data/body.js';
 import { CAT } from '../src/data/reagents.js';
 import { componer } from '../src/engine/compound.js';
 import { nuevoSujeto, desvios } from '../src/engine/subject.js';
@@ -258,4 +258,18 @@ test('a ceiling stops growth and never shrinks a part', () => {
   assert.ok(s.etapa['vasos|irrigacion'] < -2, 'the setup has to starve the body');
   for (const [k, v] of Object.entries(s.etapa))
     if (k.endsWith('|tamano') && s.detalle[k]?.pide > 0) assert.ok(v >= 0, `${k} went to ${v}`);
+});
+
+test('every part that can change size has a real measurement, and it agrees with the stage', () => {
+  for (const { id } of SLOTS) for (const p of PROPIEDADES) {
+    if (!tieneProp(id, p.k)) continue;
+    if (p.k === 'tamano') assert.ok(PIEZA[SLOT[id].k].med, `${id} can grow and nobody knows what it measures`);
+    for (let e = -4; e <= 4; e++) {
+      const r = enReal(id, p.k, e), n = (t) => parseFloat(t);
+      assert.ok(Math.abs(n(r.antes) + n(r.cambio) - n(r.ahora)) < 1e-6, `${id} ${p.k} ${e}: ${r.antes} ${r.cambio} ${r.ahora}`);
+      assert.equal(Math.sign(n(r.cambio)), Math.sign(e), `${id} ${p.k} ${e} rounds to nothing`);
+      assert.equal(n(enReal(id, p.k, -e).cambio), -n(r.cambio) || 0, 'growing and shrinking are the same step');
+    }
+  }
+  assert.equal(enReal('dedosmano:i', 'tamano', 2).cambio, '+1.0\u00a0cm');
 });

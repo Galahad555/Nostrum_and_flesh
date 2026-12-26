@@ -37,9 +37,11 @@ export const nombrePrueba = c =>
 
 /** The outcome in a few words: the strongest changes, by name. */
 export function resumenCambios(s, n){
-  const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa));
+  const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa)
+    || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
-  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+(d.etapa>0?"+":"")+d.etapa;
+  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+(d.etapa>0?"+":"")+d.etapa+
+    (d.prop==="tamano" ? ` (${enReal(d.id,d.prop,d.etapa).cambio})` : "");
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }

@@ -9,14 +9,16 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, PROP } from '../data/body.js';
+import { nombreSlot, PROP, enReal } from '../data/body.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
 import { visibleDesde } from '../engine/simulate.js';
 import { cualidades, CUALIDADES } from './qualities.js';
 import { desvios } from '../engine/subject.js';
 
 const etC = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
-const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`;
+const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`
+  // a size is asked for in what it measures, not only in stages
+  + (prop==="tamano" ? ` (${enReal(id,prop,e).cambio})` : "");
 
 export const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
@@ -25,7 +27,7 @@ export const CL = {
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
    txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
-           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos`,
+           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos${prop==="tamano"?` (${enReal(id,prop,e).cambio})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [(e>0 ? v>=e : v<=e) ? 1:0,
        `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${e>0?"≥":"≤"} ${sig(e)})`]}}),

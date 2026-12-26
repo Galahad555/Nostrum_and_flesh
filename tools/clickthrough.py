@@ -275,6 +275,7 @@ def _(p):
     abrir(p, "s-exp")
     p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(150)
     assert "encargo activo" in p.inner_text("#s-exp").lower(), "no se activó el encargo"
+    assert "+1.0\u00a0cm" in p.inner_text("#s-exp"), "el encargo no dice cuántos centímetros pide"
     p.locator("#s-exp button.go").first.click(); p.wait_for_timeout(150)
     assert p.evaluate("G.guia") == p.evaluate("pedidoDe(G.activo)[0]"), "no apuntó a la pieza pedida"
 
@@ -369,6 +370,9 @@ def _(p):
     sin_corte(p, "Medidas")
     b = p.locator("#monitor .balance").first
     assert [b.locator(".n-senal").inner_text(), b.locator(".n-andamio").inner_text()] == mesa, "la Mesa prometió otra cosa"
+    m = b.locator(".medicion").inner_text()
+    assert "Largo del dedo mayor" in m and "8.0 →" in m and "cm" in b.locator(".medicion i").inner_text(), f"no dice cuánto creció: {m}"
+    assert "cm" in registro, "el registro no dice cuántos centímetros"
     t = b.inner_text()
     assert "faltan" in t and "%" in t, "no dice cuánto falta"
     assert "Un fisiólogo" in t, "no dice quién puede calcularlo"
