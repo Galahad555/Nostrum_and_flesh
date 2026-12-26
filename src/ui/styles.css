@@ -712,6 +712,8 @@ button.gh[disabled]{opacity:1;filter:none;color:#77715c}
 .phm{height:7px;margin:0 0 6px;border-width:1px}
 .phm.mal{border-color:var(--blood)}
 /* what a subject already carries: readable, not alarming */
+.of .nv{font-style:normal;font-size:10px;color:var(--dim);border:1px solid var(--line);
+  border-radius:3px;padding:0 3px;margin-left:5px;vertical-align:1px}
 .leyenda.mal{color:#6e2520;background:#fbeeec;border-left:2px solid var(--blood);padding:3px 6px}
 .leyenda.mal b{color:#6e2520}
 .rx.active{border-top:0}

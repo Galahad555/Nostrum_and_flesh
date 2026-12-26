@@ -1,40 +1,27 @@
 /**
- * The work. Five authored contracts teach the game, then it generates its own
- * out of the same pieces: a client, a part, a property, a direction, a
- * handful of clauses, and a fee computed from how hard all of that is.
+ * The work: which jobs the lab is offered, and what an offer is made of.
+ *
+ * Every job is written by hand in the bank (`src/data/jobs.js`) and nothing
+ * there declares a level or a fee — both are read off the clauses by
+ * `difficulty.js` when the offer is built. Reputation decides which two bands
+ * the lab hears from. Past the hundred and twenty written jobs the generator
+ * below keeps going out of the same pieces.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
 import { CL } from './clauses.js';
+import { TRABAJOS } from '../data/jobs.js';
+import { puntos, nivelDe, pagoDe } from './difficulty.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
          tieneProp, nombreSlot } from '../data/body.js';
 
-export const CONTRATOS = [
- {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000, calor:0, nivel:1,
-  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Lo que lo frena es el meñique: con medio centímetro más vuelve a llegar al traste. Firmó todo.",
-  cl:[CL.minimo("menique:i","tamano",2), CL.plazo(25)]},
-
- {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:250000, calor:0, nivel:1,
-  txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
-  cl:[CL.minimo("piel","dureza",2), CL.plazo(22), CL.sinCrisis()]},
-
- {cod:"MR-2207", cli:"Programa de altura Kessler", pago:520000, calor:1, nivel:2,
-  txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que todo vuelva a la normalidad cuando bajen.",
-  cl:[CL.minimo("medula","irrigacion",2), CL.reversible("medula","irrigacion"),
-      CL.plazo(24), CL.integridad(70)]},
-
- {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:640000, calor:2, nivel:3,
-  txt:"Lo mismo que el luthier, pero este sujeto sigue trabajando de cara al público. No puede notársele nada.",
-  cl:[CL.objetivo("indice:d","tamano",2), CL.sinVisibles([["indice:d","tamano"]]),
-      CL.notoriedad(2.0), CL.plazo(22), CL.integridad(55)]},
-
- {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:980000, calor:4, nivel:4,
-  txt:"No quieren que el sujeto gane nada. Quieren que la mano derecha deje de servirle, y que no se le vea por qué. El intermediario no da más detalles.",
-  cl:[CL.minimo("mano:d","fuerza",-3), CL.notoriedad(1.6),
-      CL.sinCrisis(), CL.plazo(28)]}
-];
+/**
+ * The five that used to live here are in the job bank now (`src/data/jobs.js`),
+ * which is the only place a job is written. They were the same five twice.
+ */
+export const CONTRATOS = [];
 
 export const CLIENTES = [
  {k:"oficio", n:["Taller ortopédico Vence","Fundición Arlt y Cía.","Astillero Mazzola",
@@ -119,14 +106,34 @@ export function generarContrato(nivel){
           resumen:`${PROP[o.prop].n} de ${nombreSlot(o.id).toLowerCase()} ${et>0?"+":""}${et}`};
 }
 
-export const nivelPorPrestigio = p => p>=70?4 : p>=40?3 : p>=15?2 : 1;
+/** What the lab is offered, and what it is not, by reputation. */
+export const nivelPorPrestigio = p => p>=88?5 : p>=66?4 : p>=42?3 : p>=20?2 : p>=8?1 : 0;
+
+/** The two bands a lab of this standing hears from: its own, and the one below. */
+export const bandaOfrecida = p => { const n=nivelPorPrestigio(p); return n ? [n-1,n] : [0,1]; };
+
+/**
+ * A job from the bank, made into an offer: the level and the fee come out of
+ * the clauses, so nothing here can promise what the model will not give.
+ */
+export function armar(j){
+  const p = puntos(j.cl), nv = nivelDe(p);
+  return {cod:"MR-"+(contador++), cli:j.cli, txt:j.txt, cl:j.cl, trabajo:j.k,
+    nivel:nv, puntos:p, pago:j.pago || pagoDe(p, nv),
+    calor:j.calor||0, pagaFallo:!!j.pagaFallo,
+    resumen:(j.cl.find(c=>c.slot) ? resumenDe(j.cl.find(c=>c.slot)) : "")};
+}
+const resumenDe = c => `${PROP[c.prop].n} de ${nombreSlot(c.slot).toLowerCase()}`;
 
 export function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);
+  const banda = bandaOfrecida(G.prestigio||0);
   while(G.ofertas.length<3){
-    const sinUsar = CONTRATOS.filter(c=>!(G.usados||[]).includes(c.cod)
-      && !G.ofertas.some(o=>o.cod===c.cod));
-    G.ofertas.push(sinUsar.length ? sinUsar[0]
-      : generarContrato(nivelPorPrestigio(G.prestigio||0)));
+    const libres = TRABAJOS.filter(j=>banda.includes(j.nv)
+      && !(G.usados||[]).includes(j.k) && !G.ofertas.some(o=>o.trabajo===j.k));
+    // the bank is 120 jobs deep; past that the lab generates its own
+    G.ofertas.push(libres.length
+      ? armar(libres[Math.floor(Math.random()*libres.length)])
+      : generarContrato(Math.max(1,nivelPorPrestigio(G.prestigio||0))));
   }
 }

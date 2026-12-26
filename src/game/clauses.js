@@ -39,6 +39,21 @@ export const CL = {
          prop==="tamano"?` · ${enReal(id,prop,v,s).ahora} ${enReal(id,prop,v,s).u}`:""} (pedían ${sig(e)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
+ /**
+  * The same ask, written in what the part measures and with no ceiling:
+  * "lengthen the index finger by a centimetre or more". A level-0 client does
+  * not think in magnitudes, and does not care how far past the mark it goes.
+  * It is checked against the subject's own body, so the same centimetre is a
+  * different magnitude on a long finger than on a short one.
+  */
+ minimoReal:(id,prop,v)=>({tipo:"minimo", slot:id, prop, cm:v,
+   txt:`${v>0?"Agrandar":"Achicar"} ${PROP[prop].n.toLowerCase()==="tamaño"?"":PROP[prop].n.toLowerCase()+" de "}${
+     nombreSlot(id).toLowerCase()} ${Math.abs(v)}\u00a0${enReal(id,prop,1).u} o más`,
+   chk:s=>{const r=enReal(id,prop,etC(s,id,prop),s);
+     const d=+(parseFloat(r.ahora)-parseFloat(r.antes)).toFixed(2);
+     return [(v>0 ? d>=v : d<=v) ? 1:0,
+       `${nombreSlot(id)}: ${r.antes} → ${r.ahora} ${r.u} (pedían ${v>0?"+":"−"}${Math.abs(v)} o más)`]}}),
+
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
    txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
            : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos${prop==="tamano"?` (${enReal(id,prop,e).cambio})`:""}`,

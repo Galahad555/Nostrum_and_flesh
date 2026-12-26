@@ -23,7 +23,7 @@ export function renderExp(){
     El cliente lo da de baja y el prestigio lo paga.</p>
     <button class="gh" onclick="perderContrato()">Dar de baja</button>
   </div></div>`:""}
-  <div class="card"><h3>Encargo activo <span>nivel ${["","I","II","III","IV"][c.nivel||1]}</span></h3><div>
+  <div class="card"><h3>Encargo activo <span>nivel ${ROMANO[c.nivel||0]}</span></h3><div>
     <div class="sh"><b class="exp-code">${c.cod}</b><b class="pago">${fmt(c.pago)}</b></div>
     <div class="exp-cli">${esc(c.cli)}</div>
     <p class="exp-txt">${esc(c.txt)}</p>
@@ -55,11 +55,12 @@ export function verComo(){
 }
 
 export function renderTablero(){
-  const nv=nivelPorPrestigio(G.prestigio);
+  const nv=bandaOfrecida(G.prestigio);
   $("#s-exp").innerHTML=`
-  <div class="card"><h3>Encargos ofrecidos <span>nivel ${["","I","II","III","IV"][nv]}</span></h3><div>
+  <div class="card"><h3>Encargos ofrecidos <span>nivel ${nv.map(x=>ROMANO[x]).join(" y ")}</span></h3><div>
     ${G.ofertas.map((o,i)=>`<details class="of" name="oferta" ${i===0?"open":""}>
-      <summary><span class="sh"><b>${o.cod}</b><b class="pago">${fmt(o.pago)}</b></span>
+      <summary><span class="sh"><b>${o.cod} <i class="nv">nivel ${ROMANO[o.nivel||0]}</i></b>
+        <b class="pago">${fmt(o.pago)}</b></span>
         <span class="exp-cli">${esc(o.cli)}</span></summary>
       <p class="exp-txt" style="margin:6px 0">${esc(o.txt)}</p>
       ${clausulas(o)}
@@ -71,7 +72,9 @@ export function renderTablero(){
         <button class="pick on" onclick="tomar(${i})">Tomar</button>
         <button class="pick" onclick="rechazar(${i})">Rechazar${tiene("admin")?"":" · −3 prestigio"}</button></div>
     </details>`).join("")}
-    <div class="leyenda">Con más ${g("prestigio","prestigio")} llegan encargos de nivel más alto.</div>
+    <div class="leyenda">El nivel sale de lo que pide el encargo: cuánto hay que mover, cuántas piezas,
+      qué frenos hay que pasar y qué condiciones trae. Con más ${g("prestigio","prestigio")} llegan
+      encargos de nivel más alto, y los de abajo dejan de ofrecerse.</div>
   </div></div>
   ${ayudas()}`;
   pintarBarra();

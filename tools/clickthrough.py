@@ -277,10 +277,13 @@ def _(p):
 
 @check("tomar un encargo lo activa y lleva a formular su pieza")
 def _(p):
+    # a known job from the bank, so the check is about taking it and not about luck
+    p.evaluate("() => { G.ofertas = [armar(TRABAJOS.find(j => j.k === 'n1-luthier'))]; }")
     abrir(p, "s-exp")
     p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(150)
     assert "encargo activo" in p.inner_text("#s-exp").lower(), "no se activó el encargo"
     assert "\u00a0cm" in p.inner_text("#s-exp"), "el encargo no dice cuántos centímetros pide"
+    assert "nivel I" in p.inner_text("#s-exp"), "el encargo no dice de qué nivel es"
     p.locator("#s-exp button.go").first.click(); p.wait_for_timeout(150)
     assert p.evaluate("G.guia") == p.evaluate("pedidoDe(G.activo)[0]"), "no apuntó a la pieza pedida"
 
@@ -299,6 +302,31 @@ def _(p):
     for i in range(4):
         p.locator("#s-ofi .tb").nth(i).click(); p.wait_for_timeout(60)
         assert p.locator("#s-ofi .card").count(), f"la pestaña {i} quedó vacía"
+
+
+@check("el tablero ofrece trabajos del nivel del laboratorio y sube con el prestigio")
+def _(p):
+    p.evaluate("() => { G.activo=null; G.usados=[]; G.ofertas=[]; G.prestigio=0; reponerOfertas(); ir('s-exp'); }")
+    p.wait_for_timeout(120)
+    niveles = p.evaluate("G.ofertas.map(o => o.nivel)")
+    assert len(niveles) == 3 and all(n <= 1 for n in niveles), f"a un laboratorio nuevo le ofrecen {niveles}"
+    assert all(o for o in p.evaluate("G.ofertas.map(o => o.trabajo)")), "las ofertas no salen del banco"
+    txt = p.inner_text("#s-exp").lower()
+    assert "nivel 0" in txt or "nivel i" in txt, "no se ve el nivel de cada encargo"
+    sin_corte(p, "Encargos")
+    # the fee is not written by hand anywhere: it comes out of the clauses
+    assert p.evaluate("""() => G.ofertas.every(o => o.pago === pagoDe(puntos(o.cl), o.nivel)
+      && o.nivel === nivelDe(puntos(o.cl)))"""), "el pago o el nivel no salen de las cláusulas"
+    p.evaluate("() => { G.prestigio = 95; G.ofertas = []; reponerOfertas(); renderExp(); }")
+    p.wait_for_timeout(120)
+    altos = p.evaluate("G.ofertas.map(o => o.nivel)")
+    assert all(n >= 4 for n in altos), f"con prestigio alto todavía ofrecen {altos}"
+    assert "nivel v" in p.inner_text("#s-exp").lower() or "nivel iv" in p.inner_text("#s-exp").lower(), \
+        "no se lee el nivel alto"
+    sin_corte(p, "Encargos nivel alto")
+    # leave the board as it was found: the luthier's job active, unpaid
+    p.evaluate("""() => { G.prestigio = 0; G.usados = [];
+      G.ofertas = [armar(TRABAJOS.find(j => j.k === 'n1-luthier'))]; tomar(0); }""")
 
 
 @check("cada sujeto trae su propio cuerpo y se pueden ver sus medidas")

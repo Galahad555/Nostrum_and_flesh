@@ -79,7 +79,7 @@ export function renderOfi(){
 
   ${G.tabOfi==="nombre"?`<div class="card"><h3>Reputación</h3><div>
     <div class="kv"><span>${g("prestigio","Prestigio")}</span><b>${G.prestigio} de 100 ·
-      nivel ${["","I","II","III","IV"][nivelPorPrestigio(G.prestigio)]}</b></div>
+      nivel ${ROMANO[nivelPorPrestigio(G.prestigio)]}</b></div>
     ${barrita(G.prestigio,100)}
     <div class="kv" style="margin-top:7px"><span>${g("expediente","Expediente")}</span>
       <b style="color:${G.expediente>=40?'var(--blood)':'var(--ink)'}">${G.expediente} de 100 ·
@@ -173,7 +173,7 @@ export function comprarCamilla(){
 /* ---------- el tablero de contratos ---------- */
 export function tomar(i){
   G.activo=G.ofertas[i]; G.ofertas.splice(i,1);
-  G.usados=[...(G.usados||[]), G.activo.cod];
+  G.usados=[...(G.usados||[]), G.activo.cod, G.activo.trabajo].filter(Boolean);
   G.vence=sumarDias(G.fecha,52); G.avisoVence=0;
   avisar("Encargo aceptado",
     `${G.activo.cod} para ${G.activo.cli}. Vence el ${fFecha(G.vence)}.`, "aviso");

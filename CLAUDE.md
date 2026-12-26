@@ -13,6 +13,7 @@ project exists for the model underneath: nothing is scripted.
 - **Live build:** https://claude.ai/artifact/JXcYNsMSuMBKgp4jD7rRcu
 - **Design document (source of truth for intent):** `dev/design/game-design-doc.md`
 - **The maths in full:** `docs/model.md` · **Design notes:** `docs/design.md`
+- **Writing a job (in Spanish, by the owner's ask):** `docs/missions.md`
 - **Why things are the way they are:** `dev/decisions.md`
 
 ---
@@ -116,13 +117,14 @@ through `gastar()` / `ingresar()` so the ledger stays true.
 ```
 src/
   data/      body.js (parts, properties, slots) · reagents.js (53, with af/ejes)
-             physique.js (the body a subject arrives with) · tissues.js
-             routes.js · symptoms.js · glossary.js
+             physique.js (the body a subject arrives with) · jobs.js (120 jobs)
+             tissues.js · routes.js · symptoms.js · glossary.js
   engine/    compound.js (mixing, pH) · distribution.js (dosimetry)
              subject.js · simulate.js (the resumable loop) · constants.js
   game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
              calendar.js · state.js · contracts.js · clauses.js · events.js
              staff.js · subjects.js · qualities.js · formulas.js · storage.js
+             difficulty.js (what a job's level and fee are read off)
              report.js (the log as a story, signal/scaffold balance, causes)
   ui/        shell.html · styles.css · common.js · home.js (PDA, correo, cuenta,
              pruebas) · case.js · bench.js · monitor.js · office.js
@@ -142,10 +144,10 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 55 model tests
+npm test                                      # 59 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
-python3 tools/clickthrough.py                 # 28 real-tap checks, at 375 px
+python3 tools/clickthrough.py                 # 29 real-tap checks, at 375 px
 python3 tools/screens.py                      # refresh dev/screens/
 ```
 
@@ -228,6 +230,11 @@ EOF
 - **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
   Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.
+- **A job never declares its level or its fee.** Both are read off its clauses
+  by `difficulty.js`; `nv` in `jobs.js` is the author's intent and a test fails
+  when the arithmetic disagrees. Fixing a mismatch means changing the job, not
+  the band. `docs/missions.md` is the document to read first, and every weight
+  in it matches a line of code.
 - **54 slots means anything that lists parts has to group.** A systemic dose
   moves thirty of them; the Registro collapses a family that moved together,
   and the report's preview shows one row per family. A new list of parts needs
