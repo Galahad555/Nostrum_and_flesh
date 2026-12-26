@@ -388,8 +388,11 @@ def _(p):
 
 @check("el fisiólogo calcula el ajuste y lo lleva a la Mesa")
 def _(p):
+    p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
+    assert not p.locator("#monitor .limites").count(), "la tabla de límites tendría que pedir un fisiólogo"
     p.evaluate("contratarEmp('fisiologo')")
     p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
+    assert p.locator("#monitor .limites").count(), "con fisiólogo no aparece la tabla de límites"
     p.locator("#monitor .consejo button").first.click(); p.wait_for_timeout(120)
     assert p.is_visible("#s-banco"), "no fue a la Mesa"
     assert p.evaluate("G.partes.hidroxiapatita > 1 || G.dosis > 1.6"), "no cambió nada"
@@ -468,6 +471,21 @@ def _(p):
     assert p.locator("#s-banco table.cmp tr").count(), "el barrido no dio tabla"
     p.locator("#s-banco button.go").last.click(); p.wait_for_timeout(500)
     assert p.is_visible("#s-inf") and p.evaluate("G.sujeto.historia.length") == 30, "no dio el resultado"
+    # fingers live off the capillary bed: with plenty of signal, blood is the brake
+    p.evaluate("""() => { G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
+      Object.assign(G.partes, {retinoico:2, hidroxiapatita:6, calcitriol:2});
+      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:5, cada:2, dosis:3, ph:7.2, paso:'probar'}); ir('s-banco'); }""")
+    t = p.inner_text("#dosimetria")
+    assert "Qué la limita" in t and "Llegaría a" in t, "la Mesa del modo libre no avisa qué frena"
+    p.locator("#s-banco button.go").last.click(); p.wait_for_timeout(500)
+    p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
+    sin_corte(p, "límites")
+    assert "Sangre" in p.inner_text("#monitor .limites .manda >> nth=0"), "no marca qué manda"
+    t = p.inner_text("#monitor .balance >> nth=0")
+    assert "no tiene vasos propios" in t and "Lo suben:" in t, f"no explica cómo destrabarla: {t}"
+    assert "Esto no cierra" not in p.inner_text("#monitor"), "los límites no cierran"
+    p.evaluate("""() => { const d = G.sujeto.historia[G.dia].detalle['dedosmano:i|tamano']; d.porSenal = 1; renderInf(); }""")
+    assert "Esto no cierra" in p.inner_text("#monitor"), "una contradicción pasó sin aviso"
     abrir(p, "s-exp"); p.locator("#s-exp button.gh", has_text="referencia").click(); p.wait_for_timeout(120)
     assert "Etapas logradas" in p.inner_text("#s-exp"), "el comparador no anda"
     p.evaluate("() => { G.formulas.unshift({...mezclaActual(), nombre: 'del laboratorio'}); guardar(); }")

@@ -193,10 +193,12 @@ building: the thresholds for the negative direction are multiplied by
 `COSTO_BAJA`, between 0.40 and 0.65 depending on the property.
 
 Two universal caps replace what used to be a hand-written dependency table.
-Nothing grows more than two stages past the body's perfusion, because new
-tissue has to be fed; and nothing grows more than two stages past the
+Nothing grows more than two stages past its blood supply, because new tissue
+has to be fed. Supply is the capillary bed's irrigation plus the part's own, if
+it has vessels; and nothing grows more than two stages past the
 hardness of its own bone, because something has to carry it. Both emerge from
-one rule each and apply to every part.
+one rule each and apply to every part. A cap stops growth at the stage it
+allows and never below 0: it does not shrink anything.
 
 ## Whole-body readings
 

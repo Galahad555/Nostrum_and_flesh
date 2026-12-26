@@ -326,3 +326,26 @@ much each, what this part is made of that they look for, and why *this* part
 moved when others did not (a small part needs fewer UR per stage). It closes
 with what would have avoided it. All of it is read off the model; there is no
 text about tongues anywhere.
+
+## What is holding it back
+
+Written before the code. The owner aimed a growth formula at the tongue with a
+vasodilator in it: irrigation of the tongue reached +4 and the report still said
+it lacked blood. The model only looked at the body's capillary bed, so the
+better the aim, the worse the result.
+
+- **Blood** that feeds a part is the capillary bed *plus* the part's own
+  irrigation, in both directions. Parts with no vessels of their own (cartilage,
+  the eye, skin) live off the capillary bed alone, and the report says so.
+- A ceiling stops growth. It never shrinks a part.
+- **The limits table.** Every balance can list each ceiling (signal, scaffold,
+  blood, bone), the stage each one allows, and what it is made of. The lowest
+  one is the result. It then says what would raise it.
+- The table is always there in the free laboratory, both in the report and on
+  the bench before running. In the campaign it takes a physiologist; without
+  one the report still names the brake.
+- **It checks itself.** If the ceilings do not add up to the stage on record,
+  the report says so instead of sounding sure.
+- A brake is news only while it is still braking.
+- A decision that adds a reagent is not offered when there are no doses left
+  to carry it.

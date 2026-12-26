@@ -131,7 +131,7 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 39 model tests
+npm test                                      # 42 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
 python3 tools/clickthrough.py                 # 27 real-tap checks, at 375 px
@@ -202,6 +202,9 @@ EOF
   they reach the player's first screen only if they pass its rules.
 - **Anything that adds to `s.auc` must also call `anotar()`**, or the report
   cannot say which reagent did it. A test checks the sums match.
+- **A new cap on a stage needs a row in `limites` (`balance()`)**, or the free
+  lab will tell the player the game contradicts itself. A test sweeps 250 random
+  mixes for exactly that.
 - **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
   Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.

@@ -151,3 +151,9 @@ Signal, scaffold, thresholds and which reagent delivered each UR are shown for
 dishes and people, free. The owner could not tell whether a shortage was large
 or small, nor why a finger treatment moved the tongue. What stays for sale is
 the arithmetic: the physiologist turns the gap into an adjusted formula.
+
+### Blood is local as well as general
+
+Growth was capped by the capillary bed alone, so a vasodilator aimed at the
+tongue raised the tongue's irrigation to +4 and freed nothing. Supply is now the
+sum of both. Parts without vessels still depend on the capillary bed.

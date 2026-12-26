@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 import { nuevoSujeto } from '../src/engine/subject.js';
 import { tratar } from '../src/engine/simulate.js';
 import { relato, balance, ajustar } from '../src/game/report.js';
-import { nombreSlot } from '../src/data/body.js';
+import { nombreSlot, SLOTS } from '../src/data/body.js';
+import { CAT } from '../src/data/reagents.js';
 import { CICLOS_DIA, DIAS_SECO } from '../src/game/calendar.js';
 
 const TOTAL = 30;
@@ -120,4 +121,25 @@ test('the physiologist is right: the adjusted formula reaches the next stage on 
     }
   }
   assert.ok(checked >= 6, `only ${checked} cases exercised`);
+});
+
+test('the limits on the report always add up to the stage, on every part', () => {
+  const keys = Object.keys(CAT);
+  let seed = 7, braked = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 250; i++) {
+    // half of them grow something hard, or few would ever reach a ceiling
+    const mix = i % 2 ? { mecasermina: 3, colageno: 9, hidroxiapatita: 6 } : {};
+    for (let n = 0; n < 5; n++) mix[keys[Math.floor(rnd() * keys.length)]] = 0.5 + rnd() * 4;
+    const guia = SLOTS[Math.floor(rnd() * SLOTS.length)].id;
+    const s = nuevoSujeto('R', 30, true);
+    for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;
+    tratar(s, mix, 5.5 + rnd() * 2.5, rnd() < 0.5 ? 'local' : 'iv', [0, 2, 4, 6, 8, 10], 1 + rnd() * 2, guia, rnd() < 0.5 ? 0.9 : 0, TOTAL);
+    for (const [k, d] of Object.entries(s.detalle)) {
+      const b = balance(k, d, s.etapa[k]);
+      assert.ok(b.cierra, `${k} at ${s.etapa[k]}: ${JSON.stringify(b.limites)} with ${JSON.stringify(mix)}`);
+      if (b.tope) { braked++; assert.ok(b.manda.includes(b.tope), 'the brake it names has to be the one that rules'); }
+    }
+  }
+  assert.ok(braked > 30, `only ${braked} braked parts exercised`);
 });

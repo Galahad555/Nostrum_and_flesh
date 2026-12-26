@@ -228,3 +228,34 @@ test('every UR on the chart has a reagent behind it', () => {
   }
   assert.deepEqual(Object.keys(s.fuente['lengua|fuerza']), ['oxandrolona']);
 });
+
+test('a part feeds on its own irrigation as well as on the capillary bed', () => {
+  // the owner's formula: aimed at the tongue it raised the tongue's own blood to
+  // +4 and still stopped growing at +2 for lack of it
+  const s = nuevoSujeto('L', 30, true);
+  for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;
+  tratar(s, { mecasermina: 0.8, testosterona: 0.4, minoxidil: 1.5, colageno: 2.4, salina: 1.8 },
+    6.9, 'local', Array.from({ length: 11 }, (_, i) => i * 2), 2, 'lengua', 0.9, 30);
+  assert.equal(s.etapa['lengua|irrigacion'], 4);
+  assert.equal(s.etapa['lengua|tamano'], 4);
+  assert.equal(s.detalle['lengua|tamano'].tope, null);
+
+  // cartilage has no vessels of its own: only the capillary bed frees it
+  const dedos = (extra) => {
+    const x = nuevoSujeto('D', 30, true);
+    for (const o of Object.keys(x.reserva)) x.reserva[o] = 1e9;
+    tratar(x, { retinoico: 2, hidroxiapatita: 6, calcitriol: 2, ...extra }, 7.2, 'local', [0, 2, 4, 6, 8], 3, 'dedosmano:i', 0.9, 30);
+    return x;
+  };
+  assert.equal(dedos({}).detalle['dedosmano:i|tamano'].tope, 'riego');
+  assert.ok(dedos({ vegf: 12 }).etapa['dedosmano:i|tamano'] > dedos({}).etapa['dedosmano:i|tamano']);
+});
+
+test('a ceiling stops growth and never shrinks a part', () => {
+  const s = nuevoSujeto('N', 30, true);
+  for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;
+  tratar(s, { mecasermina: 2, colageno: 4, nicotina: 12 }, 7, 'iv', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 3, null, 0, 30);
+  assert.ok(s.etapa['vasos|irrigacion'] < -2, 'the setup has to starve the body');
+  for (const [k, v] of Object.entries(s.etapa))
+    if (k.endsWith('|tamano') && s.detalle[k]?.pide > 0) assert.ok(v >= 0, `${k} went to ${v}`);
+});

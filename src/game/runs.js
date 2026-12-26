@@ -254,7 +254,8 @@ export function aligerar(s){
       // parts that got signal and did not move are kept for the latest day only
       if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
       else h.detalle[k] = {senal:Math.round(d.senal), pide:d.pide===undefined ? undefined : Math.round(d.pide),
-        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined};
+        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined,
+        porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
     for(const k of Object.keys(h.etapa)) if(!h.etapa[k]) delete h.etapa[k];
   }

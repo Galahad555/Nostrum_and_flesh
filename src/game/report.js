@@ -9,8 +9,9 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, cortoSlot, PROP, SLOT, etapaDe, umbralDe, alcance, NECESITA_ANDAMIO } from '../data/body.js';
+import { nombreSlot, cortoSlot, PROP, SLOT, tieneProp, etapaDe, umbralDe, alcance, NECESITA_ANDAMIO } from '../data/body.js';
 import { CAT } from '../data/reagents.js';
+import { HOLGURA } from '../engine/simulate.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
 
 /**
@@ -28,11 +29,23 @@ export function balance(key, d, et){
   const llega=usa?Math.min(pide,material):pide;
   const sig=(Math.abs(et)<4) ? (Math.abs(et)+1)*dir : null;
   const meta=sig ? umbralDe(id,prop,sig) : null;
-  return {id, prop, dir, et, pide, usa, material, tope:d.tope||null, llega,
+  const conTodo = d.porSenal===undefined ? etapaDe(dir*pide,id,prop) : d.porSenal;
+  /* every ceiling and the stage it allows; the result is the lowest one */
+  const limites=[{k:"senal", n:"Señal", v:conTodo, d:`${pide.toFixed(0)} UR`}];
+  if(usa) limites.push({k:"andamio", n:"Andamio", d:`${material.toFixed(0)} UR`,
+    v:d.porAndamio===undefined ? etapaDe(dir*material,id,prop) : d.porAndamio});
+  if(d.general!==undefined) limites.push({k:"riego", n:"Sangre", v:Math.max(0,Math.min(4,d.general+d.propia+HOLGURA)),
+    d:tieneProp(id,"irrigacion") ? `capilares ${signo(d.general)} · propia ${signo(d.propia)}` : `capilares ${signo(d.general)}`});
+  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,Math.min(4,d.dur+HOLGURA)), d:`dureza ${signo(d.dur)}`});
+  const piso=Math.min(...limites.map(l=>Math.abs(l.v)));
+  return {id, prop, dir, et, pide, usa,
+    limites, piso, manda:limites.filter(l=>Math.abs(l.v)===piso).map(l=>l.k),
+    // false means the game contradicts itself, and the report should say so
+    cierra: piso===Math.abs(et), material, tope:d.tope||null, llega,
     cubre: usa&&pide>0 ? Math.min(1,material/pide) : 1,
     falta: usa ? Math.max(0,pide-material) : 0,
     // the stage the signal alone was enough for
-    conTodo: etapaDe(dir*pide,id,prop),
+    conTodo,
     sig, meta,
     faltaSenal:   meta ? Math.max(0,meta-pide) : 0,
     faltaAndamio: meta&&usa ? Math.max(0,meta-material) : 0,
@@ -54,6 +67,15 @@ export function causas(s, key, d){
 export function origenAndamio(s, id){
   return Object.entries((s.fuente||{})[id+"|and"]||{}).map(([rx,v])=>[rx,v*(s.nutricion||1)])
     .filter(([,v])=>v>=0.5).sort((a,b)=>b[1]-a[1]);
+}
+
+/** What is braking a part, in one sentence with its numbers. */
+export function frase(b){
+  const l=b.limites.find(x=>x.k===b.tope); if(!l) return "";
+  const pz=nombreSlot(b.id).toLowerCase(), quiere=signo(b.conTodo);
+  return b.tope==="riego"
+    ? `La sangre frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
+    : `El hueso frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
 }
 
 /** The scaffolds of a formula that actually reach a part. */
@@ -113,16 +135,22 @@ export function relato(s, pieza, termino){
   /* what moved in the part being treated: the last step of each day */
   const pasos=new Map();
   for(const l of log) if(l.prop && mias.has(l.id)) pasos.set([l.d,l.id,l.prop].join("|"), l);
-  for(const l of pasos.values())
-    va(l.d,"vis",`${nombreSlot(l.id)}: ${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et):"vuelve a lo normal"}`+
-      `${l.et && l.tipo==="vis" && !s.cultivo?", se nota a simple vista":""}.`);
+  const dias=new Map();                  // one line per part and day
+  for(const l of pasos.values()){ const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
+  for(const ls of dias.values())
+    va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
+        `${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et):"vuelve a lo normal"}`).join(", ")}`+
+      `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
   const freno=new Set();
+  const viejo=!Object.values(H.length ? H[H.length-1].detalle||{} : {}).some(d=>d.general!==undefined);
   for(const l of log){
     const id=l.falta||l.freno, k=(l.falta?"a":"t")+id;
     if(!id || !mias.has(id) || freno.has(k)) continue;
     freno.add(k);
+    // reports from before the balance existed only have the old sentence
+    if(l.freno && !viejo) continue;
     if(l.freno) va(l.d,"hallazgo",l.t);
   }
   /* a shortage is told with its numbers, and only if it cost a stage */
@@ -130,6 +158,7 @@ export function relato(s, pieza, termino){
   const cuentas=Object.keys(det).filter(k=>mias.has(k.split("|")[0]))
     .map(k=>balance(k,det[k],etapas[k]||0)).filter(Boolean);
   const cortos=cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et));
+  for(const b of cuentas) if(b.tope && !viejo) va(ult,"hallazgo",frase(b));
   for(const b of cortos)
     va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
       b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${signo(b.conTodo)}.`);
@@ -161,7 +190,7 @@ export function relato(s, pieza, termino){
         return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v); });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
-        (cortos.length || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
+        (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
           : cuentas.length ? `La señal llegó a ${cuentas[0].pide.toFixed(0)} de los ${cuentas[0].meta.toFixed(0)} UR que hacen falta.`
           : "La señal no alcanzó: hace falta más dosis o más tomas."));
   }

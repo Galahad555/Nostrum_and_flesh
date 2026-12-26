@@ -735,3 +735,9 @@ table.cmp th:nth-child(2):not(:last-child){text-align:left}
 .consejo{margin-top:7px;border:2px solid var(--navy);background:#e6edf8;padding:7px 9px;font-size:12.5px}
 table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .card table.alcance td:last-child,table.alcance td:not(:first-child),table.alcance th:not(:first-child){text-align:right;padding-left:4px}
+
+/* limits: one row per ceiling, the ruling one marked */
+.card table.limites td{padding:3px 5px;white-space:nowrap}
+.card table.limites td:nth-child(2){color:var(--dim);white-space:normal}
+.card table.limites td:last-child{text-align:right;padding-left:4px}
+.card table.limites .manda td{background:#f6e8c8;color:#6e4700;font-weight:700}

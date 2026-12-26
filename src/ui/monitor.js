@@ -100,8 +100,8 @@ export function tarjetaBalance(b){
   const nom=PROP[b.prop].n.toLowerCase();
   const falta=[b.faltaSenal>0?`${b.faltaSenal.toFixed(0)} UR de señal`:"",
                b.faltaAndamio>0?`${b.faltaAndamio.toFixed(0)} UR de andamio`:""].filter(Boolean).join(" y ");
-  const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más. Hace falta subir la irrigación."
-    : b.tope==="hueso" ? "Frenada por hueso: no acompaña el tamaño. Hace falta subir la dureza."
+  const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más."
+    : b.tope==="hueso" ? "Frenada por hueso: no sostiene más tamaño."
     : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
     : !b.sig ? "Está en el máximo." : "";
   return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
@@ -114,13 +114,43 @@ export function tarjetaBalance(b){
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
       <b>${et(n)}</b>${u.toFixed(0)} UR</div>`).join("")}</div>
-    ${dice?`<div class="warn bad">${dice}</div>`:""}
+    ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
+    ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
       onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
     ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
-    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · 100 = sin tratar</span></b></div>
+    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · normal ${PROP[b.prop].base}</span></b></div>
     ${consejo(b)}
   </div></div>`;
+}
+
+/** Who gets to see the inner workings: the free lab always, a clinic if it hires. */
+export const veLimites = () => G.sandbox || tiene("fisiologo");
+
+/**
+ * Every ceiling, the stage it allows, and which one rules. Also the place
+ * where the game notices if its own numbers stop agreeing.
+ */
+export function tablaLimites(b){
+  // nothing to explain at the top of the scale, or when signal is all there is
+  if(b.cierra && (!b.sig || b.limites.length<2)) return "";
+  if(!veLimites()) return b.tope ? `<div class="leyenda" style="margin:0 0 6px">Un fisiólogo en el plantel te muestra cuánto le falta y con qué subirla.</div>` : "";
+  const DICE={riego:"Sangre", hueso:"Hueso"};
+  const sube=k=>{ // what raises a brake, and how far it has to go for the next stage
+    const l=b.limites.find(x=>x.k===k), falta=Math.min(4,Math.abs(b.et)+1)-l.v;
+    if(falta<=0) return "";
+    const mia=k==="hueso"||tieneProp(b.id,"irrigacion"), prop=k==="hueso"?"dureza":"irrigacion";
+    const con=alcanzan(mia?b.id:"vasos",prop).act.filter(([,,v])=>v>0).slice(0,3).map(([,r])=>r.n).join(", ");
+    return `Para ${et(b.sig)} hay que subir ${falta} ${falta===1?"etapa":"etapas"} de ${PROP[prop].n.toLowerCase()}${
+      mia?` en ${esc(nombreSlot(b.id).toLowerCase())}`:" en capilares, porque esta pieza no tiene vasos propios"}. Lo suben: ${esc(con)}.`; };
+  return `<p class="lbl" style="margin:8px 0 2px">Qué la limita</p>
+    <table class="izq limites">${b.limites.map(l=>`<tr class="${b.manda.includes(l.k)?"manda":""}">
+      <td>${l.n}</td><td>${l.d}</td><td>hasta ${et(l.v)}</td></tr>`).join("")}</table>
+    <div class="leyenda" style="margin:3px 0 6px">Manda el más bajo.
+      ${b.sig?["riego","hueso"].filter(k=>b.manda.includes(k)).map(sube).join(" ")
+        +(b.limites.some(l=>l.k==="riego")&&b.manda.includes("riego")?" La sangre es la suma de los capilares del cuerpo y la irrigación propia.":""):""}</div>
+    ${b.cierra?"":`<div class="warn bad"><b>Esto no cierra.</b> Los límites dan ${et(b.piso*b.dir)} y la pieza está en ${et(b.et)}.
+      Es un error del juego, no de tu fórmula.</div>`}`;
 }
 
 /** What the physiologist adds: the same gap, turned into a formula. */
@@ -217,9 +247,14 @@ export function verAlcance(){
 export function tabPropiedades(s,h){
   const mias=buscadas(s,piezaVista()), D=h.detalle||{};
   const claves=Object.keys(D).filter(k=>mias.has(k.split("|")[0]) && Math.abs(D[k].pide===undefined?D[k].senal:D[k].pide)>=1)
-    .sort((a,b)=>Math.abs(D[b].senal)-Math.abs(D[a].senal));
+    // what is being held back comes first: it is what the reader came for
+    .sort((a,b)=>(D[b].tope?1:0)-(D[a].tope?1:0) || Math.abs(D[b].senal)-Math.abs(D[a].senal));
   const otras=clavesOtras(s,h);
-  return `${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
+  // the free lab also audits the parts nobody is looking at
+  const raras=G.sandbox?Object.keys(D).map(k=>balance(k,D[k],h.etapa[k]||0)).filter(b=>b&&!b.cierra&&!mias.has(b.id)):[];
+  return `${raras.length?`<div class="warn bad" style="margin-bottom:10px"><b>Esto no cierra</b> en ${
+      raras.slice(0,4).map(b=>esc(cortoSlot(b.id).toLowerCase())+" "+PROP[b.prop].n.toLowerCase()).join(", ")}: es un error del juego.</div>`:""}
+  ${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
       return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(k.split("|")[0]))} · ${PROP[k.split("|")[1]].n.toLowerCase()}
         <span>etapa ${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
         <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")

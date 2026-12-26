@@ -742,6 +742,12 @@ table.cmp th:nth-child(2):not(:last-child){text-align:left}
 .consejo{margin-top:7px;border:2px solid var(--navy);background:#e6edf8;padding:7px 9px;font-size:12.5px}
 table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .card table.alcance td:last-child,table.alcance td:not(:first-child),table.alcance th:not(:first-child){text-align:right;padding-left:4px}
+
+/* limits: one row per ceiling, the ruling one marked */
+.card table.limites td{padding:3px 5px;white-space:nowrap}
+.card table.limites td:nth-child(2){color:var(--dim);white-space:normal}
+.card table.limites td:last-child{text-align:right;padding-left:4px}
+.card table.limites .manda td{background:#f6e8c8;color:#6e4700;font-weight:700}
 </style>
 </head>
 <body>
@@ -1637,7 +1643,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       }
 
       /* ---- propiedades: una sola regla para subir y para bajar ---- */
-      const riego = s.etapa["vasos|irrigacion"]||0;
+      const general = s.etapa["vasos|irrigacion"]||0;
       for(const sl of SLOTS){
         const mult = 1 + POT_MAX*(1-Math.exp(-(s.auc[sl.id+"|pot"]||0)/POT_ESCALA));
         const material = (s.auc[sl.id+"|and"]||0)*s.nutricion;
@@ -1656,16 +1662,23 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           }
           let et = etapaDe(a, sl.id, pr.k);
           // nada crece mas rapido de lo que el cuerpo puede alimentar ni sostener
-          let tope=null;
+          let tope=null, propia, dur;
           if(pr.k==="tamano" && et>0){
-            if(et > riego+HOLGURA){ et = riego+HOLGURA; tope="riego"; }
+            // the body's capillaries plus whatever this part has of its own
+            propia = s.etapa[sl.id+"|irrigacion"]||0;
+            const sangre = Math.max(0, general+propia+HOLGURA);
+            if(et > sangre){ et = sangre; tope="riego"; }
             const hueso = PIEZA[sl.k].tej.oseo||0;
             if(hueso>0.15){
-              const dur = s.etapa[sl.id+"|dureza"]||0;
-              if(et > dur+HOLGURA){ et = dur+HOLGURA; tope="hueso"; }
+              dur = s.etapa[sl.id+"|dureza"]||0;
+              const aguanta = Math.max(0, dur+HOLGURA);
+              if(et > aguanta){ et = aguanta; tope="hueso"; }
             }
           }
-          s.detalle[key]={senal:a, pide, material, et, mult, tope};
+          s.detalle[key]={senal:a, pide, material, et, mult, tope,
+            // the stage each thing would allow on its own, for the limits table
+            porSenal:etapaDe(pide,sl.id,pr.k), porAndamio:etapaDe(dir*material,sl.id,pr.k),
+            general:propia===undefined?undefined:general, propia, dur};
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,
@@ -2123,17 +2136,19 @@ function detectar(s, T){
     if(!d.tope || visto["tope:"+key]) continue;
     visto["tope:"+key]=1;
     const [id,prop]=key.split("|");
-    const riego = d.tope==="riego";
+    const riego = d.tope==="riego", quedan=tomasRestantes(T).length;
     return {k:"tope", t:`No crece más: ${nombreSlot(id).toLowerCase()}`,
       d:riego
-        ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba la irrigación, no pasa de acá."
+        ? (tieneProp(id,"irrigacion")
+            ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba su irrigación, o la de los capilares, no pasa de acá."
+            : "No le llega sangre suficiente. Esta pieza no tiene vasos propios: come de los capilares del cuerpo, y hasta que no suban no pasa de acá.")
         : "El hueso no acompaña el volumen que le estás colgando encima. Si sigue, se parte.",
-      op:[
-        {k:riego?"riego":"hueso",
+      // adding something to doses that are not coming would only take the money
+      op:[...(quedan?[{k:riego?"riego":"hueso",
          t:riego?"Agregar minoxidil al resto del protocolo":"Agregar calcitriol al resto del protocolo",
          sub:riego?"Abre el capilar y destraba el crecimiento."
                   :"Mineraliza el hueso para que pueda sostenerlo.",
-         costo:riego?12000:10000},
+         costo:riego?12000:10000}]:[]),
         {k:"suspender", t:"Suspender acá", sub:"Quedarte con lo que hay."},
         {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."}
       ]};
@@ -2785,6 +2800,7 @@ const botonesFormula = () => `<div class="par">
 
 
 
+
 /**
  * Signal against scaffold for one property of one part, all in UR.
  *
@@ -2800,11 +2816,23 @@ function balance(key, d, et){
   const llega=usa?Math.min(pide,material):pide;
   const sig=(Math.abs(et)<4) ? (Math.abs(et)+1)*dir : null;
   const meta=sig ? umbralDe(id,prop,sig) : null;
-  return {id, prop, dir, et, pide, usa, material, tope:d.tope||null, llega,
+  const conTodo = d.porSenal===undefined ? etapaDe(dir*pide,id,prop) : d.porSenal;
+  /* every ceiling and the stage it allows; the result is the lowest one */
+  const limites=[{k:"senal", n:"Señal", v:conTodo, d:`${pide.toFixed(0)} UR`}];
+  if(usa) limites.push({k:"andamio", n:"Andamio", d:`${material.toFixed(0)} UR`,
+    v:d.porAndamio===undefined ? etapaDe(dir*material,id,prop) : d.porAndamio});
+  if(d.general!==undefined) limites.push({k:"riego", n:"Sangre", v:Math.max(0,Math.min(4,d.general+d.propia+HOLGURA)),
+    d:tieneProp(id,"irrigacion") ? `capilares ${signo(d.general)} · propia ${signo(d.propia)}` : `capilares ${signo(d.general)}`});
+  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,Math.min(4,d.dur+HOLGURA)), d:`dureza ${signo(d.dur)}`});
+  const piso=Math.min(...limites.map(l=>Math.abs(l.v)));
+  return {id, prop, dir, et, pide, usa,
+    limites, piso, manda:limites.filter(l=>Math.abs(l.v)===piso).map(l=>l.k),
+    // false means the game contradicts itself, and the report should say so
+    cierra: piso===Math.abs(et), material, tope:d.tope||null, llega,
     cubre: usa&&pide>0 ? Math.min(1,material/pide) : 1,
     falta: usa ? Math.max(0,pide-material) : 0,
     // the stage the signal alone was enough for
-    conTodo: etapaDe(dir*pide,id,prop),
+    conTodo,
     sig, meta,
     faltaSenal:   meta ? Math.max(0,meta-pide) : 0,
     faltaAndamio: meta&&usa ? Math.max(0,meta-material) : 0,
@@ -2826,6 +2854,15 @@ function causas(s, key, d){
 function origenAndamio(s, id){
   return Object.entries((s.fuente||{})[id+"|and"]||{}).map(([rx,v])=>[rx,v*(s.nutricion||1)])
     .filter(([,v])=>v>=0.5).sort((a,b)=>b[1]-a[1]);
+}
+
+/** What is braking a part, in one sentence with its numbers. */
+function frase(b){
+  const l=b.limites.find(x=>x.k===b.tope); if(!l) return "";
+  const pz=nombreSlot(b.id).toLowerCase(), quiere=signo(b.conTodo);
+  return b.tope==="riego"
+    ? `La sangre frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
+    : `El hueso frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
 }
 
 /** The scaffolds of a formula that actually reach a part. */
@@ -2885,16 +2922,22 @@ function relato(s, pieza, termino){
   /* what moved in the part being treated: the last step of each day */
   const pasos=new Map();
   for(const l of log) if(l.prop && mias.has(l.id)) pasos.set([l.d,l.id,l.prop].join("|"), l);
-  for(const l of pasos.values())
-    va(l.d,"vis",`${nombreSlot(l.id)}: ${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et):"vuelve a lo normal"}`+
-      `${l.et && l.tipo==="vis" && !s.cultivo?", se nota a simple vista":""}.`);
+  const dias=new Map();                  // one line per part and day
+  for(const l of pasos.values()){ const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
+  for(const ls of dias.values())
+    va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
+        `${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et):"vuelve a lo normal"}`).join(", ")}`+
+      `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
   const freno=new Set();
+  const viejo=!Object.values(H.length ? H[H.length-1].detalle||{} : {}).some(d=>d.general!==undefined);
   for(const l of log){
     const id=l.falta||l.freno, k=(l.falta?"a":"t")+id;
     if(!id || !mias.has(id) || freno.has(k)) continue;
     freno.add(k);
+    // reports from before the balance existed only have the old sentence
+    if(l.freno && !viejo) continue;
     if(l.freno) va(l.d,"hallazgo",l.t);
   }
   /* a shortage is told with its numbers, and only if it cost a stage */
@@ -2902,6 +2945,7 @@ function relato(s, pieza, termino){
   const cuentas=Object.keys(det).filter(k=>mias.has(k.split("|")[0]))
     .map(k=>balance(k,det[k],etapas[k]||0)).filter(Boolean);
   const cortos=cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et));
+  for(const b of cuentas) if(b.tope && !viejo) va(ult,"hallazgo",frase(b));
   for(const b of cortos)
     va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
       b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${signo(b.conTodo)}.`);
@@ -2933,7 +2977,7 @@ function relato(s, pieza, termino){
         return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v); });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
-        (cortos.length || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
+        (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
           : cuentas.length ? `La señal llegó a ${cuentas[0].pide.toFixed(0)} de los ${cuentas[0].meta.toFixed(0)} UR que hacen falta.`
           : "La señal no alcanzó: hace falta más dosis o más tomas."));
   }
@@ -3197,7 +3241,8 @@ function aligerar(s){
       // parts that got signal and did not move are kept for the latest day only
       if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
       else h.detalle[k] = {senal:Math.round(d.senal), pide:d.pide===undefined ? undefined : Math.round(d.pide),
-        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined};
+        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined,
+        porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
     for(const k of Object.keys(h.etapa)) if(!h.etapa[k]) delete h.etapa[k];
   }
@@ -3683,7 +3728,7 @@ function dosimetria(){
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,guia,G.usaGuia?0.9:0,duracion(),{pureza:G.purificado});
   return Object.keys(s.detalle).filter(k=>k.split("|")[0]===G.guia && Math.abs(s.detalle[k].pide)>=1)
-    .map(k=>balance(k,s.detalle[k],0)).sort((a,b)=>b.pide-a.pide);
+    .map(k=>balance(k,s.detalle[k],s.etapa[k]||0)).sort((a,b)=>b.pide-a.pide);
 }
 function tarjetaDosimetria(){
   const bs=dosimetria();
@@ -3692,7 +3737,8 @@ function tarjetaDosimetria(){
         <b class="n-senal">${b.pide.toFixed(0)}<span class="u">UR</span></b></div>
       ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
-          b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}`).join("")
+          b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
+      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
     <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
@@ -4100,8 +4146,8 @@ function tarjetaBalance(b){
   const nom=PROP[b.prop].n.toLowerCase();
   const falta=[b.faltaSenal>0?`${b.faltaSenal.toFixed(0)} UR de señal`:"",
                b.faltaAndamio>0?`${b.faltaAndamio.toFixed(0)} UR de andamio`:""].filter(Boolean).join(" y ");
-  const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más. Hace falta subir la irrigación."
-    : b.tope==="hueso" ? "Frenada por hueso: no acompaña el tamaño. Hace falta subir la dureza."
+  const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más."
+    : b.tope==="hueso" ? "Frenada por hueso: no sostiene más tamaño."
     : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
     : !b.sig ? "Está en el máximo." : "";
   return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
@@ -4114,13 +4160,43 @@ function tarjetaBalance(b){
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
       <b>${et(n)}</b>${u.toFixed(0)} UR</div>`).join("")}</div>
-    ${dice?`<div class="warn bad">${dice}</div>`:""}
+    ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
+    ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
       onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
     ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
-    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · 100 = sin tratar</span></b></div>
+    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · normal ${PROP[b.prop].base}</span></b></div>
     ${consejo(b)}
   </div></div>`;
+}
+
+/** Who gets to see the inner workings: the free lab always, a clinic if it hires. */
+const veLimites = () => G.sandbox || tiene("fisiologo");
+
+/**
+ * Every ceiling, the stage it allows, and which one rules. Also the place
+ * where the game notices if its own numbers stop agreeing.
+ */
+function tablaLimites(b){
+  // nothing to explain at the top of the scale, or when signal is all there is
+  if(b.cierra && (!b.sig || b.limites.length<2)) return "";
+  if(!veLimites()) return b.tope ? `<div class="leyenda" style="margin:0 0 6px">Un fisiólogo en el plantel te muestra cuánto le falta y con qué subirla.</div>` : "";
+  const DICE={riego:"Sangre", hueso:"Hueso"};
+  const sube=k=>{ // what raises a brake, and how far it has to go for the next stage
+    const l=b.limites.find(x=>x.k===k), falta=Math.min(4,Math.abs(b.et)+1)-l.v;
+    if(falta<=0) return "";
+    const mia=k==="hueso"||tieneProp(b.id,"irrigacion"), prop=k==="hueso"?"dureza":"irrigacion";
+    const con=alcanzan(mia?b.id:"vasos",prop).act.filter(([,,v])=>v>0).slice(0,3).map(([,r])=>r.n).join(", ");
+    return `Para ${et(b.sig)} hay que subir ${falta} ${falta===1?"etapa":"etapas"} de ${PROP[prop].n.toLowerCase()}${
+      mia?` en ${esc(nombreSlot(b.id).toLowerCase())}`:" en capilares, porque esta pieza no tiene vasos propios"}. Lo suben: ${esc(con)}.`; };
+  return `<p class="lbl" style="margin:8px 0 2px">Qué la limita</p>
+    <table class="izq limites">${b.limites.map(l=>`<tr class="${b.manda.includes(l.k)?"manda":""}">
+      <td>${l.n}</td><td>${l.d}</td><td>hasta ${et(l.v)}</td></tr>`).join("")}</table>
+    <div class="leyenda" style="margin:3px 0 6px">Manda el más bajo.
+      ${b.sig?["riego","hueso"].filter(k=>b.manda.includes(k)).map(sube).join(" ")
+        +(b.limites.some(l=>l.k==="riego")&&b.manda.includes("riego")?" La sangre es la suma de los capilares del cuerpo y la irrigación propia.":""):""}</div>
+    ${b.cierra?"":`<div class="warn bad"><b>Esto no cierra.</b> Los límites dan ${et(b.piso*b.dir)} y la pieza está en ${et(b.et)}.
+      Es un error del juego, no de tu fórmula.</div>`}`;
 }
 
 /** What the physiologist adds: the same gap, turned into a formula. */
@@ -4216,9 +4292,14 @@ function verAlcance(){
 function tabPropiedades(s,h){
   const mias=buscadas(s,piezaVista()), D=h.detalle||{};
   const claves=Object.keys(D).filter(k=>mias.has(k.split("|")[0]) && Math.abs(D[k].pide===undefined?D[k].senal:D[k].pide)>=1)
-    .sort((a,b)=>Math.abs(D[b].senal)-Math.abs(D[a].senal));
+    // what is being held back comes first: it is what the reader came for
+    .sort((a,b)=>(D[b].tope?1:0)-(D[a].tope?1:0) || Math.abs(D[b].senal)-Math.abs(D[a].senal));
   const otras=clavesOtras(s,h);
-  return `${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
+  // the free lab also audits the parts nobody is looking at
+  const raras=G.sandbox?Object.keys(D).map(k=>balance(k,D[k],h.etapa[k]||0)).filter(b=>b&&!b.cierra&&!mias.has(b.id)):[];
+  return `${raras.length?`<div class="warn bad" style="margin-bottom:10px"><b>Esto no cierra</b> en ${
+      raras.slice(0,4).map(b=>esc(cortoSlot(b.id).toLowerCase())+" "+PROP[b.prop].n.toLowerCase()).join(", ")}: es un error del juego.</div>`:""}
+  ${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
       return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(k.split("|")[0]))} · ${PROP[k.split("|")[1]].n.toLowerCase()}
         <span>etapa ${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
         <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")

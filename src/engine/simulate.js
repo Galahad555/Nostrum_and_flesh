@@ -19,7 +19,7 @@ import { componer } from './compound.js';
 import { reparto } from './distribution.js';
 
 /** Growth is capped by what can feed it and by what has to carry it. */
-const HOLGURA = 2;
+export const HOLGURA = 2;
 
 /**
  * Run a treatment, or a stretch of one.
@@ -132,7 +132,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       }
 
       /* ---- propiedades: una sola regla para subir y para bajar ---- */
-      const riego = s.etapa["vasos|irrigacion"]||0;
+      const general = s.etapa["vasos|irrigacion"]||0;
       for(const sl of SLOTS){
         const mult = 1 + POT_MAX*(1-Math.exp(-(s.auc[sl.id+"|pot"]||0)/POT_ESCALA));
         const material = (s.auc[sl.id+"|and"]||0)*s.nutricion;
@@ -151,16 +151,23 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           }
           let et = etapaDe(a, sl.id, pr.k);
           // nada crece mas rapido de lo que el cuerpo puede alimentar ni sostener
-          let tope=null;
+          let tope=null, propia, dur;
           if(pr.k==="tamano" && et>0){
-            if(et > riego+HOLGURA){ et = riego+HOLGURA; tope="riego"; }
+            // the body's capillaries plus whatever this part has of its own
+            propia = s.etapa[sl.id+"|irrigacion"]||0;
+            const sangre = Math.max(0, general+propia+HOLGURA);
+            if(et > sangre){ et = sangre; tope="riego"; }
             const hueso = PIEZA[sl.k].tej.oseo||0;
             if(hueso>0.15){
-              const dur = s.etapa[sl.id+"|dureza"]||0;
-              if(et > dur+HOLGURA){ et = dur+HOLGURA; tope="hueso"; }
+              dur = s.etapa[sl.id+"|dureza"]||0;
+              const aguanta = Math.max(0, dur+HOLGURA);
+              if(et > aguanta){ et = aguanta; tope="hueso"; }
             }
           }
-          s.detalle[key]={senal:a, pide, material, et, mult, tope};
+          s.detalle[key]={senal:a, pide, material, et, mult, tope,
+            // the stage each thing would allow on its own, for the limits table
+            porSenal:etapaDe(pide,sl.id,pr.k), porAndamio:etapaDe(dir*material,sl.id,pr.k),
+            general:propia===undefined?undefined:general, propia, dur};
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,

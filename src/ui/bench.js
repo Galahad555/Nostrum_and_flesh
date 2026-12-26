@@ -138,7 +138,7 @@ export function dosimetria(){
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,guia,G.usaGuia?0.9:0,duracion(),{pureza:G.purificado});
   return Object.keys(s.detalle).filter(k=>k.split("|")[0]===G.guia && Math.abs(s.detalle[k].pide)>=1)
-    .map(k=>balance(k,s.detalle[k],0)).sort((a,b)=>b.pide-a.pide);
+    .map(k=>balance(k,s.detalle[k],s.etapa[k]||0)).sort((a,b)=>b.pide-a.pide);
 }
 export function tarjetaDosimetria(){
   const bs=dosimetria();
@@ -147,7 +147,8 @@ export function tarjetaDosimetria(){
         <b class="n-senal">${b.pide.toFixed(0)}<span class="u">UR</span></b></div>
       ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
-          b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}`).join("")
+          b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
+      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
     <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>

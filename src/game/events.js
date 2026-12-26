@@ -7,7 +7,7 @@
  */
 
 import { ORGANOS, NOMBRE_ORG } from '../data/tissues.js';
-import { PROP, nombreSlot } from '../data/body.js';
+import { PROP, nombreSlot, tieneProp } from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 import { visibleDesde } from '../engine/simulate.js';
 
@@ -74,17 +74,19 @@ export function detectar(s, T){
     if(!d.tope || visto["tope:"+key]) continue;
     visto["tope:"+key]=1;
     const [id,prop]=key.split("|");
-    const riego = d.tope==="riego";
+    const riego = d.tope==="riego", quedan=tomasRestantes(T).length;
     return {k:"tope", t:`No crece más: ${nombreSlot(id).toLowerCase()}`,
       d:riego
-        ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba la irrigación, no pasa de acá."
+        ? (tieneProp(id,"irrigacion")
+            ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba su irrigación, o la de los capilares, no pasa de acá."
+            : "No le llega sangre suficiente. Esta pieza no tiene vasos propios: come de los capilares del cuerpo, y hasta que no suban no pasa de acá.")
         : "El hueso no acompaña el volumen que le estás colgando encima. Si sigue, se parte.",
-      op:[
-        {k:riego?"riego":"hueso",
+      // adding something to doses that are not coming would only take the money
+      op:[...(quedan?[{k:riego?"riego":"hueso",
          t:riego?"Agregar minoxidil al resto del protocolo":"Agregar calcitriol al resto del protocolo",
          sub:riego?"Abre el capilar y destraba el crecimiento."
                   :"Mineraliza el hueso para que pueda sostenerlo.",
-         costo:riego?12000:10000},
+         costo:riego?12000:10000}]:[]),
         {k:"suspender", t:"Suspender acá", sub:"Quedarte con lo que hay."},
         {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."}
       ]};
