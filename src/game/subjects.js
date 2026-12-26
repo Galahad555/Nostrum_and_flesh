@@ -12,7 +12,8 @@
 
 import { nuevoSujeto } from '../engine/subject.js';
 import { ORGANOS } from '../data/tissues.js';
-import { RASGOS, SINERGIA } from '../data/traits.js';
+import { PROP, nombreSlot } from '../data/body.js';
+import { desvios } from '../engine/subject.js';
 
 const ORIGENES = [
   {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90, tratos:3, calor:0,
@@ -47,19 +48,19 @@ export function rango(valor, info){
   return `${(valor-err).toFixed(2)} a ${(valor+err).toFixed(2)}`;
 }
 
-/** Traits already installed, as a short line. */
-export const rasgosDe = s =>
-  RASGOS.filter(g=>(s.etapas[g.n]||0)>0).map(g=>`${g.n} et.${s.etapas[g.n]}`);
+/** What has already been done to them, as short lines. */
+export const rasgosDe = s => desvios(s).map(d=>
+  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${d.etapa>0?"+":""}${d.etapa}`);
 
-/** Clearance raises the reserve the subject brings to the next protocol. */
+/** A bigger liver and kidney filter more, so the subject takes more next time. */
 export function bonoReserva(s){
-  const et = (s.etapas||{})["Capacidad de depuración"]||0;
-  return 1 + et*SINERGIA["Capacidad de depuración"].reserva;
+  const e=(s.etapa||{});
+  const et = Math.max(0, ((e["higado|tamano"]||0) + (e["rinon:i|tamano"]||0))/2);
+  return 1 + et*0.12;
 }
 /** A denser capillary bed delivers more of every later dose. */
 export function bonoEntrega(s){
-  const et = (s.etapas||{})["Vascularización"]||0;
-  return 1 + et*SINERGIA["Vascularización"].entrega;
+  return 1 + Math.max(0,(s.etapa||{})["vasos|irrigacion"]||0)*0.08;
 }
 export const agotado = s => !s.vivo || s.usos>=s.firmados ||
   ORGANOS.some(o=>s.reserva[o] < 28);

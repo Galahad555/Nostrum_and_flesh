@@ -13,10 +13,10 @@ const G = {
   // every reagent starts at zero except the opening formula
   partes:Object.fromEntries(Object.keys(CAT).map(k=>[k,0])),
   purificado:{},
-  ph:7.2, via:"local", guia:"cartilago/distal", sel:0, tomas:4, cada:2, dosis:1.0,
+  ph:7.2, via:"local", guia:"dedosmano:i", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
-  buscar:"", sistema:null, fam:{regulador:1, andamio:1},
-  sujeto:null, log:null, res:null, dia:0, tab:"vit", seco:false,
+  buscar:"", tejido:null, fam:{tamano:1, andamio:1},
+  sujeto:null, log:null, res:null, dia:0, tab:"cue", seco:false, barrido:null, comparar:null,
   enCurso:null, evento:null, sandbox:false
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});

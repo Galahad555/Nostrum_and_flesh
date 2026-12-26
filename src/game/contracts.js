@@ -1,40 +1,41 @@
 /**
  * The work. Five authored contracts teach the game, then it generates its own
- * out of the same pieces: a client, a trait, a handful of clauses and a fee
- * computed from how hard all of that actually is.
- *
- * Three offers sit on the board at a time. Taking one does not burn the
- * others; letting one expire does.
+ * out of the same pieces: a client, a part, a property, a direction, a
+ * handful of clauses, and a fee computed from how hard all of that is.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
 import { CL } from './clauses.js';
-import { RASGOS, DEPENDE } from '../data/traits.js';
+import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
+         tieneProp, nombreSlot } from '../data/body.js';
 
-/** The opening five. Hand-written, in order, and each one verified solvable. */
 export const CONTRATOS = [
  {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000, calor:0, nivel:1,
-  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere recuperarlo. Firmó todo.",
-  cl:[CL.minimo("Falanges alargadas",2), CL.plazo(25)]},
- {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:240000, calor:0, nivel:1,
+  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere los dedos más largos para volver a tocar. Firmó todo.",
+  cl:[CL.minimo("dedosmano:i","tamano",2), CL.plazo(25)]},
+
+ {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:250000, calor:0, nivel:1,
   txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
-  cl:[CL.minimo("Piel engrosada",2), CL.plazo(22), CL.sinCrisis()]},
- {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000, calor:1, nivel:2,
-  txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que vuelva a la normalidad cuando bajen.",
-  cl:[CL.minimo("Eritrocitosis",2), CL.reversible("Eritrocitosis"),
-      CL.plazo(22), CL.integridad(65)]},
- {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000, calor:2, nivel:3,
-  txt:"Mismo procedimiento que el del luthier, pero este sujeto sigue trabajando de cara al público. Nadie puede notarle nada.",
-  cl:[CL.objetivo("Falanges alargadas",2), CL.sinVisibles(), CL.plazo(20), CL.integridad(40)]},
- {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:1150000, calor:3, nivel:4,
-  txt:"Idéntico al anterior. Con un detalle: el sujeto pasa un control médico completo en tres semanas.",
-  cl:[CL.objetivo("Falanges alargadas",2), CL.exclusivo("Falanges alargadas"),
-      CL.plazo(26), CL.sinCrisis(), CL.indetectable(34)]}
+  cl:[CL.minimo("piel","dureza",2), CL.plazo(22), CL.sinCrisis()]},
+
+ {cod:"MR-2207", cli:"Programa de altura Kessler", pago:520000, calor:1, nivel:2,
+  txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que todo vuelva a la normalidad cuando bajen.",
+  cl:[CL.minimo("medula","irrigacion",2), CL.reversible("medula","irrigacion"),
+      CL.plazo(24), CL.integridad(70)]},
+
+ {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:640000, calor:2, nivel:3,
+  txt:"Lo mismo que el luthier, pero este sujeto sigue trabajando de cara al público. No puede notársele nada.",
+  cl:[CL.objetivo("dedosmano:d","tamano",2), CL.sinVisibles([["dedosmano:d","tamano"]]),
+      CL.notoriedad(2.0), CL.plazo(22), CL.integridad(55)]},
+
+ {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:980000, calor:4, nivel:4,
+  txt:"No quieren que el sujeto gane nada. Quieren que la mano derecha deje de servirle, y que no se le vea por qué. El intermediario no da más detalles.",
+  cl:[CL.minimo("mano:d","fuerza",-3), CL.notoriedad(1.6),
+      CL.sinCrisis(), CL.plazo(28)]}
 ];
 
-/** Who pays, what they care about, and how much attention they attract. */
 export const CLIENTES = [
  {k:"oficio", n:["Taller ortopédico Vence","Fundición Arlt y Cía.","Astillero Mazzola",
     "Cooperativa de estibadores","Maderera Pons"], calor:0, cl:["plazo","sinCrisis"],
@@ -42,80 +43,83 @@ export const CLIENTES = [
        "Operarios de turno largo. Quieren rendimiento y lo quieren ya.",
        "Un oficio que desgasta el cuerpo. Vienen a reponer lo que perdieron."]},
  {k:"clinica", n:["Clínica Ferrer","Sanatorio del Este","Instituto Lacroze"],
-  calor:0, cl:["sinVisibles","integridad","sinCrisis"],
-  txt:["Paciente privado. Discreción total: no puede notarse nada.",
+  calor:0, cl:["notoriedad","integridad","sinCrisis"],
+  txt:["Paciente privado. Discreción total.",
        "El cliente pide que ningún colega pueda darse cuenta."]},
  {k:"deporte", n:["Club Atlético Sarandí","Federación de remo","Equipo Vialtti"],
-  calor:2, cl:["indetectable","reversible","plazo"],
-  txt:["Compite en dos meses y pasa control antidoping.",
-       "No puede dejar rastro en un análisis de rutina. Lo demás no importa."]},
+  calor:2, cl:["reversible","plazo","cualidad"],
+  txt:["Compite en dos meses y pasa control médico.",
+       "Quieren rendimiento ahora y que no quede rastro después."]},
  {k:"seguridad", n:["Seguridad Patagonia SRL","Consorcio Brandt (sin membrete)",
-    "Custodia privada Ferreyra"], calor:4, cl:["minimo","integridad","exclusivo"],
+    "Custodia privada Ferreyra"], calor:4, cl:["exclusivo","integridad","cualidad"],
   txt:["No preguntan y no quieren que preguntes. Pagan por adelantado.",
        "El sujeto lo ponen ellos. Quieren que aguante."]},
- {k:"particular", n:["Encargo particular","Encargo particular · intermediario"],
-  calor:1, cl:["plazo"],
-  txt:["Alguien que juntó el dinero y vino solo.",
-       "Lo pide para sí mismo. Sabe exactamente lo que quiere."]},
+ {k:"estetica", n:["Consultorio Dalmasso","Estudio de imagen Prat","Encargo particular"],
+  calor:0, cl:["notoriedad","plazo"],
+  txt:["Quiere cambiar cómo se ve y volver al trabajo el lunes.",
+       "Es por estética. Paga bien y pregunta poco."]},
  {k:"ciencia", n:["Grupo de investigación Anselmi","Cátedra de fisiología aplicada"],
   calor:0, cl:["sinCrisis"], paga_fallo:1,
   txt:["Quieren los datos, salga como salga. Pagan igual si el informe es completo.",
-       "Estudio de dosis-respuesta. Les sirve tanto un éxito como un fracaso bien documentado."]}
+       "Estudio de dosis-respuesta. Les sirve tanto un éxito como un fracaso documentado."]}
 ];
 
 const elegir = a => a[Math.floor(Math.random()*a.length)];
 let contador = 1200;
 
-/** How much work a trait at a given stage really is. */
-function dificultad(g, et){
-  const u = g.u[et-1];
-  const deps = (DEPENDE[g.n]||[]).length;
-  return u * (1 + 0.40*deps) * (g.and ? 1.15 : 1);
-}
-
-/** Traits a tier is allowed to ask for: harder ones come later. */
-export function rasgosDeNivel(n){
-  const orden = RASGOS.slice().sort((a,b)=>dificultad(a,2)-dificultad(b,2));
-  const corte = {1:6, 2:11, 3:15, 4:RASGOS.length}[n] || RASGOS.length;
-  return orden.slice(0, corte);
+/** Every part-and-property a contract could be about, with what it costs to move. */
+export function objetivosPosibles(nivel){
+  const out=[];
+  for(const sl of SLOTS){
+    if(PIEZA[sl.k].sis && !["piel","medula","vasos","grasa"].includes(sl.k)) continue;
+    for(const pr of PROPIEDADES){
+      if(!tieneProp(sl.id,pr.k)) continue;
+      for(const dir of [1,-1]){
+        const base = UMBRAL[1]*PIEZA[sl.k].esc*(dir<0?COSTO_BAJA[pr.k]:1);
+        out.push({id:sl.id, prop:pr.k, dir, base});
+      }
+    }
+  }
+  out.sort((a,b)=>a.base-b.base);
+  const corte = {1:.35, 2:.60, 3:.82, 4:1}[nivel]||1;
+  return out.slice(0, Math.max(6, Math.round(out.length*corte)));
 }
 
 export function generarContrato(nivel){
   const cliente = elegir(CLIENTES.filter(c=>nivel>=3 || c.k!=="seguridad"));
-  const g = elegir(rasgosDeNivel(nivel));
-  const et = Math.min(4, 1 + Math.floor(Math.random()*Math.min(3,nivel)));
-  const cl = [], etiquetas = [];
-  let mult = 1;
+  const o = elegir(objetivosPosibles(nivel));
+  const mag = Math.max(1, Math.min(3, Math.round(nivel*0.7)+Math.floor(Math.random()*2)));
+  const et = o.dir * mag;
+  const dif = UMBRAL[Math.abs(et)-1]*PIEZA[SLOT[o.id].k].esc*(et<0?COSTO_BAJA[o.prop]:1);
+  const cl=[]; let mult=1;
 
-  if(Math.random()<0.4){ cl.push(CL.objetivo(g.n,et)); etiquetas.push("exacto"); mult*=1.15; }
-  else cl.push(CL.minimo(g.n,et));
+  if(Math.random()<0.35){ cl.push(CL.objetivo(o.id,o.prop,et)); mult*=1.18; }
+  else cl.push(CL.minimo(o.id,o.prop,et));
 
-  const extras = Math.min(cliente.cl.length, nivel);
-  for(const k of cliente.cl.slice().sort(()=>Math.random()-0.5).slice(0,extras)){
-    if(k==="plazo"){ const d=16+Math.floor(Math.random()*10); cl.push(CL.plazo(d)); mult*=d<20?1.2:1.08; }
-    if(k==="sinVisibles" && g.vis>4){ cl.push(CL.sinVisibles()); mult*=1.25; }
-    if(k==="sinVisibles" && g.vis<=4){ cl.push(CL.sinVisibles([g.n])); mult*=1.22; }
-    if(k==="integridad"){ const m=35+Math.floor(Math.random()*35); cl.push(CL.integridad(m)); mult*=m<50?1.3:1.15; }
+  for(const k of cliente.cl.slice().sort(()=>Math.random()-0.5).slice(0,Math.min(cliente.cl.length,nivel))){
+    if(k==="plazo"){ const d=16+Math.floor(Math.random()*10); cl.push(CL.plazo(d)); mult*= d<20?1.2:1.08; }
+    if(k==="notoriedad"){ const m=[0.8,1.2,1.8][Math.floor(Math.random()*3)];
+      cl.push(CL.notoriedad(m)); mult*= m<1?1.4:1.2; }
+    if(k==="integridad"){ const m=35+Math.floor(Math.random()*35);
+      cl.push(CL.integridad(m)); mult*= m<50?1.3:1.15; }
     if(k==="sinCrisis"){ cl.push(CL.sinCrisis()); mult*=1.1; }
-    if(k==="indetectable"){ const u=20+Math.floor(Math.random()*20); cl.push(CL.indetectable(u)); mult*=1.5; }
-    if(k==="reversible" && g.rev){ cl.push(CL.reversible(g.n)); mult*=1.05; }
-    if(k==="exclusivo"){ cl.push(CL.exclusivo(g.n)); mult*=1.45; }
-    if(k==="minimo" && Math.random()<0.5){
-      const otro = elegir(rasgosDeNivel(nivel).filter(x=>x.n!==g.n));
-      cl.push(CL.prohibido(otro.n)); mult*=1.1;
+    if(k==="exclusivo"){ cl.push(CL.exclusivo(o.id,o.prop)); mult*=1.45; }
+    if(k==="reversible" && PROP[o.prop].rev){ cl.push(CL.reversible(o.id,o.prop)); mult*=1.05; }
+    if(k==="cualidad"){
+      const c=elegir(["fuerza","destreza","movilidad","resistencia"]);
+      cl.push(CL.cualidad(c, Math.random()<0.5?-1:1)); mult*=1.25;
     }
   }
 
-  const pago = Math.round((90000 + dificultad(g,et)*450) * mult / 5000) * 5000;
+  const pago = Math.round((80000 + dif*900)*mult/5000)*5000;
   return {cod:"MR-"+(contador++), cli:elegir(cliente.n), pago, nivel,
           calor:cliente.calor, pagaFallo:!!cliente.paga_fallo, cliente:cliente.k,
-          pedido:g.n, txt:elegir(cliente.txt), cl};
+          txt:elegir(cliente.txt), cl,
+          resumen:`${PROP[o.prop].n} de ${nombreSlot(o.id).toLowerCase()} ${et>0?"+":""}${et}`};
 }
 
-/** Tier opens with reputation: stage 4 work does not go to a new laboratory. */
 export const nivelPorPrestigio = p => p>=70?4 : p>=40?3 : p>=15?2 : 1;
 
-/** Keep three offers on the board, authored ones first. */
 export function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);
   while(G.ofertas.length<3){

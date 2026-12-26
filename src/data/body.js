@@ -1,0 +1,159 @@
+/**
+ * The body, as parts and properties.
+ *
+ * This replaces the old list of named traits. A trait like "lengthened
+ * fingers" was a dead end: it only went one way, and it only existed where
+ * someone had written it down. Here the body is a set of parts made of
+ * tissues, and six properties that every part has if it is made of the right
+ * stuff. A reagent pushes a property up or down. "Lengthened" and "shortened"
+ * are the same axis with opposite signs, and they work on any part with
+ * cartilage in it — nose, ears, toes — without anyone writing them out.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+/** Every property a part can have, and the tissues it lives in. */
+export const PROPIEDADES = [
+ {k:"tamano", rev:0, n:"Tamaño", u:"índice", base:100, paso:6,
+  tej:["cartilago","oseo","adiposo","muscular","visceral","ocular"], vis:1.0,
+  mas:"crece", menos:"se achica",
+  d:"Longitud o volumen de la pieza. Crecer necesita material; achicar no."},
+ {k:"dureza", rev:0, n:"Dureza", u:"índice", base:100, paso:5,
+  tej:["oseo","cartilago","dermico"], vis:0.3,
+  mas:"se endurece", menos:"se vuelve frágil",
+  d:"Resistencia estructural. Deshacer una matriz mineralizada es más rápido que depositarla."},
+ {k:"fuerza", rev:1, n:"Fuerza", u:"índice", base:100, paso:9,
+  tej:["muscular"], vis:0.2,
+  mas:"gana tensión", menos:"se atrofia",
+  d:"Tensión que la pieza puede generar. Atrofiar sale barato; hipertrofiar, caro."},
+ {k:"movilidad", rev:1, n:"Movilidad", u:"índice", base:100, paso:7,
+  tej:["muscular","nervioso"], vis:0.3,
+  mas:"gana recorrido", menos:"se agarrota",
+  d:"Recorrido y velocidad. Sale del músculo y del nervio que lo manda, así que solo existe donde hay alguno de los dos."},
+ {k:"sensibilidad", rev:1, n:"Sensibilidad", u:"índice", base:100, paso:11,
+  tej:["nervioso","dermico","ocular"], vis:0.0,
+  mas:"siente más", menos:"se adormece",
+  d:"Lo que la pieza siente. Bajarla es anestesia; subirla es un problema."},
+ {k:"irrigacion", rev:1, n:"Irrigación", u:"cap/mm²", base:320, paso:26,
+  tej:["vascular","hematopoyetico","muscular","visceral"], vis:0.15,
+  mas:"recibe más sangre", menos:"queda isquémica",
+  d:"Sangre que le llega. Casi nadie la pide y casi todo la necesita."}
+];
+export const PROP = Object.fromEntries(PROPIEDADES.map(p=>[p.k,p]));
+
+/**
+ * Parts. `tej` is what it is made of, `esc` how much signal it takes to move
+ * (a nose moves with far less than a thigh), `vis` how much a change on it
+ * shows, `par` whether there is a left one and a right one.
+ */
+export const PIEZAS = [
+ {k:"nariz",      n:"Nariz",        gr:"Cabeza", tej:{cartilago:.70,dermico:.30}, esc:.55, vis:1.00},
+ {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95},
+ {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90},
+ {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25},
+ {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60},
+ {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50},
+
+ {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80},
+ {k:"torax",      n:"Caja torácica",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60},
+ {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65},
+ {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20},
+
+ {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80},
+ {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80},
+ {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90},
+ {k:"dedosmano",  n:"Dedos de la mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90},
+
+ {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50},
+ {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60},
+ {k:"pie",        n:"Pie",          gr:"Piernas", par:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30},
+ {k:"dedospie",   n:"Dedos del pie",gr:"Piernas", par:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15},
+
+ {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
+ {k:"grasa",      n:"Tejido adiposo",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0},
+ {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, tej:{visceral:1}, esc:.70, vis:0},
+ {k:"medula",     n:"Médula ósea",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
+ {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
+ {k:"vasos",      n:"Lecho capilar",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
+];
+export const PIEZA = Object.fromEntries(PIEZAS.map(p=>[p.k,p]));
+
+/** A slot is a part, or one side of a paired part. This is what the engine addresses. */
+export const SLOTS = [];
+for(const p of PIEZAS){
+  if(p.par){ SLOTS.push({id:p.k+":i", k:p.k, lado:"izquierda"},
+                        {id:p.k+":d", k:p.k, lado:"derecha"}); }
+  else SLOTS.push({id:p.k, k:p.k, lado:null});
+}
+export const SLOT = Object.fromEntries(SLOTS.map(s=>[s.id,s]));
+export const nombreSlot = id => {
+  const s=SLOT[id]; if(!s) return id;
+  return PIEZA[s.k].n + (s.lado?" "+s.lado:"");
+};
+export const cortoSlot = id => {
+  const s=SLOT[id]; if(!s) return id;
+  return PIEZA[s.k].n + (s.lado?" "+s.lado[0].toUpperCase():"");
+};
+
+/**
+ * How much of reagent affinity `af` lands on property `prop` of slot `id`.
+ * Only tissues the property actually lives in count, so a skin reagent moves
+ * a nose's size not at all, however well it reaches the nose.
+ */
+export function acople(af, id, prop){
+  const p = PIEZA[SLOT[id].k], tej = PROP[prop].tej;
+  let w = 0;
+  for(const [t,frac] of Object.entries(p.tej))
+    if(tej.includes(t)) w += (af[t]||0)*frac;
+  return w;
+}
+/** Does this part have this property at all? */
+export const tieneProp = (id,prop) =>
+  Object.keys(PIEZA[SLOT[id].k].tej).some(t=>PROP[prop].tej.includes(t));
+
+/** Signal needed per stage, before the part's own scale. */
+export const UMBRAL = [55, 135, 250, 410];
+
+/**
+ * Destroying is cheaper than building, and the model should say so.
+ * Multiplies the thresholds when a property is pushed the negative way.
+ */
+export const COSTO_BAJA = {tamano:.60, dureza:.50, fuerza:.45,
+                           movilidad:.55, sensibilidad:.40, irrigacion:.65};
+
+/** Only growth and hardening need material. */
+export const NECESITA_ANDAMIO = (prop,dir) =>
+  dir>0 && (prop==="tamano" || prop==="dureza");
+
+/** Stage a signed exposure reaches on a given slot and property. */
+export function etapaDe(valor, id, prop){
+  const dir = valor<0 ? -1 : 1, mag = Math.abs(valor);
+  const esc = PIEZA[SLOT[id].k].esc * (dir<0 ? COSTO_BAJA[prop] : 1);
+  let e=0;
+  UMBRAL.forEach((u,i)=>{ if(mag >= u*esc) e=i+1; });
+  return e*dir;
+}
+/** Plain-language name for a state, built rather than written down. */
+export function describir(id, prop, etapa){
+  if(!etapa) return null;
+  const p=PROP[prop];
+  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${etapa>0?"+":""}${etapa}`;
+}
+export const verbo = (prop,etapa) => etapa>0 ? PROP[prop].mas : PROP[prop].menos;
+
+/** Total tissue a reagent reaches in a slot, whatever property it moves. */
+export function alcance(af, id){
+  let w=0;
+  for(const [t,frac] of Object.entries(PIEZA[SLOT[id].k].tej)) w += (af[t]||0)*frac;
+  return w;
+}
+/** Of what lands on this slot, how much can move this property. */
+export function fraccion(af, id, prop){
+  const tot = alcance(af,id);
+  return tot<=0 ? 0 : acople(af,id,prop)/tot;
+}
+/** The clinical reading for a property at a stage. */
+export const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;

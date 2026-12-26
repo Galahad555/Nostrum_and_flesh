@@ -1,5 +1,7 @@
 /**
- * Subjective symptoms and clinical measurements reported in the daily log.
+ * What the subject reports. Organ damage reads the same wherever it lands;
+ * a property moving reads differently depending on which way it went, and the
+ * part's name is slotted in, so no symptom has to be written per part.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -12,25 +14,29 @@ export const SINT_ORG = {
  nervioso:[[14,"mareos al incorporarse"],[38,"cefalea persistente y hormigueo en las manos"],[72,"temblor y habla trabada"]],
  corazon:[[12,"palpitaciones al acostarse"],[30,"taquicardia en reposo y falta de aire"],[58,"dolor en el pecho que no cede"]]
 };
-export const SINT_COMP = {
- "cartilago/distal":["molestia sorda en las manos","dolor óseo en manos y pies, le cuesta cerrar el puño","dolor óseo intenso, no puede sostener objetos"],
- "cartilago/axial":["puntadas en las costillas al respirar hondo","dolor costal constante","dolor torácico, respiración superficial"],
- "cartilago/craneal":["presión en la mandíbula","dolor mandibular al masticar","dolor facial, no tolera comida sólida"],
- "oseo/general":["dolor profundo en las tibias","dolor óseo al apoyar el peso","dolor constante, camina con dificultad"],
- "muscular/general":["agujetas que no se van","músculos duros y doloridos al tacto","rigidez marcada, no completa el rango de movimiento"],
- "muscular/rapido":["temblor fino después del esfuerzo","calambres bruscos al forzar","contracturas que lo despiertan de noche"],
- "muscular/lento":["piernas pesadas al caminar","fatiga en cualquier esfuerzo sostenido","no puede mantenerse de pie mucho rato"],
- "muscular/cardiaco":["el corazón le late fuerte al subir escaleras","palpitaciones en reposo","opresión en el pecho con el mínimo esfuerzo"],
- "dermico/general":["picazón y tirantez en la piel","piel seca y descamada","piel agrietada con lesiones abiertas"],
- "dermico/pigmento":["se le oscurecieron los lunares","manchas desparejas en cara y manos","pigmentación irregular en todo el cuerpo"],
- "adiposo/general":["sudoración nocturna","calor constante y pérdida de apetito","no tolera el abrigo, suda en reposo"],
- "hematopoyetico/medula":["dolor profundo en el esternón","dolor óseo y cabeza pesada","cefalea intensa y visión borrosa"],
- "vascular/general":["se le marcan venas nuevas en los brazos","enrojecimiento y calor en la piel","hematomas espontáneos"],
- "nervioso/central":["somnolencia durante el día","torpeza y confusión leve","desorientación, no ubica la fecha"],
- "nervioso/periferico":["hormigueo en los dedos","pinchazos en manos y pies","pierde sensibilidad en las puntas de los dedos"],
- "ocular/retina":["le molesta la luz del día","visión con halos alrededor de las luces","no tolera la luz directa"],
- "visceral/hepatorenal":["pesadez después de comer","molestia en el flanco derecho","dolor abdominal persistente"]
+
+/** {p} is replaced with the part. Three steps per direction. */
+export const SINT_PROP = {
+ tamano:{
+  mas:["tirantez en {p}","dolor sordo en {p}, le queda incómoda","dolor franco en {p}, le cuesta usarla"],
+  menos:["{p} se le afinó","{p} perdió volumen y se le marca","{p} quedó visiblemente más chica"]},
+ dureza:{
+  mas:["rigidez en {p}","{p} se le siente dura al tacto","{p} perdió elasticidad por completo"],
+  menos:["molestia profunda en {p}","dolor al apoyar peso sobre {p}","{p} cede, teme que se le quiebre"]},
+ fuerza:{
+  mas:["calambres en {p} después del esfuerzo","contracturas en {p} que lo despiertan","{p} se le contrae sola"],
+  menos:["{p} le responde con retraso","flojedad marcada en {p}","{p} casi no le responde"]},
+ movilidad:{
+  mas:["inquietud en {p}","temblor fino en {p}","movimientos de {p} que no controla"],
+  menos:["{p} le cuesta arrancar","rigidez al mover {p}","{p} se le quedó dura"]},
+ sensibilidad:{
+  mas:["{p} le molesta al roce","dolor al mínimo contacto en {p}","no tolera que le toquen {p}"],
+  menos:["hormigueo en {p}","{p} se le duerme","perdió sensibilidad en {p}"]},
+ irrigacion:{
+  mas:["{p} se le pone caliente y colorada","venas marcadas en {p}","hematomas espontáneos en {p}"],
+  menos:["{p} se le enfría","{p} se le pone pálida y le duele","dolor isquémico en {p}"]}
 };
+
 export const SINT_RX = {
  dmso:"gusto a ajo en la boca; el aliento le cambió",
  retinoico:"labios partidos y sequedad en los ojos",
@@ -40,34 +46,28 @@ export const SINT_RX = {
  hialuronidasa:"ardor en el sitio de inyección",
  deferoxamina:"orina de color rojizo, esperable con este protector",
  somatotropina:"las manos y los pies le quedaron hinchados al despertar",
+ testosterona:"la voz le bajó de tono y le salió acné",
+ estradiol:"retención de líquido y cambios de humor",
  oxandrolona:"la voz le bajó de tono",
  clenbuterol:"temblor en las manos y no puede dormir",
- levotiroxina:"adelgazó sin proponérselo y está irritable",
- melanotan:"náuseas la media hora posterior a cada toma",
+ adrenalina:"el corazón se le disparó y quedó temblando una hora",
+ efedrina:"boca seca, taquicardia y nervios",
+ cafeina:"no pegó un ojo en toda la noche",
+ cortisol:"cara redondeada, hambre constante y mal dormir",
+ botulinica:"la zona le quedó muerta, no la puede mover",
+ lidocaina:"la zona quedó dormida un par de horas",
+ capsaicina:"ardor fuerte en la zona antes de que se le duerma",
+ nicotina:"manos frías y ganas de fumar",
+ minoxidil:"le bajó la presión y se le hinchan los tobillos",
+ valeriana:"somnolencia durante todo el día",
+ ginkgo:"dolor de cabeza leve y sangrado de encías",
+ ginseng:"le cuesta dormirse",
+ curcuma:"le tiñó de amarillo todo lo que tocó",
+ edta:"calambres y hormigueo alrededor de la boca",
  insulina:"sudor frío y hambre repentina una hora después de la toma",
  orlistat:"molestias intestinales después de cada comida",
  dexametasona:"cara redondeada y le cuesta conciliar el sueño",
- finasterida:"refiere menos libido",
  hierro:"materia fecal oscura, esperable con hierro",
  vegf:"zonas tibias y enrojecidas donde se inyectó",
  ngf:"dolor a lo largo del nervio, como una quemadura"
-};
-export const UNIDAD = {
- "cartilago/distal":["longitud de falange media","mm"],
- "cartilago/axial":["perímetro torácico","mm"],
- "cartilago/craneal":["proyección mandibular","mm"],
- "oseo/general":["densidad mineral ósea","mg/cm³"],
- "muscular/general":["sección muscular","mm²"],
- "muscular/rapido":["proporción de fibra rápida","%"],
- "muscular/lento":["densidad mitocondrial","índice"],
- "muscular/cardiaco":["fracción de eyección","%"],
- "dermico/general":["espesor dérmico","µm"],
- "dermico/pigmento":["índice de melanina","u"],
- "adiposo/general":["grasa corporal","%"],
- "hematopoyetico/medula":["hematocrito","%"],
- "vascular/general":["densidad capilar","cap/mm²"],
- "nervioso/central":["latencia nociceptiva","ms"],
- "nervioso/periferico":["velocidad de conducción","m/s"],
- "ocular/retina":["umbral escotópico","log cd/m²"],
- "visceral/hepatorenal":["función de filtrado","%"]
 };

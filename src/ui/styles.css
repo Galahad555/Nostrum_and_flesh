@@ -431,3 +431,35 @@ table.cmp td:first-child{text-align:left;color:var(--dim)}
 table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
 .hud{flex-wrap:wrap}
 .hud span{white-space:nowrap}
+
+/* ---- signed values: green is above normal, red is below ---- */
+.sube{color:var(--phos)!important} .baja{color:var(--blood)!important}
+.mec.sube{background:#dff0e6;border-color:#7fb596;color:#135034}
+.mec.baja{background:#f8dedb;border-color:#d59a94;color:#85160f}
+.mec{display:inline-block;margin-right:4px}
+.u{font-size:9px;color:var(--faint);margin-left:3px;letter-spacing:.04em}
+
+/* projection rows */
+.pr{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:10.5px}
+.pr-n{flex:0 0 38%;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-p{flex:0 0 30%;color:var(--dim)}
+.pr-b{flex:1;height:8px;background:#fff;border:1px solid var(--line2);position:relative}
+.pr-b i{display:block;height:100%}
+.pr-b i.sube{background:var(--phos)} .pr-b i.baja{background:var(--blood)}
+
+/* a bar with a middle: negative left, positive right */
+.bar2{position:relative;height:9px;background:#fff;border:2px solid var(--edge);margin-top:2px}
+.bar2 s{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.bar2 i{position:absolute;top:0;bottom:0}
+.bar2 i.sube{background:var(--phos)} .bar2 i.baja{background:var(--blood)}
+
+/* systemic parts, under the figure */
+.sisrow{display:flex;flex-wrap:wrap;gap:4px}
+.sisb{flex:1 1 auto;min-width:62px;padding:5px 6px;font-family:var(--mono);font-size:10px;
+  color:var(--ink);border:2px solid;border-color:#fffdf5 #6f6a58 #6f6a58 #fffdf5;cursor:pointer}
+.sisb b{display:block;font-size:11px}
+.cl-r{display:flex;gap:7px;font-size:11.5px;padding:3px 0;color:var(--dim)}
+.cl-r.ok>span:first-child{color:var(--phos)} .cl-r.no>span:first-child{color:var(--blood)}
+table.izq th{text-align:left;color:var(--faint);font-weight:400;font-size:10px;padding:3px 4px}
+table.izq{width:100%;border-collapse:collapse;font-size:11px}
+table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)}

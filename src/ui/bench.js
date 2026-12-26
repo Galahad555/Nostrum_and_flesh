@@ -1,87 +1,19 @@
 /**
- * Bench screen: the mixer, saved formulas, dosimetry and the two kinds of run.
+ * The bench: build a compound, choose where it goes, and see what it would do
+ * before spending a subject on it.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-/* ---------- banco ---------- */
-export const EXPL_VIA = {
- local:"Se inyecta directamente en la zona. Tres cuartos de la dosis quedan ahí y el resto se escapa a la circulación. Barata y precisa sin guía, pero solo sirve donde llegue una aguja.",
- iv:"Entra entera a la circulación y se reparte según la afinidad de cada reactivo. La que menos desperdicia y la que más colaterales produce si no la apuntás.",
- im:"Depósito en el músculo que se libera despacio. Llega un 85% y en rampa, así que el pico es más bajo y el sujeto lo tolera mejor.",
- oral:"El hígado destruye casi todo: pasa cerca del 10%, más algo si hay un vehículo lipofílico. Carísima en material, y la única que se puede dar sin que el sujeto lo sepa.",
- topica:"Crema sobre la piel. Casi nada cruza salvo que el compuesto sea muy lipofílico. Lentísima."
-};
-export function preAnalisis(){
-  const av=[], act=Object.entries(G.partes).filter(([k,d])=>d>0);
-  if(!act.length) return [["bad","El vaso está vacío."]];
-  for(const [k] of act){ const [lo,hi]=CAT[k].ph;
-    if(G.ph<lo||G.ph>hi){ const f=Math.max(.05,1-Math.min(Math.abs(G.ph-lo),Math.abs(G.ph-hi))*.55);
-      av.push([f<.6?"bad":"",`${CAT[k].n} conserva solo el ${Math.round(f*100)}% de su potencia: su ventana es pH ${lo}–${hi}`
-        +(f<.6&&["regulador","inhibidor"].includes(CAT[k].mec)?" · va a generar un subproducto":"")]); } }
-  const mecs=act.map(([k])=>CAT[k].mec);
-  if(!mecs.includes("regulador")&&!mecs.includes("inhibidor"))
-    av.push(["bad","No hay carga activa: solo vehículos o material. No va a pasar nada."]);
-  if(mecs.includes("regulador")&&!mecs.includes("andamio"))
-    av.push(["","Regulador sin andamio: el cuerpo recibe la orden y no tiene material. Se frena enseguida."]);
-  if(G.via==="oral"&&!act.some(([k])=>CAT[k].lip>.7))
-    av.push(["","Vía oral sin vehículo lipofílico: el hígado va a destruir casi todo."]);
-  return av;
-}
-export function proyectar(){
-  const {ef}=componer(G.partes,G.ph,G.purificado);
-  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
-  const frac=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
-  const filas=[];
-  for(const [clave,mapa] of Object.entries(frac)){
-    const r=ef[clave].r, tot=Object.values(mapa).reduce((a,b)=>a+b,0);
-    if(tot<0.002) continue;
-    filas.push({nombre:r.n,mec:r.mec,mapa,tot});
-  }
-  return filas;
-}
-export function filaReparto(kk,fr,total){
-  return `<div class="proy"><div class="t"><span>${g(kk,NOMBRE_COMP[kk])}</span>
-    <b>${(fr*100).toFixed(1)}%</b></div>
-    <div class="track"><i style="width:${Math.min(100,fr/total*100)}%"></i></div></div>`;
-}
-export function fichaRx(k){
-  const r=CAT[k], afs=Object.entries(r.af).sort((a,b)=>b[1]-a[1]), cg=Object.entries(r.carga||{});
-  return `<div class="det">
-    <div style="color:var(--ink);margin-bottom:6px">${g(r.mec)}: ${GLOS[r.mec][1].replace(/<[^>]+>/g,"")}</div>
-    ${afs.length?`<div class="kv"><span>${g("afinidad","Afinidad tisular")}</span><b></b></div>
-      ${afs.map(([c,v])=>`<div style="font-size:10.5px;color:var(--dim)">${NOMBRE_COMP[c]}
-        <span style="float:right;color:var(--bone)">${v.toFixed(2)}<span class="u">de 1</span></span></div>
-        <div class="minib"><i style="width:${v*100}%"></i></div>`).join("")}`
-      :`<div class="kv"><span>${g("afinidad","Afinidad tisular")}</span><b>ninguna, no actúa solo</b></div>`}
-    <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}<span class="u">índice 0–100</span></b></div>
-    <div class="kv"><span>${g("vidamedia","Vida media")}</span><b>${r.vm}<span class="u">h</span> ${r.vm>48?"(muy larga)":r.vm<8?"(corta, hace pico)":""}</b></div>
-    <div class="kv"><span>${g("lipofilia","Lipofilia")}</span><b>${r.lip.toFixed(2)} ${r.lip>.7?"— cruza barreras":r.lip<.2?"— necesita inyección":""}</b></div>
-    <div class="kv"><span>Ventana de ${g("ph","pH")}</span><b>${r.ph[0]} – ${r.ph[1]}</b></div>
-    <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
-    <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
-      purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
-    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
-}
-
-/* ---------- el estante: 40 reactivos que tienen que caber en un telefono ---------- */
-
-/** Reagents currently in the glass, whatever the filter says. */
+/* ---------- el estante ---------- */
 export function enVaso(){ return Object.keys(CAT).filter(k=>G.partes[k]>0); }
-
-/** Purity as it stands today: the catalogue value, or what the chemist bought. */
 export const purezaReal = k => purezaDe(k) || CAT[k].pur;
 
-/** Does this reagent survive the search box and the system filter? */
 export function pasaFiltro(k){
   const r=CAT[k], q=(G.buscar||"").toLowerCase().trim();
-  if(q && !(r.n.toLowerCase().includes(q) || r.nota.toLowerCase().includes(q)
-            || r.mec.includes(q))) return false;
-  if(G.sistema){
-    const dianas=SISTEMA[G.sistema];
-    if(!dianas.some(c=>(r.af[c]||0)>0)) return false;
-  }
+  if(q && !(r.n.toLowerCase().includes(q) || r.nota.toLowerCase().includes(q))) return false;
+  if(G.tejido && !(r.af[G.tejido]>0)) return false;
   return true;
 }
 
@@ -89,232 +21,328 @@ export function buscador(){
   return `<input id="rx-q" class="busca" placeholder="Buscar reactivo" value="${esc(G.buscar||"")}"
       oninput="G.buscar=this.value;renderBanco();foco()">
     <div class="chips">
-      <button class="pick ${!G.sistema?'on':''}" onclick="G.sistema=null;renderBanco()">Todos</button>
-      ${Object.keys(SISTEMA).map(n=>`<button class="pick ${G.sistema===n?'on':''}"
-        onclick="G.sistema=G.sistema==='${esc(n)}'?null:'${esc(n)}';renderBanco()">${esc(n)}</button>`).join("")}
+      <button class="pick ${!G.tejido?'on':''}" onclick="G.tejido=null;renderBanco()">Todos</button>
+      ${TEJIDOS.map(t=>`<button class="pick ${G.tejido===t?'on':''}"
+        onclick="G.tejido=G.tejido==='${t}'?null:'${t}';renderBanco()">${NOMBRE_TEJ[t]}</button>`).join("")}
     </div>
-    ${G.sistema?`<div class="leyenda" style="margin:0 0 8px">Solo los reactivos que llegan a
-      ${esc(G.sistema.toLowerCase())}. Protectores y vehículos no tienen diana, así que no aparecen.</div>`:""}`;
+    ${G.tejido?`<div class="leyenda" style="margin:0 0 8px">En las familias de abajo, solo lo que
+      llega a ${NOMBRE_TEJ[G.tejido]}. Lo que ya está en el vaso se muestra siempre.</div>`:""}`;
 }
 
-/** One reagent row. `vaso` rows ignore the filter so nothing in the mix hides. */
 export function filaRx(claves, vaso){
   if(!claves.length) return "";
   return (vaso?`<div class="fam-h vaso"><b>En el vaso</b><span>${claves.length}</span></div>`:"")
     + claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
       return `<div class="rx ${d>0?'active':''}">
         <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
-          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
+          <b>${r.n}</b><i>${ejesTxt(r)}${esc(r.nota)}</i></div>
         <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
           <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
       ${ab?fichaRx(k):""}`}).join("");
 }
 
+/** What a reagent moves, as a chip: the axis and which way. */
+export function ejesTxt(r){
+  if(!r.ejes) return `<span class="mec">${r.mec}</span>`;
+  return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${PROP[p].n.toLowerCase()}</span>`).join("");
+}
+
 export function familia(mec,titulo,para){
-  const todos=enEstante().filter(k=>CAT[k].mec===mec);
+  const todos=enEstante().filter(k=>CAT[k].fam===mec);
   const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
   const usados=todos.filter(k=>G.partes[k]>0).length;
   if(!visibles.length && !usados) return "";
-  const abierta = !!G.fam[mec] || !!(G.buscar||"").trim() || !!G.sistema;
+  const abierta = !!G.fam[mec] || !!(G.buscar||"").trim() || !!G.tejido;
   return `<div class="fam-h ${abierta?'on':''}" onclick="G.fam['${mec}']=!G.fam['${mec}'];renderBanco()">
       <b>${titulo}</b><i>${para}</i>
       <span>${visibles.length}${usados?` · ${usados} en uso`:""}</span></div>
     ${abierta?filaRx(visibles,false):""}`;
 }
 
-/** Keep the caret in the search box across the re-render. */
-export function foco(){ const e=document.querySelector("#rx-q");
+export function fichaRx(k){
+  const r=CAT[k];
+  const tej=Object.entries(r.af).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  return `<div class="det">
+    ${r.ejes?`<div class="kv"><span>Mueve</span><b>${r.ejes.map(([p,d,w])=>
+      `${PROP[p].n.toLowerCase()} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>`
+    :`<div class="kv"><span>Función</span><b>${r.mec}</b></div>`}
+    ${tej.length?`<div class="kv"><span>Llega a</span><b>${tej.map(([t,v])=>
+      `${NOMBRE_TEJ[t]} ${v.toFixed(2)}`).join(" · ")}</b></div>`:""}
+    <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}</b></div>
+    <div class="kv"><span>${g("vm","Vida media")}</span><b>${r.vm} h</b></div>
+    <div class="kv"><span>${g("lip","Lipofilia")}</span><b>${r.lip.toFixed(2)}</b></div>
+    <div class="kv"><span>${g("ph","Ventana de pH")}</span><b>${r.ph[0]} a ${r.ph[1]}</b></div>
+    <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
+      purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
+    <div class="kv"><span>${g("carga","Castiga")}</span><b>${Object.keys(r.carga||{}).length
+      ? Object.entries(r.carga).map(([o,v])=>`${NOMBRE_ORG[o]} ${v}`).join(" · ") : "nada"}</b></div>
+    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
+}
+
+export function foco(){ const e=$("#rx-q");
   if(e){ const v=e.value; e.focus(); e.setSelectionRange(v.length,v.length); } }
 
-/* ---------- vademecum: el catalogo de rasgos ---------- */
-
-/** Which reagents can reach this trait, read off their affinities. */
-export function alcanzan(rasgo){
-  const sig=Object.entries(CAT).filter(([,r])=>r.mec===rasgo.m && (r.af[rasgo.c]||0)>0)
-    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
-  const mat=Object.entries(CAT).filter(([,r])=>r.mec==="andamio" && (r.af[rasgo.c]||0)>0)
-    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
-  const amp=Object.entries(CAT).filter(([,r])=>r.mec==="potenciador" && (r.af[rasgo.c]||0)>0)
-    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
-  return {sig,mat,amp};
-}
-
-export function verRasgo(n){
-  const r=RASGOS.find(x=>x.n===n); if(!r) return;
-  const {sig,mat,amp}=alcanzan(r);
-  const lista=(t,arr)=>arr.length?`<div class="kv"><span>${t}</span><b></b></div>`+
-    arr.map(([k,x])=>`<div style="font-size:10.5px;color:var(--dim);padding-left:8px">${esc(x.n)}
-      <span style="float:right;color:var(--bone)">${x.af[r.c].toFixed(2)}</span></div>`).join(""):"";
-  const dep=(DEPENDE[r.n]||[]).map(d=>`${d.de} en etapa ${d.et} o más`);
-  const par=ANTAGONISTAS.find(p=>p.includes(r.n));
-  document.querySelector("#sh-t").textContent=r.n;
-  document.querySelector("#sh-b").innerHTML=`
-    <p style="margin:0 0 10px">${esc(r.d)}</p>
-    <div class="det">
-      <div class="kv"><span>Vive en</span><b>${NOMBRE_COMP[r.c]}</b></div>
-      <div class="kv"><span>Se dispara con</span><b>${r.m}</b></div>
-      <div class="kv"><span>Material</span><b>${r.and?"necesita andamio":"no necesita"}</b></div>
-      <div class="kv"><span>Umbrales</span><b>${r.u.join(" · ")}<span class="u">UR</span></b></div>
-      <div class="kv"><span>A simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
-      <div class="kv"><span>Al suspender</span><b>${r.rev?"revierte":"es permanente"}</b></div>
-      ${dep.length?`<div class="kv"><span>Exige</span><b>${dep.join(", ")}</b></div>`:""}
-      ${par?`<div class="kv"><span>Compite con</span><b>${par.find(x=>x!==r.n)}</b></div>`:""}
-    </div>
-    <div class="det" style="margin-top:8px">
-      ${lista("Lo disparan",sig)}${lista("Material",mat)}${lista("Lo amplifican",amp)}
-    </div>`;
-  document.querySelector("#sheet").classList.add("on");
-}
-
-export function verVademecum(){
-  const porSist={};
-  for(const r of RASGOS){
-    const sis=Object.keys(SISTEMA).find(n=>SISTEMA[n].includes(r.c))||"Otros";
-    (porSist[sis]=porSist[sis]||[]).push(r);
-  }
-  document.querySelector("#sh-t").textContent="Vadem\u00e9cum";
-  document.querySelector("#sh-b").innerHTML=
-    `<p style="margin:0 0 10px">Todo lo que un cuerpo puede hacer con este catálogo.
-      Tocá un rasgo para ver con qué se consigue.</p>`+
-    Object.entries(porSist).map(([sis,rs])=>`
-      <p class="lbl" style="margin:10px 0 4px">${esc(sis)}</p>
-      ${rs.map(r=>`<div class="vd" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">
-        <b>${esc(r.n)}</b><i>${esc(r.d)}</i></div>`).join("")}`).join("");
-  document.querySelector("#sheet").classList.add("on");
-}
-
-/* ---------- barrido: la herramienta de laboratorio del sandbox ---------- */
-const BARRIDOS = {
-  dosis:{n:"Dosis por toma", u:"DP", v:[0.4,0.8,1.2,1.6,2.0,2.6,3.2,4.0]},
-  tomas:{n:"Número de tomas", u:"", v:[1,2,3,4,6,8,12,16]},
-  cada: {n:"Intervalo", u:"días", v:[1,2,3,4,5,6]},
-  ph:   {n:"pH de la mezcla", u:"", v:[5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5]}
-};
-/** Run the same protocol over a range of one parameter and tabulate it. */
-export function barrer(par){
-  const campo=BARRIDOS[par], filas=[];
-  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
-  for(const v of campo.v){
-    const tomas = par==="tomas"?v:G.tomas, cada = par==="cada"?v:G.cada;
-    const s=nuevoSujeto("BARRIDO",30,true);
-    tratar(s, G.partes, par==="ph"?v:G.ph, G.via,
-      Array.from({length:tomas},(_,i)=>i*cada),
-      par==="dosis"?v:G.dosis, guia, G.usaGuia?0.9:0, 30, {pureza:G.purificado});
-    const et=Object.entries(s.etapas).filter(([,x])=>x>0);
-    filas.push({v, et, carga:Math.max(...Object.values(s.cargaPico)),
-      crisis:s.crisis.length, vivo:s.vivo});
-  }
-  G.barrido={par, filas}; renderBanco();
-}
-export function tarjetaBarrido(){
-  const b=G.barrido;
-  return `<div class="card"><h3>Barrido <span>una variable por vez</span></h3><div>
-    <div class="leyenda" style="margin-top:0">Corre el protocolo actual variando un solo parámetro,
-      sobre el sujeto patrón. Es la forma de ver una curva en vez de un punto.</div>
-    <div class="chips">${Object.entries(BARRIDOS).map(([k,c])=>
-      `<button class="pick ${b&&b.par===k?'on':''}" onclick="barrer('${k}')">${c.n}</button>`).join("")}</div>
-    ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
-        <th>etapas</th><th>carga</th></tr>
-      ${b.filas.map(f=>`<tr><td>${f.v}</td>
-        <td>${f.et.length?f.et.map(([n,x])=>n.split(" ")[0].toLowerCase()+" "+x).join(", "):"—"}</td>
-        <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
-      </table>`:""}
+/* ---------- elegir la pieza ---------- */
+export function selectorPieza(){
+  const grupos={};
+  for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
+  return `<div class="card"><h3>Dónde ${G.guia?`<span>${nombreSlot(G.guia)}</span>`:""}</h3><div>
+    <div class="leyenda" style="margin-top:0">Elegí la pieza que querés tratar. Lo que se escape
+      va a parar a todo lo que esté hecho del mismo tejido, que es de donde salen los efectos
+      que nadie pidió.</div>
+    ${Object.entries(grupos).map(([gr,sls])=>`
+      <p class="lbl" style="margin:9px 0 4px">${gr}</p>
+      <div class="chips">${sls.map(sl=>`<button class="pick ${G.guia===sl.id?'on':''}"
+        onclick="G.guia='${sl.id}';renderBanco()">${esc(cortoSlot(sl.id))}</button>`).join("")}</div>`).join("")}
   </div></div>`;
 }
 
-export function renderBanco(){
-  const av=preAnalisis(), filas=proyectar();
-  const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
-  const dianas=[...new Set(regs.flatMap(([k])=>Object.keys(CAT[k].af)))];
-  const act=Object.entries(G.partes).filter(([k,d])=>d>0);
-  $("#s-banco").innerHTML=`
-  ${G.formulas.length?`<div class="card"><h3>Fórmulas guardadas <span>${G.formulas.length}</span></h3><div>
-    ${G.formulas.map((f,i)=>`<div class="frm">
-      <div onclick="cargarFormula(${i})"><b>${esc(f.nombre)}</b>
-        <i>${Object.entries(f.partes).filter(([,d])=>d>0).map(([k])=>CAT[k].n.split(" ")[0]).join(" + ")}
-        · ${VIAS[f.via].n.toLowerCase()} · ${f.tomas}×${f.dosis.toFixed(2)} DP · ${f.fecha}</i></div>
-      <button onclick="borrarFormula(${i})">✕</button></div>`).join("")}
-  </div></div>`:""}
+/* ---------- proyección ---------- */
+export function proyectar(){
+  const {ef}=componer(G.partes,G.ph,G.purificado);
+  const act=Object.entries(ef).filter(([,o])=>o.r.mec==="activo");
+  if(!act.length) return null;
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
+  const fr=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
+  const por={};
+  for(const [clave,o] of Object.entries(ef)){
+    if(o.r.mec!=="activo") continue;
+    for(const [id,x] of Object.entries(fr[clave]||{}))
+      for(const [prop,dir,peso] of o.r.ejes){
+        const f=fraccion(o.r.af,id,prop); if(f<=0) continue;
+        const key=id+"|"+prop;
+        por[key]=(por[key]||0)+x*(o.r.pot/100)*dir*peso*f;
+      }
+  }
+  return Object.entries(por).filter(([,v])=>Math.abs(v)>0.02)
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+}
 
+export function tarjetaProyeccion(){
+  const p=proyectar();
+  if(!p) return `<div class="card"><h3>Hacia dónde apunta</h3><div>
+    <div class="empty" style="padding:14px">No hay ningún reactivo activo en el vaso.
+      Agregá uno de las primeras cinco familias.</div></div></div>`;
+  const tope=Math.abs(p[0][1]);
+  return `<div class="card"><h3>Hacia dónde apunta <span>reparto relativo</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Esto es a dónde va la dosis y en qué sentido empuja,
+      no cuánto va a lograr. Lo que termina pasando depende de la dosis, las tomas y el sujeto.</div>
+    ${p.slice(0,9).map(([k,v])=>{const [id,prop]=k.split("|");
+      return `<div class="pr">
+        <span class="pr-n">${esc(nombreSlot(id))}</span>
+        <span class="pr-p ${v>0?'sube':'baja'}">${v>0?"↑":"↓"} ${PROP[prop].n.toLowerCase()}</span>
+        <span class="pr-b"><i class="${v>0?'sube':'baja'}"
+          style="width:${Math.round(Math.abs(v)/tope*100)}%"></i></span></div>`}).join("")}
+    ${p.length>9?`<div class="leyenda">y ${p.length-9} más, todos por debajo de eso.</div>`:""}
+  </div></div>`;
+}
+
+/* ---------- la pantalla ---------- */
+export function renderBanco(){
+  $("#s-banco").innerHTML=`
   <div class="card"><h3>Reactivos <span>${fmt(costo())}</span></h3><div>
-    <button class="gh" style="margin:0 0 8px" onclick="verVademecum()">Vadem\u00e9cum \u00b7 ${RASGOS.length} rasgos y qu\u00e9 los produce</button>
+    <button class="gh" style="margin:0 0 8px" onclick="verVademecum()">Vademécum ·
+      ${SLOTS.length} piezas y ${PROPIEDADES.length} propiedades</button>
     ${buscador()}
     ${filaRx(enVaso(),true)}
-    ${FAMILIAS.map(([mec,titulo,para])=>familia(mec,titulo,para)).join("")}
-    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.
+    ${FAMILIAS.map(([m,t,p])=>familia(m,t,p)).join("")}
+    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega y qué órganos castiga.
       El orden de las familias es el orden en que se arma una fórmula.</div>
   </div></div>
 
-  <div class="card"><h3>${g("ph","Síntesis")}</h3><div>
-    <p class="lbl">pH de la mezcla <span class="val">${G.ph.toFixed(1)}</span></p>
-    <input type="range" min="4" max="9.5" step="0.1" value="${G.ph}" oninput="G.ph=+this.value;renderBanco()">
-    ${act.length?`<p class="lbl" style="margin-top:8px">Ventanas de estabilidad</p>
-      ${act.map(([k])=>{const [lo,hi]=CAT[k].ph, L=x=>(x-4)/5.5*100;
-        return `<div class="phwin"><u style="left:${L(lo)}%;width:${L(hi)-L(lo)}%"></u>
-          <s style="left:${L(G.ph)}%"></s><em>${CAT[k].n} · ${lo}–${hi}</em></div>`}).join("")}`:""}
-    ${av.map(([c,t])=>`<div class="warn ${c}">${glosar(t)}</div>`).join("")}
+  <div class="card"><h3>Síntesis</h3><div>
+    <div class="kv"><span>${g("ph","pH de la mezcla")}</span><b>${G.ph.toFixed(1)}</b></div>
+    <input type="range" min="4" max="9" step="0.1" value="${G.ph}"
+      oninput="G.ph=+this.value;renderBanco()">
+    ${ventanas()}
   </div></div>
 
   <div class="card"><h3>Administración</h3><div>
     <p class="lbl">${g("via","Vía")}</p>
-    <div class="row">${Object.entries(VIAS).map(([k,v])=>
-      `<button class="pick ${G.via===k?'on':''}" onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
-    <div class="leyenda" style="margin-top:6px">${esc(EXPL_VIA[G.via])}</div>
-    <p class="lbl" style="margin-top:12px">${g("guia","Guía de expresión")}
+    <div class="chips">${Object.entries(VIAS).map(([k,v])=>`<button class="pick ${G.via===k?'on':''}"
+      onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
+    <div class="leyenda">${textoVia()}</div>
+    <p class="lbl" style="margin-top:10px">${g("guia","Guía de expresión")}
       <span class="val">${G.sandbox?"sin costo":G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
-    <div class="row">
+    <div class="chips">
       <button class="pick ${!G.usaGuia?'on':''}" onclick="G.usaGuia=false;renderBanco()">Sin guía</button>
-      <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;G.guia=G.guia||'cartilago/distal';renderBanco()">Con guía</button></div>
-    ${(G.usaGuia||G.via==="local"||G.via==="topica")?`
-      <p class="lbl" style="margin-top:10px">${G.usaGuia?"Región objetivo":"Zona de aplicación"}</p>
-      <select onchange="G.guia=this.value;renderBanco()" style="width:100%;padding:7px;
-        background:var(--panel2);border:1px solid var(--line2);color:var(--ink);
-        font-family:var(--mono);font-size:11px">
-        ${(dianas.length?dianas:COMP.map(K)).map(c=>
-          `<option value="${c}" ${G.guia===c?"selected":""}>${NOMBRE_COMP[c]}</option>`).join("")}
-      </select>`:""}
+      <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;renderBanco()">Con guía</button></div>
+    <div class="leyenda">Con guía, nueve de cada diez partes de la dosis van a la pieza elegida.
+      Sin guía, se reparte por tejido y toca todo lo que esté hecho de lo mismo.</div>
   </div></div>
 
-  <div class="card"><h3>${g("pauta","Pauta")}</h3><div>
-    <p class="lbl">${g("dosis","Dosis por toma")} <span class="val">${G.dosis.toFixed(2)} ${g("DP","DP")}</span></p>
-    <input type="range" min="0.1" max="8" step="0.05" value="${G.dosis}" oninput="G.dosis=+this.value;renderBanco()">
-    <p class="lbl" style="margin-top:8px">Número de tomas <span class="val">${G.tomas}</span></p>
-    <input type="range" min="1" max="16" step="1" value="${G.tomas}" oninput="G.tomas=+this.value;renderBanco()">
-    <p class="lbl" style="margin-top:8px">Intervalo <span class="val">cada ${G.cada} día(s)</span></p>
-    <input type="range" min="1" max="6" step="1" value="${G.cada}" oninput="G.cada=+this.value;renderBanco()">
-    <div class="leyenda">Última toma el día ${(G.tomas-1)*G.cada}. La misma cantidad repartida en más
-      tomas da casi el mismo ${g("UR","crecimiento")} con bastante menos ${g("carga","carga")}.</div>
+  ${selectorPieza()}
+
+  <div class="card"><h3>Pauta</h3><div>
+    <div class="kv"><span>Dosis por toma</span><b>${G.dosis.toFixed(2)}<span class="u">DP</span></b></div>
+    <input type="range" min="0.2" max="5" step="0.05" value="${G.dosis}"
+      oninput="G.dosis=+this.value;renderBanco()">
+    <div class="kv"><span>Tomas</span><b>${G.tomas}</b></div>
+    <input type="range" min="1" max="20" step="1" value="${G.tomas}"
+      oninput="G.tomas=+this.value;renderBanco()">
+    <div class="kv"><span>Una toma cada</span><b>${G.cada}<span class="u">días</span></b></div>
+    <input type="range" min="1" max="7" step="1" value="${G.cada}"
+      oninput="G.cada=+this.value;renderBanco()">
+    <div class="leyenda">Última toma el día ${(G.tomas-1)*G.cada}. Repartir la misma cantidad en más
+      tomas baja el pico de carga sin bajar la exposición total.</div>
   </div></div>
 
-  <div class="card"><h3>${g("proyeccion","Dosimetría")} <span>adónde va a parar</span></h3><div>
-    ${filas.length?filas.map(f=>{const ent=Object.entries(f.mapa).sort((a,b)=>b[1]-a[1]);
-      return `<div style="margin-bottom:11px"><div style="font-size:11.5px;color:var(--ink)">
-        ${esc(f.nombre)}<span class="mec" style="margin-left:4px">${f.mec}</span></div>
-        ${ent.map(([kk,fr])=>filaReparto(kk,fr,f.tot)).join("")}</div>`}).join("")
-      :`<div style="color:var(--faint);font-size:11.5px">No llega carga activa a ningún tejido.</div>`}
-    <div class="leyenda">Qué fracción de la dosis de cada reactivo termina en cada tejido.<br><br>
-      <b style="color:var(--bone)">crecimiento pedido (UR) ≈ fracción × potencia × dosis × vida media ÷ 16,6 × tomas</b><br>
-      Comparalo con los umbrales del expediente, que están en la misma unidad.</div>
-  </div></div>
-
+  ${tarjetaProyeccion()}
   ${G.sandbox?tarjetaBarrido():""}
 
   <div class="card"><h3>Probar</h3><div>
     <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
     <div class="leyenda" style="margin:7px 0 12px">${tiene("cultivos")&&G.sujetoSel
-      ? "Con el técnico de cultivos, el ensayo corre sobre tejido de "+G.sujetoSel+
-        ", así que predice mucho mejor lo que va a pasar. "
-      : ""}${g("seco","Cultivo de tejido")}: te da la corrida
-      completa sin gastar un sujeto. No muestra síntomas y usa tejido estándar, así que el sujeto real
-      se va a desviar. Probá acá todas las veces que quieras.</div>
+      ? "Con el técnico de cultivos el ensayo corre sobre tejido de "+G.sujetoSel+". "
+      : ""}${g("seco","Cultivo de tejido")}: te da la corrida completa sin gastar un sujeto.
+      Probá acá todas las veces que quieras.</div>
     <button class="go" onclick="ejecutar(false)"
       ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
       ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")
         :!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
         :costo()>G.caja?"Caja insuficiente":"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · 30 días"}</button>
-    <button class="gh" onclick="guardarFormula()">Guardar esta fórmula</button>
   </div></div>`;
-  hud(); renderFija();
+  fijaBanco();
 }
-export function dosRx(k,v){ G.partes[k]=Math.max(0,Math.min(3,Math.round((G.partes[k]+v)*10)/10)); guardar(); renderBanco(); }
+
+export function ventanas(){
+  const act=Object.entries(G.partes).filter(([,d])=>d>0);
+  if(!act.length) return `<div class="leyenda">El vaso está vacío.</div>`;
+  return `<p class="lbl" style="margin-top:9px">Ventanas de estabilidad</p>
+    ${act.map(([k])=>{const [lo,hi]=CAT[k].ph, dentro=G.ph>=lo&&G.ph<=hi;
+      const x=v=>((v-4)/5)*100;
+      return `<div class="phwin"><span>${CAT[k].n} · ${lo}-${hi}</span>
+        <u style="left:${x(lo)}%;width:${x(hi)-x(lo)}%"></u>
+        <s style="left:${x(G.ph)}%" class="${dentro?'':'mal'}"></s></div>`}).join("")}
+    <div class="leyenda">Fuera de su ventana, un reactivo se degrada y puede generar un
+      ${g("subproducto","subproducto")} que empuja al revés.</div>`;
+}
+export function textoVia(){
+  return {local:"Se inyecta directo en la pieza elegida. Tres cuartos de la dosis quedan ahí.",
+    iv:"Todo entra a circulación y se reparte por tejido. Sin guía no apunta a nada.",
+    im:"Casi todo entra, con algo de preferencia por lo lipofílico.",
+    oral:"Barata y cómoda, pero solo pasa la décima parte. Sirve con lipofilia alta o ciclodextrina.",
+    topica:"Solo superficie. Casi nada entra, pero lo poco que entra queda donde se puso."}[G.via];
+}
+export function dosRx(k,d){
+  G.partes[k]=Math.max(0,Math.round((G.partes[k]+d)*10)/10);
+  renderBanco();
+}
+export function fijaBanco(){
+  const act=enVaso().length;
+  const c=costo(), caro=c>G.caja;
+  $("#fija").className = caro?"on caro":"on";
+  $("#fija").innerHTML=`<div class="f1"><b>${fmt(c)}</b><s>materiales del protocolo</s></div>
+    <div class="f2">reactivos <i>${act}</i> · dosis total <i>${(G.dosis*G.tomas).toFixed(1)} DP</i>
+      · tomas <i>${G.tomas}</i> · último día <i>${(G.tomas-1)*G.cada}</i><br>
+      pH <i>${G.ph.toFixed(1)}</i> · en tejido <i>${fmt(costoSeco())}</i></div>`;
+}
+
+/* ---------- barrido (solo en el laboratorio libre) ---------- */
+const BARRIDOS = {
+  dosis:{n:"Dosis por toma", u:"DP", v:[0.4,0.8,1.2,1.6,2.0,2.6,3.2,4.0]},
+  tomas:{n:"Número de tomas", u:"", v:[1,2,3,4,6,8,12,16]},
+  cada: {n:"Intervalo", u:"días", v:[1,2,3,4,5,6]},
+  ph:   {n:"pH de la mezcla", u:"", v:[5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5]}
+};
+export function barrer(par){
+  const campo=BARRIDOS[par], filas=[];
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
+  for(const v of campo.v){
+    const tomas=par==="tomas"?v:G.tomas, cada=par==="cada"?v:G.cada;
+    const s=nuevoSujeto("BARRIDO",30,true);
+    tratar(s,G.partes,par==="ph"?v:G.ph,G.via,
+      Array.from({length:tomas},(_,i)=>i*cada),
+      par==="dosis"?v:G.dosis, guia, G.usaGuia?0.9:0, 30, {pureza:G.purificado});
+    filas.push({v, des:desvios(s), carga:Math.max(...Object.values(s.cargaPico)),
+      crisis:s.crisis.length, vivo:s.vivo});
+  }
+  G.barrido={par,filas}; renderBanco();
+}
+export function tarjetaBarrido(){
+  const b=G.barrido;
+  return `<div class="card"><h3>Barrido <span>una variable por vez</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Corre el protocolo actual variando un solo parámetro,
+      sobre el sujeto patrón. Una curva en vez de un punto.</div>
+    <div class="chips">${Object.entries(BARRIDOS).map(([k,c])=>
+      `<button class="pick ${b&&b.par===k?'on':''}" onclick="barrer('${k}')">${c.n}</button>`).join("")}</div>
+    ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
+        <th>resultado</th><th>carga</th></tr>
+      ${b.filas.map(f=>`<tr><td>${f.v}</td>
+        <td>${f.des.length?f.des.slice(0,2).map(d=>cortoSlot(d.id).toLowerCase()+" "+
+          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+(d.etapa>0?"+":"")+d.etapa).join(", ")
+          +(f.des.length>2?" +"+(f.des.length-2):""):"—"}</td>
+        <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
+      </table>`:""}
+  </div></div>`;
+}
+
+/* ---------- vademécum ---------- */
+export function alcanzan(id, prop){
+  const out={act:[],mat:[],amp:[]};
+  for(const [k,r] of Object.entries(CAT)){
+    const f=fraccion(r.af,id,prop), a=alcance(r.af,id);
+    if(r.mec==="activo" && f>0 && r.ejes.some(e=>e[0]===prop))
+      out.act.push([k,r,f*r.ejes.find(e=>e[0]===prop)[1]]);
+    else if(r.mec==="andamio" && a>0) out.mat.push([k,r,a]);
+    else if(r.mec==="potenciador" && a>0) out.amp.push([k,r,a]);
+  }
+  out.act.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
+  out.mat.sort((a,b)=>b[2]-a[2]); out.amp.sort((a,b)=>b[2]-a[2]);
+  return out;
+}
+export function verPieza(id){
+  const p=PIEZA[SLOT[id].k];
+  const props=PROPIEDADES.filter(pr=>tieneProp(id,pr.k));
+  $("#sh-t").textContent=nombreSlot(id);
+  $("#sh-b").innerHTML=`
+    <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
+      .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
+      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
+      <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
+    ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
+      <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
+      <div class="vd" onclick="verEje('${id}','${pr.k}')">
+        <b>${nombreSlot(id)} · ${pr.n.toLowerCase()}</b>
+        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`;
+  $("#sheet").classList.add("on");
+}
+export function verEje(id, prop){
+  const {act,mat,amp}=alcanzan(id,prop);
+  const pr=PROP[prop];
+  const lista=(t,arr,signo)=>arr.length?`<p class="lbl" style="margin:10px 0 3px">${t}</p>`+
+    arr.slice(0,8).map(([k,r,v])=>`<div style="font-size:11px;padding:2px 0;color:var(--dim)">
+      ${esc(r.n)}<span style="float:right;color:${signo&&v<0?'var(--blood)':'var(--bone)'}">${
+      signo?(v>0?"↑":"↓")+" "+Math.abs(v).toFixed(2):v.toFixed(2)}</span></div>`).join(""):"";
+  $("#sh-t").textContent=`${nombreSlot(id)} · ${pr.n.toLowerCase()}`;
+  $("#sh-b").innerHTML=`
+    <p style="margin:0 0 9px">${esc(pr.d)}</p>
+    <div class="det">
+      <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
+      <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
+      <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
+        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
+      <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
+      <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
+        ? "nunca, solo en un análisis" : "etapa ±"+visibleDesde(id,prop)}</b></div>
+      ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span><b>hace falta andamio</b></div>`:""}
+    </div>
+    ${lista("Lo mueven",act,1)}${NECESITA_ANDAMIO(prop,1)?lista("Material",mat):""}${lista("Lo amplifican",amp)}`;
+  $("#sheet").classList.add("on");
+}
+export function verVademecum(){
+  const grupos={};
+  for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
+  $("#sh-t").textContent="Vademécum";
+  $("#sh-b").innerHTML=`<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
+    tiene. Todas suben y todas bajan. Tocá una para ver con qué se mueve.</p>`+
+    Object.entries(grupos).map(([gr,sls])=>`
+      <p class="lbl" style="margin:10px 0 4px">${esc(gr)}</p>
+      ${sls.map(sl=>`<div class="vd" onclick="verPieza('${sl.id}')">
+        <b>${esc(nombreSlot(sl.id))}</b>
+        <i>${PROPIEDADES.filter(p=>tieneProp(sl.id,p.k)).map(p=>p.n.toLowerCase()).join(" · ")}</i>
+      </div>`).join("")}`).join("");
+  $("#sheet").classList.add("on");
+}

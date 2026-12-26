@@ -438,6 +438,38 @@ table.cmp td:first-child{text-align:left;color:var(--dim)}
 table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
 .hud{flex-wrap:wrap}
 .hud span{white-space:nowrap}
+
+/* ---- signed values: green is above normal, red is below ---- */
+.sube{color:var(--phos)!important} .baja{color:var(--blood)!important}
+.mec.sube{background:#dff0e6;border-color:#7fb596;color:#135034}
+.mec.baja{background:#f8dedb;border-color:#d59a94;color:#85160f}
+.mec{display:inline-block;margin-right:4px}
+.u{font-size:9px;color:var(--faint);margin-left:3px;letter-spacing:.04em}
+
+/* projection rows */
+.pr{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:10.5px}
+.pr-n{flex:0 0 38%;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-p{flex:0 0 30%;color:var(--dim)}
+.pr-b{flex:1;height:8px;background:#fff;border:1px solid var(--line2);position:relative}
+.pr-b i{display:block;height:100%}
+.pr-b i.sube{background:var(--phos)} .pr-b i.baja{background:var(--blood)}
+
+/* a bar with a middle: negative left, positive right */
+.bar2{position:relative;height:9px;background:#fff;border:2px solid var(--edge);margin-top:2px}
+.bar2 s{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line2)}
+.bar2 i{position:absolute;top:0;bottom:0}
+.bar2 i.sube{background:var(--phos)} .bar2 i.baja{background:var(--blood)}
+
+/* systemic parts, under the figure */
+.sisrow{display:flex;flex-wrap:wrap;gap:4px}
+.sisb{flex:1 1 auto;min-width:62px;padding:5px 6px;font-family:var(--mono);font-size:10px;
+  color:var(--ink);border:2px solid;border-color:#fffdf5 #6f6a58 #6f6a58 #fffdf5;cursor:pointer}
+.sisb b{display:block;font-size:11px}
+.cl-r{display:flex;gap:7px;font-size:11.5px;padding:3px 0;color:var(--dim)}
+.cl-r.ok>span:first-child{color:var(--phos)} .cl-r.no>span:first-child{color:var(--blood)}
+table.izq th{text-align:left;color:var(--faint);font-weight:400;font-size:10px;padding:3px 4px}
+table.izq{width:100%;border-collapse:collapse;font-size:11px}
+table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)}
 </style>
 </head>
 <body>
@@ -470,232 +502,431 @@ table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
 <script>
 /* ====== src/data/tissues.js ====== */
 /**
- * Body compartments: a tissue paired with an anatomical region.
- * Targeting a region instead of a whole tissue is what makes precision possible.
- *
- * Two compartments of the same tissue are genuinely different targets: a
- * reagent that reaches fast motor units need not reach slow ones. That is what
- * lets one tissue carry several traits that compete with each other.
+ * Organs that accumulate toxic load. Distinct from body parts: a part is what
+ * you change, an organ is what pays for it.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
-const COMP = [
- ["cartilago","distal"],["cartilago","axial"],["cartilago","craneal"],
- ["oseo","general"],
- ["muscular","general"],["muscular","rapido"],["muscular","lento"],["muscular","cardiaco"],
- ["dermico","general"],["dermico","pigmento"],
- ["adiposo","general"],
- ["hematopoyetico","medula"],["vascular","general"],
- ["nervioso","central"],["nervioso","periferico"],
- ["ocular","retina"],
- ["visceral","hepatorenal"]];
-const K = c => c[0]+"/"+c[1];
-const NOMBRE_COMP = {
- "cartilago/distal":"Cartílago distal (manos y pies)",
- "cartilago/axial":"Cartílago axial (costillas, columna)",
- "cartilago/craneal":"Cartílago craneal (mandíbula, cara)",
- "oseo/general":"Hueso cortical",
- "muscular/general":"Músculo esquelético (sección)",
- "muscular/rapido":"Unidad motora rápida",
- "muscular/lento":"Unidad motora lenta",
- "muscular/cardiaco":"Miocardio",
- "dermico/general":"Dermis",
- "dermico/pigmento":"Capa pigmentaria",
- "adiposo/general":"Tejido adiposo",
- "hematopoyetico/medula":"Médula ósea",
- "vascular/general":"Lecho capilar",
- "nervioso/central":"Sistema nervioso central",
- "nervioso/periferico":"Nervio periférico",
- "ocular/retina":"Retina",
- "visceral/hepatorenal":"Víscera hepatorrenal"};
-
-/** Grouping for the bench's tissue filter: one chip per system. */
-const SISTEMA = {
- "Esqueleto":["cartilago/distal","cartilago/axial","cartilago/craneal","oseo/general"],
- "Músculo":["muscular/general","muscular/rapido","muscular/lento","muscular/cardiaco"],
- "Piel":["dermico/general","dermico/pigmento"],
- "Metabolismo":["adiposo/general","visceral/hepatorenal"],
- "Sangre":["hematopoyetico/medula","vascular/general"],
- "Nervio":["nervioso/central","nervioso/periferico","ocular/retina"]};
-
-/** Organs that accumulate toxic load. The heart is the one that does not warn. */
 const ORGANOS = ["higado","rinon","inmune","nervioso","corazon"];
+const NOMBRE_ORG = {higado:"hígado", rinon:"riñón", inmune:"sistema inmune",
+                           nervioso:"sistema nervioso", corazon:"corazón"};
 const cero = () => Object.fromEntries(ORGANOS.map(o=>[o,0]));
+
+/* ====== src/data/body.js ====== */
+/**
+ * The body, as parts and properties.
+ *
+ * This replaces the old list of named traits. A trait like "lengthened
+ * fingers" was a dead end: it only went one way, and it only existed where
+ * someone had written it down. Here the body is a set of parts made of
+ * tissues, and six properties that every part has if it is made of the right
+ * stuff. A reagent pushes a property up or down. "Lengthened" and "shortened"
+ * are the same axis with opposite signs, and they work on any part with
+ * cartilage in it — nose, ears, toes — without anyone writing them out.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+/** Every property a part can have, and the tissues it lives in. */
+const PROPIEDADES = [
+ {k:"tamano", rev:0, n:"Tamaño", u:"índice", base:100, paso:6,
+  tej:["cartilago","oseo","adiposo","muscular","visceral","ocular"], vis:1.0,
+  mas:"crece", menos:"se achica",
+  d:"Longitud o volumen de la pieza. Crecer necesita material; achicar no."},
+ {k:"dureza", rev:0, n:"Dureza", u:"índice", base:100, paso:5,
+  tej:["oseo","cartilago","dermico"], vis:0.3,
+  mas:"se endurece", menos:"se vuelve frágil",
+  d:"Resistencia estructural. Deshacer una matriz mineralizada es más rápido que depositarla."},
+ {k:"fuerza", rev:1, n:"Fuerza", u:"índice", base:100, paso:9,
+  tej:["muscular"], vis:0.2,
+  mas:"gana tensión", menos:"se atrofia",
+  d:"Tensión que la pieza puede generar. Atrofiar sale barato; hipertrofiar, caro."},
+ {k:"movilidad", rev:1, n:"Movilidad", u:"índice", base:100, paso:7,
+  tej:["muscular","nervioso"], vis:0.3,
+  mas:"gana recorrido", menos:"se agarrota",
+  d:"Recorrido y velocidad. Sale del músculo y del nervio que lo manda, así que solo existe donde hay alguno de los dos."},
+ {k:"sensibilidad", rev:1, n:"Sensibilidad", u:"índice", base:100, paso:11,
+  tej:["nervioso","dermico","ocular"], vis:0.0,
+  mas:"siente más", menos:"se adormece",
+  d:"Lo que la pieza siente. Bajarla es anestesia; subirla es un problema."},
+ {k:"irrigacion", rev:1, n:"Irrigación", u:"cap/mm²", base:320, paso:26,
+  tej:["vascular","hematopoyetico","muscular","visceral"], vis:0.15,
+  mas:"recibe más sangre", menos:"queda isquémica",
+  d:"Sangre que le llega. Casi nadie la pide y casi todo la necesita."}
+];
+const PROP = Object.fromEntries(PROPIEDADES.map(p=>[p.k,p]));
+
+/**
+ * Parts. `tej` is what it is made of, `esc` how much signal it takes to move
+ * (a nose moves with far less than a thigh), `vis` how much a change on it
+ * shows, `par` whether there is a left one and a right one.
+ */
+const PIEZAS = [
+ {k:"nariz",      n:"Nariz",        gr:"Cabeza", tej:{cartilago:.70,dermico:.30}, esc:.55, vis:1.00},
+ {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95},
+ {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90},
+ {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25},
+ {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60},
+ {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50},
+
+ {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80},
+ {k:"torax",      n:"Caja torácica",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60},
+ {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65},
+ {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20},
+
+ {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80},
+ {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80},
+ {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90},
+ {k:"dedosmano",  n:"Dedos de la mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90},
+
+ {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50},
+ {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60},
+ {k:"pie",        n:"Pie",          gr:"Piernas", par:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30},
+ {k:"dedospie",   n:"Dedos del pie",gr:"Piernas", par:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15},
+
+ {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
+ {k:"grasa",      n:"Tejido adiposo",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0},
+ {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, tej:{visceral:1}, esc:.70, vis:0},
+ {k:"medula",     n:"Médula ósea",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
+ {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
+ {k:"vasos",      n:"Lecho capilar",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
+];
+const PIEZA = Object.fromEntries(PIEZAS.map(p=>[p.k,p]));
+
+/** A slot is a part, or one side of a paired part. This is what the engine addresses. */
+const SLOTS = [];
+for(const p of PIEZAS){
+  if(p.par){ SLOTS.push({id:p.k+":i", k:p.k, lado:"izquierda"},
+                        {id:p.k+":d", k:p.k, lado:"derecha"}); }
+  else SLOTS.push({id:p.k, k:p.k, lado:null});
+}
+const SLOT = Object.fromEntries(SLOTS.map(s=>[s.id,s]));
+const nombreSlot = id => {
+  const s=SLOT[id]; if(!s) return id;
+  return PIEZA[s.k].n + (s.lado?" "+s.lado:"");
+};
+const cortoSlot = id => {
+  const s=SLOT[id]; if(!s) return id;
+  return PIEZA[s.k].n + (s.lado?" "+s.lado[0].toUpperCase():"");
+};
+
+/**
+ * How much of reagent affinity `af` lands on property `prop` of slot `id`.
+ * Only tissues the property actually lives in count, so a skin reagent moves
+ * a nose's size not at all, however well it reaches the nose.
+ */
+function acople(af, id, prop){
+  const p = PIEZA[SLOT[id].k], tej = PROP[prop].tej;
+  let w = 0;
+  for(const [t,frac] of Object.entries(p.tej))
+    if(tej.includes(t)) w += (af[t]||0)*frac;
+  return w;
+}
+/** Does this part have this property at all? */
+const tieneProp = (id,prop) =>
+  Object.keys(PIEZA[SLOT[id].k].tej).some(t=>PROP[prop].tej.includes(t));
+
+/** Signal needed per stage, before the part's own scale. */
+const UMBRAL = [55, 135, 250, 410];
+
+/**
+ * Destroying is cheaper than building, and the model should say so.
+ * Multiplies the thresholds when a property is pushed the negative way.
+ */
+const COSTO_BAJA = {tamano:.60, dureza:.50, fuerza:.45,
+                           movilidad:.55, sensibilidad:.40, irrigacion:.65};
+
+/** Only growth and hardening need material. */
+const NECESITA_ANDAMIO = (prop,dir) =>
+  dir>0 && (prop==="tamano" || prop==="dureza");
+
+/** Stage a signed exposure reaches on a given slot and property. */
+function etapaDe(valor, id, prop){
+  const dir = valor<0 ? -1 : 1, mag = Math.abs(valor);
+  const esc = PIEZA[SLOT[id].k].esc * (dir<0 ? COSTO_BAJA[prop] : 1);
+  let e=0;
+  UMBRAL.forEach((u,i)=>{ if(mag >= u*esc) e=i+1; });
+  return e*dir;
+}
+/** Plain-language name for a state, built rather than written down. */
+function describir(id, prop, etapa){
+  if(!etapa) return null;
+  const p=PROP[prop];
+  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${etapa>0?"+":""}${etapa}`;
+}
+const verbo = (prop,etapa) => etapa>0 ? PROP[prop].mas : PROP[prop].menos;
+
+/** Total tissue a reagent reaches in a slot, whatever property it moves. */
+function alcance(af, id){
+  let w=0;
+  for(const [t,frac] of Object.entries(PIEZA[SLOT[id].k].tej)) w += (af[t]||0)*frac;
+  return w;
+}
+/** Of what lands on this slot, how much can move this property. */
+function fraccion(af, id, prop){
+  const tot = alcance(af,id);
+  return tot<=0 ? 0 : acople(af,id,prop)/tot;
+}
+/** The clinical reading for a property at a stage. */
+const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;
 
 /* ====== src/data/reagents.js ====== */
 /**
  * Reagent catalogue. Real compound names, invented in-world behaviour.
  *
- * No reagent declares an effect. Each declares properties; what happens
- * when it meets a body is computed by the engine.
+ * A reagent declares what tissues it reaches (`af`) and which property axes
+ * it pushes, and in which direction (`ejes`). It never declares an outcome.
+ * Shrinking a nose and growing a finger are the same axis with opposite
+ * signs, so both fall out of the same few lines of engine.
  *
- * Declaration order is display order, and it is the order a formula is built
- * in: regulador (what to change) → inhibidor (what to hold back) → andamio
- * (what to build it out of) → potenciador (how hard to push) → protector
- * (what to shield) → vehiculo (how to get it there). Within a family,
- * reagents follow the body's own order: skeleton, muscle, blood, nerve,
- * skin, metabolism.
+ * `ejes` entries are [property, direction, weight].
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-const TODO = p => Object.fromEntries(COMP.map(c=>[K(c),p]));
-const CART = p => ({"cartilago/distal":p,"cartilago/axial":p,"cartilago/craneal":p});
+const TODOS = {cartilago:.35,oseo:.35,muscular:.35,dermico:.35,adiposo:.35,
+               nervioso:.35,vascular:.35,hematopoyetico:.35,visceral:.35,ocular:.35};
 const CAT = {
- /* ---------------- reguladores: dan la orden ---------------- */
- retinoico:{n:"Ácido retinoico",mec:"regulador",
-   af:{...CART(.80),"dermico/general":.55},
+ /* ================= tamaño ================= */
+ retinoico:{n:"Ácido retinoico", fam:"tamano", mec:"activo",
+   af:{cartilago:.85,dermico:.50}, ejes:[["tamano",1,1]],
    pot:72,vm:14,lip:.80,carga:{higado:34,rinon:8},ph:[6.8,8.5],pur:.97,precio:90,
-   nota:"Potente y sucio: toca todo cartílago que encuentre."},
- somatotropina:{n:"Somatotropina",mec:"regulador",
-   af:{"cartilago/craneal":.72,"cartilago/axial":.60,"muscular/general":.75,"oseo/general":.55},
+   nota:"Hace crecer cualquier cartílago que alcance, lo pida el cliente o no."},
+ somatotropina:{n:"Somatotropina", fam:"tamano", mec:"activo",
+   af:{cartilago:.60,oseo:.60,muscular:.70,visceral:.45,ocular:.30}, ejes:[["tamano",1,1]],
    pot:78,vm:10,lip:.15,carga:{higado:26,corazon:14},ph:[6.5,8.0],pur:.96,precio:130,
-   nota:"Hueso y músculo a la vez. La mandíbula viene de regalo."},
- mecasermina:{n:"Mecasermina (IGF‑1)",mec:"regulador",
-   af:{"muscular/general":.88,"oseo/general":.45},
+   nota:"Hueso, cartílago y músculo juntos. Imposible de apuntar fino."},
+ mecasermina:{n:"Mecasermina (IGF-1)", fam:"tamano", mec:"activo",
+   af:{muscular:.90,oseo:.45}, ejes:[["tamano",1,1]],
    pot:74,vm:12,lip:.18,carga:{higado:12},ph:[6.8,7.8],pur:.99,precio:310,
    nota:"La versión limpia de la somatotropina, al triple de precio."},
- oxandrolona:{n:"Oxandrolona",mec:"regulador",
-   af:{"muscular/rapido":.82,"muscular/general":.35},
+ testosterona:{n:"Testosterona", fam:"tamano", mec:"activo",
+   af:{muscular:.80,oseo:.40,dermico:.30}, ejes:[["tamano",1,.7],["fuerza",1,.8]],
+   pot:70,vm:34,lip:.88,carga:{higado:30,corazon:12},ph:[5.5,8.5],pur:.98,precio:36,
+   nota:"Tamaño y fuerza a la vez, barata y conocida. Deja marcas visibles."},
+ estradiol:{n:"Estradiol", fam:"tamano", mec:"activo",
+   af:{adiposo:.75,oseo:.45,dermico:.30}, ejes:[["tamano",1,.8],["dureza",1,.5]],
+   pot:58,vm:30,lip:.82,carga:{higado:20},ph:[5.5,8.5],pur:.98,precio:30,
+   nota:"Redistribuye volumen y de paso mineraliza hueso."},
+ colchicina:{n:"Colchicina", fam:"tamano", mec:"activo",
+   af:{cartilago:.60,muscular:.40,dermico:.40}, ejes:[["tamano",-1,1],["dureza",-1,.4]],
+   pot:65,vm:10,lip:.5,carga:{higado:45,rinon:30},ph:[5.5,7.5],pur:.99,precio:60,
+   nota:"Del cólquico. Frena la división celular: achica lo que toca."},
+ cortisol:{n:"Hidrocortisona", fam:"tamano", mec:"activo",
+   af:{muscular:.75,oseo:.50,dermico:.45,visceral:.40,ocular:.30}, ejes:[["tamano",-1,.9],["dureza",-1,.7]],
+   pot:62,vm:18,lip:.70,carga:{inmune:40,higado:10},ph:[5.0,8.5],pur:.99,precio:10,
+   nota:"Catabólica: desarma músculo y desmineraliza hueso. Barata y brutal."},
+ orlistat:{n:"Orlistat", fam:"tamano", mec:"activo",
+   af:{adiposo:.85}, ejes:[["tamano",-1,1]],
+   pot:48,vm:4,lip:.88,carga:{},ph:[4.5,8.0],pur:.96,precio:16,
+   nota:"Solo grasa. No toca ningún otro tejido."},
+
+ /* ================= dureza ================= */
+ calcitriol:{n:"Calcitriol (vitamina D)", fam:"dureza", mec:"activo",
+   af:{oseo:.85}, ejes:[["dureza",1,1]],
+   pot:46,vm:30,lip:.85,carga:{rinon:26},ph:[6.0,8.0],pur:.98,precio:18,
+   nota:"Lento y baratísimo. Hueso más duro sin tocarle el tamaño."},
+ alendronato:{n:"Alendronato", fam:"dureza", mec:"activo",
+   af:{oseo:.80}, ejes:[["dureza",1,.9]],
+   pot:52,vm:96,lip:.10,carga:{rinon:14},ph:[6.5,8.0],pur:.98,precio:34,
+   nota:"Frena la reabsorción. Vida media larguísima: se acumula."},
+ edta:{n:"EDTA", fam:"dureza", mec:"activo",
+   af:{oseo:.70,cartilago:.40}, ejes:[["dureza",-1,1]],
+   pot:58,vm:9,lip:.05,carga:{rinon:34},ph:[6.0,9.0],pur:.99,precio:14,
+   nota:"Quelante: le saca el calcio al hueso y lo deja quebradizo."},
+
+ /* ================= fuerza ================= */
+ oxandrolona:{n:"Oxandrolona", fam:"fuerza", mec:"activo",
+   af:{muscular:.85}, ejes:[["fuerza",1,1]],
    pot:68,vm:9,lip:.72,carga:{higado:52},ph:[5.5,8.5],pur:.98,precio:55,
    nota:"Funciona por boca. El hígado paga la diferencia."},
- clenbuterol:{n:"Clenbuterol",mec:"regulador",
-   af:{"muscular/rapido":.70,"adiposo/general":.65},
+ adrenalina:{n:"Adrenalina", fam:"fuerza", mec:"activo",
+   af:{muscular:.80,nervioso:.60,vascular:.50}, ejes:[["fuerza",1,1],["movilidad",1,.7]],
+   pot:88,vm:0.4,lip:.20,carga:{corazon:46,nervioso:16},ph:[3.0,6.5],pur:.99,precio:8,
+   nota:"Dura veinticuatro minutos. Potencia enorme en una ventana mínima."},
+ efedrina:{n:"Efedrina", fam:"fuerza", mec:"activo",
+   af:{muscular:.60,adiposo:.55,nervioso:.40}, ejes:[["fuerza",1,.7],["tamano",-1,.6]],
+   pot:54,vm:7,lip:.65,carga:{corazon:34,nervioso:12},ph:[5.0,8.0],pur:.96,precio:9,
+   nota:"De la efedra. Fuerza arriba y grasa abajo, con el corazón de testigo."},
+ clenbuterol:{n:"Clenbuterol", fam:"fuerza", mec:"activo",
+   af:{muscular:.70,adiposo:.65}, ejes:[["fuerza",1,.8],["tamano",-1,.5]],
    pot:62,vm:26,lip:.60,carga:{corazon:44,nervioso:12},ph:[5.0,8.0],pur:.97,precio:40,
-   nota:"Dos rasgos de una. El corazón lo siente todos los días."},
- aicar:{n:"AICAR",mec:"regulador",
-   af:{"muscular/lento":.85,"muscular/general":.25},
-   pot:58,vm:7,lip:.30,carga:{rinon:18,higado:10},ph:[6.5,8.0],pur:.97,precio:48,
-   nota:"Imita el ejercicio largo. Dura siete horas: hay que insistir."},
- calcitriol:{n:"Calcitriol",mec:"regulador",af:{"oseo/general":.80},
-   pot:46,vm:30,lip:.85,carga:{rinon:26},ph:[6.0,8.0],pur:.98,precio:18,
-   nota:"Lento y baratísimo. Hueso denso sin tocar nada más."},
- epo:{n:"Eritropoyetina",mec:"regulador",af:{"hematopoyetico/medula":.95},
-   pot:80,vm:20,lip:.2,carga:{inmune:5,corazon:10},ph:[6.8,7.6],pur:.99,precio:120,
-   nota:"Sube el transporte de oxígeno. Sin hierro no fabrica nada."},
- vegf:{n:"VEGF recombinante",mec:"regulador",af:{"vascular/general":.90},
-   pot:70,vm:5,lip:.15,carga:{inmune:14},ph:[6.9,7.6],pur:.97,precio:175,
-   nota:"Dura cinco horas: exige muchas tomas para servir de algo."},
- ngf:{n:"Factor de crecimiento nervioso",mec:"regulador",af:{"nervioso/periferico":.88},
-   pot:66,vm:16,lip:.12,carga:{nervioso:18,inmune:8},ph:[6.8,7.6],pur:.98,precio:340,
-   nota:"El reactivo más caro del catálogo."},
- citicolina:{n:"Citicolina",mec:"regulador",af:{"nervioso/central":.78},
-   pot:52,vm:42,lip:.35,carga:{higado:8},ph:[6.0,8.0],pur:.99,precio:72,
-   nota:"Lenta y limpia. La única vía a la memoria de trabajo."},
- zeaxantina:{n:"Zeaxantina",mec:"regulador",af:{"ocular/retina":.85},
-   pot:44,vm:60,lip:.90,carga:{},ph:[5.0,8.0],pur:.94,precio:60,
-   nota:"Se acumula en la retina y no molesta a nadie más."},
- becaplermina:{n:"Becaplermina (PDGF)",mec:"regulador",af:{"dermico/general":.80},
-   pot:50,vm:18,lip:.40,carga:{},ph:[5.5,7.5],pur:.96,precio:85,
-   nota:"Piel sin tocar cartílago. Cara, pero no castiga nada."},
- melanotan:{n:"Melanotán II",mec:"regulador",af:{"dermico/pigmento":.92},
-   pot:58,vm:8,lip:.25,carga:{nervioso:10},ph:[5.5,7.5],pur:.95,precio:26,
-   nota:"Pigmento barato. Las náuseas las va a notar el cliente."},
- levotiroxina:{n:"Levotiroxina",mec:"regulador",
-   af:{"adiposo/general":.75,"muscular/cardiaco":.40},
-   pot:56,vm:36,lip:.55,carga:{corazon:38,nervioso:14},ph:[6.5,9.0],pur:.99,precio:22,
-   nota:"Acelera el metabolismo entero, el corazón incluido."},
- obeticolico:{n:"Ácido obeticólico",mec:"regulador",af:{"visceral/hepatorenal":.85},
-   pot:54,vm:28,lip:.70,carga:{higado:10},ph:[6.0,8.0],pur:.97,precio:150,
-   nota:"Sube la depuración del sujeto para todo lo que venga después."},
-
- /* ---------------- inhibidores: frenan ---------------- */
- colchicina:{n:"Colchicina",mec:"inhibidor",af:TODO(.45),
-   pot:65,vm:10,lip:.5,carga:{higado:45,rinon:30},ph:[5.5,7.5],pur:.99,precio:60,
-   nota:"Margen estrecho entre freno y daño."},
- magnesio:{n:"Sulfato de magnesio",mec:"inhibidor",
-   af:{"nervioso/central":.6,"muscular/general":.5,"muscular/rapido":.4},
+   nota:"Lo mismo que la efedrina, pero sostenido un día entero."},
+ cafeina:{n:"Cafeína", fam:"fuerza", mec:"activo",
+   af:{muscular:.45,nervioso:.60}, ejes:[["movilidad",1,.8],["fuerza",1,.4]],
+   pot:38,vm:5,lip:.60,carga:{corazon:14,nervioso:10},ph:[4.0,9.0],pur:.99,precio:2,
+   nota:"El reactivo más barato del estante, y no es inútil."},
+ botulinica:{n:"Toxina botulínica", fam:"fuerza", mec:"activo",
+   af:{muscular:.95}, ejes:[["fuerza",-1,1],["movilidad",-1,.6]],
+   pot:92,vm:120,lip:.05,carga:{nervioso:22},ph:[6.8,7.4],pur:.99,precio:180,
+   nota:"Paraliza el músculo donde cae y tarda semanas en soltarlo."},
+ magnesio:{n:"Sulfato de magnesio", fam:"fuerza", mec:"activo",
+   af:{muscular:.50,nervioso:.60}, ejes:[["fuerza",-1,.6],["movilidad",-1,.5]],
    pot:40,vm:6,lip:.1,carga:{rinon:10},ph:[5.5,8.5],pur:1,precio:8,
-   nota:"Baja la excitabilidad. Contiene convulsiones."},
- finasterida:{n:"Finasterida",mec:"inhibidor",
-   af:{"cartilago/craneal":.78,"dermico/general":.55},
-   pot:58,vm:24,lip:.80,carga:{higado:14},ph:[5.0,8.0],pur:.98,precio:44,
-   nota:"Frena justo donde aparecen los colaterales que nadie pidió."},
- orlistat:{n:"Orlistat",mec:"inhibidor",af:{"adiposo/general":.82},
-   pot:48,vm:4,lip:.88,carga:{},ph:[4.5,8.0],pur:.96,precio:16,
-   nota:"Baja grasa sin tocar ningún otro tejido."},
+   nota:"Baja la excitabilidad. Suave, barato y reversible."},
 
- /* ---------------- andamios: ponen el material ---------------- */
- hidroxiapatita:{n:"Hidroxiapatita",mec:"andamio",
-   af:{...CART(.70),"oseo/general":.80},
+ /* ================= movilidad y sensibilidad ================= */
+ ngf:{n:"Factor de crecimiento nervioso", fam:"nervio", mec:"activo",
+   af:{nervioso:.90,dermico:.35}, ejes:[["sensibilidad",1,1],["movilidad",1,.5]],
+   pot:66,vm:16,lip:.12,carga:{nervioso:18,inmune:8},ph:[6.8,7.6],pur:.98,precio:340,
+   nota:"El más caro del catálogo. Nervio nuevo donde no había."},
+ citicolina:{n:"Citicolina", fam:"nervio", mec:"activo",
+   af:{nervioso:.80}, ejes:[["movilidad",1,.7],["sensibilidad",1,.4]],
+   pot:52,vm:42,lip:.35,carga:{higado:8},ph:[6.0,8.0],pur:.99,precio:72,
+   nota:"Lenta y limpia. Conducción más rápida sin castigar nada."},
+ lidocaina:{n:"Lidocaína", fam:"nervio", mec:"activo",
+   af:{nervioso:.85,dermico:.40}, ejes:[["sensibilidad",-1,1]],
+   pot:60,vm:2,lip:.70,carga:{corazon:12},ph:[5.0,7.5],pur:.99,precio:6,
+   nota:"Anestesia local. Se va en dos horas."},
+ capsaicina:{n:"Capsaicina", fam:"nervio", mec:"activo",
+   af:{nervioso:.70,dermico:.60}, ejes:[["sensibilidad",-1,1]],
+   pot:56,vm:30,lip:.85,carga:{},ph:[4.0,8.0],pur:.93,precio:5,
+   nota:"Del ají. Quema primero y deja la zona dormida por semanas."},
+ valeriana:{n:"Valeriana", fam:"nervio", mec:"activo",
+   af:{nervioso:.50,muscular:.35}, ejes:[["movilidad",-1,.7],["sensibilidad",-1,.5]],
+   pot:30,vm:18,lip:.55,carga:{higado:6},ph:[4.5,8.0],pur:.88,precio:4,
+   nota:"Hierba de botica. Floja, impura y casi gratis."},
+
+ /* ================= irrigación ================= */
+ epo:{n:"Eritropoyetina", fam:"riego", mec:"activo",
+   af:{hematopoyetico:.95}, ejes:[["irrigacion",1,1]],
+   pot:80,vm:20,lip:.2,carga:{inmune:5,corazon:10},ph:[6.8,7.6],pur:.99,precio:120,
+   nota:"Más glóbulos rojos. Sin hierro de andamio no fabrica ninguno."},
+ vegf:{n:"VEGF recombinante", fam:"riego", mec:"activo",
+   af:{vascular:.90}, ejes:[["irrigacion",1,1]],
+   pot:70,vm:5,lip:.15,carga:{inmune:14},ph:[6.9,7.6],pur:.97,precio:175,
+   nota:"Capilares nuevos. Vida media corta: exige muchas tomas."},
+ minoxidil:{n:"Minoxidil", fam:"riego", mec:"activo",
+   af:{vascular:.80,dermico:.40,visceral:.45,muscular:.30}, ejes:[["irrigacion",1,1]],
+   pot:58,vm:22,lip:.60,carga:{corazon:18},ph:[5.0,8.0],pur:.97,precio:16,
+   nota:"Vasodilatador conocido y barato. Le baja la presión al sujeto."},
+ ginkgo:{n:"Ginkgo biloba", fam:"riego", mec:"activo",
+   af:{vascular:.60,nervioso:.30}, ejes:[["irrigacion",1,.8]],
+   pot:36,vm:30,lip:.70,carga:{},ph:[4.5,8.0],pur:.86,precio:5,
+   nota:"Hierba. Pureza pésima, pero mueve sangre y no lastima."},
+ ginseng:{n:"Ginseng", fam:"riego", mec:"activo",
+   af:{vascular:.40,muscular:.35,hematopoyetico:.30},
+   ejes:[["irrigacion",1,.6],["fuerza",1,.3]],
+   pot:32,vm:26,lip:.60,carga:{},ph:[4.5,8.0],pur:.84,precio:7,
+   nota:"Hierba. Empuja un poco de todo y nada en particular."},
+ nicotina:{n:"Nicotina", fam:"riego", mec:"activo",
+   af:{vascular:.75,muscular:.40,hematopoyetico:.30,visceral:.35}, ejes:[["irrigacion",-1,1]],
+   pot:50,vm:2,lip:.80,carga:{corazon:26},ph:[6.0,9.0],pur:.98,precio:3,
+   nota:"Cierra el capilar. Para dejar una zona sin riego a propósito."},
+
+ /* ================= andamios: el material ================= */
+ hidroxiapatita:{n:"Hidroxiapatita", fam:"andamio", mec:"andamio",
+   af:{oseo:.85,cartilago:.70},
    pot:55,vm:72,lip:.05,carga:{rinon:12},ph:[6.5,8.0],pur:.96,precio:35,
-   nota:"Material para hueso nuevo. Inútil sin un regulador."},
- colagenoii:{n:"Colágeno tipo II",mec:"andamio",af:CART(.85),
+   nota:"Material para hueso y cartílago. Inútil sin algo que dé la orden."},
+ calcio:{n:"Carbonato de calcio", fam:"andamio", mec:"andamio",
+   af:{oseo:.80},
+   pot:38,vm:40,lip:.02,carga:{rinon:8},ph:[6.0,9.0],pur:.97,precio:2,
+   nota:"Tiza. Rinde poco por unidad y no cuesta nada."},
+ colagenoii:{n:"Colágeno tipo II", fam:"andamio", mec:"andamio",
+   af:{cartilago:.85},
    pot:68,vm:80,lip:.05,carga:{},ph:[5.5,7.5],pur:.95,precio:72,
    nota:"Solo cartílago, pero rinde la mitad más por unidad."},
- colageno:{n:"Colágeno tipo I",mec:"andamio",
-   af:{"dermico/general":.75,"muscular/general":.30},
+ colageno:{n:"Colágeno tipo I", fam:"andamio", mec:"andamio",
+   af:{dermico:.80,muscular:.30},
    pot:48,vm:96,lip:.05,carga:{},ph:[5.5,7.0],pur:.94,precio:30,
-   nota:"Lento, voluminoso, casi sin toxicidad."},
- leucina:{n:"Leucina",mec:"andamio",
-   af:{"muscular/general":.70,"muscular/rapido":.45,"muscular/lento":.45},
+   nota:"Lento, voluminoso y casi sin toxicidad."},
+ leucina:{n:"Leucina", fam:"andamio", mec:"andamio",
+   af:{muscular:.75},
    pot:44,vm:5,lip:.15,carga:{},ph:[4.5,8.5],pur:.97,precio:9,
    nota:"Barata y se va enseguida: hay que repetirla seguido."},
- creatina:{n:"Creatina",mec:"andamio",af:{"muscular/general":.62},
+ creatina:{n:"Creatina", fam:"andamio", mec:"andamio",
+   af:{muscular:.65},
    pot:40,vm:34,lip:.08,carga:{rinon:8},ph:[5.0,8.5],pur:.98,precio:6,
-   nota:"Infla el volumen con agua. Barata y poco elegante."},
- hierro:{n:"Hierro sacarosa",mec:"andamio",af:{"hematopoyetico/medula":.95},
+   nota:"Infla con agua. Barata y poco elegante."},
+ hierro:{n:"Hierro sacarosa", fam:"andamio", mec:"andamio",
+   af:{hematopoyetico:.95},
    pot:72,vm:55,lip:.05,carga:{higado:4},ph:[6.0,7.6],pur:.96,precio:28,
-   nota:"Sin esto, la eritropoyetina da la orden y no hay con qué."},
- fosfolipidos:{n:"Fosfolípidos",mec:"andamio",
-   af:{"nervioso/periferico":.78,"nervioso/central":.62,"ocular/retina":.55,
-       "visceral/hepatorenal":.60},
+   nota:"Sin esto la eritropoyetina da la orden y no hay con qué."},
+ intralipido:{n:"Emulsión lipídica", fam:"andamio", mec:"andamio",
+   af:{adiposo:.85},
+   pot:50,vm:46,lip:.95,carga:{higado:14},ph:[6.0,8.0],pur:.96,precio:12,
+   nota:"Grasa lista para depositar. Lo único que sirve para engordar algo."},
+ fosfolipidos:{n:"Fosfolípidos", fam:"andamio", mec:"andamio",
+   af:{nervioso:.80,ocular:.50,visceral:.60},
    pot:52,vm:88,lip:.92,carga:{},ph:[5.0,8.0],pur:.93,precio:58,
    nota:"Membrana nueva: nervio, retina e hígado se construyen con esto."},
 
- /* ---------------- potenciadores: amplifican la señal ---------------- */
- folistatina:{n:"Folistatina",mec:"potenciador",
-   af:{"muscular/general":.90,"muscular/rapido":.70},
+ /* ================= potenciadores ================= */
+ folistatina:{n:"Folistatina", fam:"potenciador", mec:"potenciador",
+   af:{muscular:.90},
    pot:82,vm:30,lip:.10,carga:{higado:18},ph:[6.8,7.8],pur:.97,precio:280,
    nota:"Saca el freno del músculo. No construye nada por sí sola."},
- insulina:{n:"Insulina",mec:"potenciador",
-   af:{"muscular/general":.70,"adiposo/general":.50,"oseo/general":.35,...CART(.30)},
+ insulina:{n:"Insulina", fam:"potenciador", mec:"potenciador",
+   af:{muscular:.70,adiposo:.50,oseo:.35,cartilago:.30},
    pot:64,vm:3,lip:.05,carga:{nervioso:40},ph:[6.9,7.5],pur:.99,precio:20,
    nota:"Amplifica todo lo anabólico. Barata, rápida y peligrosa."},
- pentoxifilina:{n:"Pentoxifilina",mec:"potenciador",af:TODO(.35),
+ pentoxifilina:{n:"Pentoxifilina", fam:"potenciador", mec:"potenciador",
+   af:TODOS,
    pot:34,vm:14,lip:.55,carga:{higado:8},ph:[5.0,8.5],pur:.98,precio:24,
-   nota:"Empuje suave y parejo en todo el cuerpo. Casi siempre conviene."},
+   nota:"Empuje suave y parejo en todo el cuerpo."},
 
- /* ---------------- protectores: reducen el daño ---------------- */
- deferoxamina:{n:"Deferoxamina",mec:"protector",af:{},pot:60,vm:16,lip:.3,
-   carga:{},ph:[5.0,7.5],pur:.97,precio:150,nota:"Limpia carga oxidativa. Caro."},
- nacetilcisteina:{n:"N‑acetilcisteína",mec:"protector",af:{},pot:48,vm:7,lip:.25,
-   carga:{},ph:[4.5,8.0],pur:.98,precio:14,
-   nota:"El protector barato. Dura poco: hay que acompañar cada toma."},
- alopurinol:{n:"Alopurinol",mec:"protector",af:{},pot:44,vm:20,lip:.45,
-   carga:{},ph:[5.0,8.5],pur:.99,precio:11,
+ /* ================= protectores ================= */
+ nacetilcisteina:{n:"N-acetilcisteína", fam:"protector", mec:"protector",
+   af:{},pot:48,vm:7,lip:.25,carga:{},ph:[4.5,8.0],pur:.98,precio:14,
+   nota:"El protector barato. Dura poco: acompañá cada toma."},
+ cardomariano:{n:"Cardo mariano", fam:"protector", mec:"protector",
+   af:{},pot:34,vm:26,lip:.75,carga:{},ph:[4.0,8.0],pur:.82,precio:5,
+   nota:"Hierba de toda la vida para el hígado. Floja pero constante."},
+ curcuma:{n:"Cúrcuma", fam:"protector", mec:"protector",
+   af:{},pot:30,vm:20,lip:.90,carga:{},ph:[4.0,8.5],pur:.80,precio:3,
+   nota:"Hierba. Antiinflamatoria, impura y casi regalada."},
+ alopurinol:{n:"Alopurinol", fam:"protector", mec:"protector",
+   af:{},pot:44,vm:20,lip:.45,carga:{},ph:[5.0,8.5],pur:.99,precio:11,
    nota:"Para protocolos que castigan el riñón."},
- dexametasona:{n:"Dexametasona",mec:"protector",af:{},pot:72,vm:40,lip:.75,
-   carga:{inmune:48},ph:[5.0,8.5],pur:.99,precio:30,
+ deferoxamina:{n:"Deferoxamina", fam:"protector", mec:"protector",
+   af:{},pot:60,vm:16,lip:.3,carga:{},ph:[5.0,7.5],pur:.97,precio:150,
+   nota:"Limpia carga oxidativa. El más fuerte y el más caro."},
+ dexametasona:{n:"Dexametasona", fam:"protector", mec:"protector",
+   af:{},pot:72,vm:40,lip:.75,carga:{inmune:48},ph:[5.0,8.5],pur:.99,precio:30,
    nota:"Protege mucho y hunde el sistema inmune a cambio."},
 
- /* ---------------- vehículos: deciden adónde va ---------------- */
- salina:{n:"Solución salina",mec:"vehiculo",af:{},pot:0,vm:1,lip:0,vol:1,
-   carga:{},ph:[6.5,7.5],pur:1,precio:1,nota:"Base inerte. No cruza nada."},
- citrato:{n:"Citrato de sodio",mec:"vehiculo",af:{},pot:0,vm:12,lip:0,vol:.5,
-   carga:{},ph:[3,9.5],pur:1,precio:3,nota:"Estabilizador. Amplía la ventana de pH."},
- dmso:{n:"Dimetilsulfóxido",mec:"vehiculo",af:{},pot:0,vm:8,lip:.95,
-   carga:{higado:8},ph:[4,9],pur:.98,precio:12,nota:"Arrastra consigo todo lo que lleve."},
- ciclodextrina:{n:"Ciclodextrina",mec:"vehiculo",af:{},pot:0,vm:10,lip:.85,
-   carga:{rinon:6},ph:[4,9],pur:.98,precio:20,
+ /* ================= vehículos ================= */
+ salina:{n:"Solución salina", fam:"vehiculo", mec:"vehiculo",
+   af:{},pot:0,vm:1,lip:0,vol:1,carga:{},ph:[6.5,7.5],pur:1,precio:1,
+   nota:"Base inerte. Baja el pico sin bajar la exposición total."},
+ citrato:{n:"Citrato de sodio", fam:"vehiculo", mec:"vehiculo",
+   af:{},pot:0,vm:12,lip:0,vol:.5,carga:{},ph:[3,9.5],pur:1,precio:3,
+   nota:"Tampón. Corre el pH de la mezcla hacia el neutro."},
+ dmso:{n:"Dimetilsulfóxido", fam:"vehiculo", mec:"vehiculo",
+   af:{},pot:0,vm:8,lip:.95,carga:{higado:8},ph:[4,9],pur:.98,precio:12,
+   nota:"Arrastra consigo todo lo que lleve, a donde sea."},
+ ciclodextrina:{n:"Ciclodextrina", fam:"vehiculo", mec:"vehiculo",
+   af:{},pot:0,vm:10,lip:.85,carga:{rinon:6},ph:[4,9],pur:.98,precio:20,
    nota:"Hace soluble lo lipofílico. Con esto la vía oral sirve."},
- hialuronidasa:{n:"Hialuronidasa",mec:"vehiculo",af:{},pot:0,vm:4,lip:.1,
-   carga:{inmune:6},ph:[6.4,7.4],pur:.95,precio:40,
-   nota:"Dispersa la dosis donde se inyecta."},
- liposomas:{n:"Liposomas pegilados",mec:"vehiculo",af:{},pot:0,vm:60,lip:.3,vol:.8,
-   carga:{inmune:10},ph:[6.2,7.8],pur:.95,precio:95,
+ hialuronidasa:{n:"Hialuronidasa", fam:"vehiculo", mec:"vehiculo",
+   af:{},pot:0,vm:4,lip:.1,carga:{inmune:6},ph:[6.4,7.4],pur:.95,precio:40,
+   nota:"Dispersa la dosis en el sitio donde se inyecta."},
+ liposomas:{n:"Liposomas pegilados", fam:"vehiculo", mec:"vehiculo",
+   af:{},pot:0,vm:60,lip:.3,vol:.8,carga:{inmune:10},ph:[6.2,7.8],pur:.95,precio:95,
    nota:"Cápsula lenta: baja el pico y estira la liberación."}};
 
-/** Display order of the six families, and what each one is for. */
+/** Display order. Actives are grouped by the axis they move. */
 const FAMILIAS = [
- ["regulador","Reguladores","Dan la orden de cambiar algo"],
- ["inhibidor","Inhibidores","Frenan un tejido"],
- ["andamio","Andamios","Ponen el material con que se construye"],
+ ["tamano","Tamaño","Hacen crecer o achicar una pieza"],
+ ["dureza","Dureza","Endurecen el hueso o lo dejan quebradizo"],
+ ["fuerza","Fuerza","Suman o restan tensión al músculo"],
+ ["nervio","Movilidad y sensibilidad","Despiertan o adormecen el nervio"],
+ ["riego","Irrigación","Abren o cierran el riego de sangre"],
+ ["andamio","Andamios","El material con que se construye"],
  ["potenciador","Potenciadores","Amplifican la señal que ya hay"],
  ["protector","Protectores","Reducen el daño a los órganos"],
  ["vehiculo","Vehículos","Deciden adónde va y a qué velocidad"]];
+const TEJIDOS = ["cartilago","oseo","muscular","dermico","adiposo",
+                        "nervioso","vascular","hematopoyetico","visceral","ocular"];
+const NOMBRE_TEJ = {cartilago:"cartílago", oseo:"hueso", muscular:"músculo",
+  dermico:"dermis", adiposo:"grasa", nervioso:"nervio", vascular:"vasos",
+  hematopoyetico:"médula", visceral:"víscera", ocular:"ojo"};
 
 /* ====== src/data/routes.js ====== */
 /**
@@ -708,89 +939,6 @@ const VIAS = {
  local:{b:1.00*0.95,l:0,loc:.75,n:"Local"}, iv:{b:1,l:0,loc:0,n:"Intravenosa"},
  im:{b:.85,l:.05,loc:0,n:"Intramuscular"}, oral:{b:.10,l:.22,loc:0,n:"Oral"},
  topica:{b:.04,l:.50,loc:.30,n:"Tópica"}};
-
-/* ====== src/data/traits.js ====== */
-/**
- * Traits a subject can develop.
- *
- * Seven fields each: tissue, triggering mechanism, per-stage thresholds in UR,
- * whether it needs scaffold material, the stage at which it becomes visible
- * (9 = never visible to the naked eye, only in an analysis), whether it
- * reverts when treatment stops, and a one-line description.
- *
- * No two traits share a compartment and a mechanism: that pair is the address
- * the engine reads, so a duplicate would make them indistinguishable.
- *
- * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
- * code, comments and documentation are English.
- */
-const RASGOS = [
- {n:"Falanges alargadas",c:"cartilago/distal",m:"regulador",u:[100,230,420,680],and:1,vis:3,rev:0,
-  d:"Los dedos ganan longitud. Alcance y envergadura de la mano."},
- {n:"Caja torácica engrosada",c:"cartilago/axial",m:"regulador",u:[125,280,480,760],and:1,vis:2,rev:0,
-  d:"Costillas más gruesas. Protege los órganos y aguanta golpes."},
- {n:"Prominencia mandibular",c:"cartilago/craneal",m:"regulador",u:[115,255,445,710],and:1,vis:1,rev:0,
-  d:"La mandíbula se proyecta. Casi nadie lo pide: aparece solo."},
- {n:"Densidad ósea",c:"oseo/general",m:"regulador",u:[140,320,560,890],and:1,vis:9,rev:0,
-  d:"Hueso más denso. Sostiene la masa muscular que se le cuelgue encima."},
-
- {n:"Masa muscular",c:"muscular/general",m:"regulador",u:[150,340,590,940],and:1,vis:2,rev:1,
-  d:"Sección transversal del músculo. Se ve, pesa y pide oxígeno."},
- {n:"Fibras rápidas",c:"muscular/rapido",m:"regulador",u:[110,250,440,700],and:0,vis:9,rev:1,
-  d:"Fuerza explosiva por unidad de sección. No se nota mirándolo."},
- {n:"Resistencia a la fatiga",c:"muscular/lento",m:"regulador",u:[120,270,470,750],and:0,vis:9,rev:1,
-  d:"Densidad mitocondrial. Rinde en esfuerzo largo, no en el corto."},
-
- {n:"Piel engrosada",c:"dermico/general",m:"regulador",u:[75,180,330,530],and:0,vis:2,rev:0,
-  d:"Dermis más gruesa. Aguanta abrasión, calor y radiación térmica."},
- {n:"Pigmentación",c:"dermico/pigmento",m:"regulador",u:[60,140,260,420],and:0,vis:2,rev:1,
-  d:"Melanina. El cambio más barato y más evidente del catálogo."},
-
- {n:"Termogénesis",c:"adiposo/general",m:"regulador",u:[130,300,520,830],and:0,vis:9,rev:1,
-  d:"Grasa parda activa. Tolerancia al frío a costa de consumo."},
- {n:"Masa grasa reducida",c:"adiposo/general",m:"inhibidor",u:[95,215,375,600],and:0,vis:2,rev:1,
-  d:"Frena el depósito de grasa. Se nota en el contorno."},
-
- {n:"Eritrocitosis",c:"hematopoyetico/medula",m:"regulador",u:[200,460,840,1380],and:1,vis:9,rev:1,
-  d:"Más glóbulos rojos. Sin hierro de andamio no se fabrica ninguno."},
- {n:"Vascularización",c:"vascular/general",m:"regulador",u:[145,330,575,915],and:0,vis:9,rev:1,
-  d:"Más capilares. Mejora la entrega de todo lo que venga después."},
-
- {n:"Memoria de trabajo",c:"nervioso/central",m:"regulador",u:[300,690,1200,1950],and:1,vis:9,rev:1,
-  d:"Plasticidad cortical. El rasgo más caro y más lento que existe."},
- {n:"Umbral de dolor elevado",c:"nervioso/central",m:"inhibidor",u:[175,380,635,965],and:0,vis:9,rev:0,
-  d:"Sube la tolerancia nociceptiva. Permanente, y eso es un problema."},
- {n:"Velocidad de conducción",c:"nervioso/periferico",m:"regulador",u:[210,470,820,1300],and:1,vis:9,rev:0,
-  d:"Mielina más gruesa. Tiempo de reacción más corto."},
- {n:"Agudeza en poca luz",c:"ocular/retina",m:"regulador",u:[165,370,640,1020],and:1,vis:9,rev:1,
-  d:"Densidad de bastones. Ver con poca luz, peor con mucha."},
-
- {n:"Capacidad de depuración",c:"visceral/hepatorenal",m:"regulador",u:[190,430,750,1200],and:1,vis:9,rev:1,
-  d:"Hígado y riñón filtran más. Sube la reserva para lo que venga."}];
-
-/**
- * Dependencies: a trait that cannot grow past its gate without another.
- * Below the gate the requested growth is cut to FRENO and the surplus signal
- * turns into organ load instead.
- */
-const FRENO = 0.4;
-const DEPENDE = {
- "Masa muscular":        [{de:"Vascularización", et:1, org:"corazon"}],
- "Fibras rápidas":       [{de:"Eritrocitosis",   et:1, org:"corazon"}],
- "Memoria de trabajo":   [{de:"Vascularización", et:2, org:"nervioso"}],
- "Agudeza en poca luz":  [{de:"Vascularización", et:1, org:"nervioso"}]};
-
-/** Pushing one of a pair past a combined 5 stages drags the other back down. */
-const ANTAGONISTAS = [
- ["Fibras rápidas","Resistencia a la fatiga"],
- ["Masa grasa reducida","Termogénesis"],
- ["Umbral de dolor elevado","Velocidad de conducción"]];
-const TOPE_PAR = 5;
-
-/** Traits that improve the subject for every later treatment. */
-const SINERGIA = {
- "Capacidad de depuración":{reserva:0.12},
- "Vascularización":{entrega:0.08}};
 
 /* ====== src/data/glossary.js ====== */
 /**
@@ -828,6 +976,12 @@ const GLOS = {
  andamio:["Andamio","Aporta material físico. Un regulador sin andamio enciende la orden y el cuerpo no tiene con qué construir: el cambio se frena en etapa 1 y empieza a desarmar al sujeto para sacar material."],
  vehiculo:["Vehículo","No hace nada por sí mismo. Lleva a los demás y define qué barreras cruzan."],
  protector:["Protector","Absorbe daño orgánico. Es lo que te deja subir la potencia sin matar al sujeto."],
+ pieza:["Pieza","Una parte del cuerpo: la nariz, la mano izquierda, los dedos del pie derecho. Cada una está hecha de una mezcla de tejidos, y eso decide qué reactivos la alcanzan y qué propiedades tiene."],
+ propiedad:["Propiedad","Una magnitud que una pieza puede tener: tamaño, dureza, fuerza, movilidad, sensibilidad, irrigación. Va de −4 a +4, y 0 es una persona sin tratar. Todas suben y todas bajan."],
+ eje:["Eje","La propiedad que un reactivo mueve y en qué dirección. Alargar y acortar son el mismo eje con el signo cambiado, así que el mismo motor hace las dos cosas."],
+ notoriedad:["Notoriedad","Cuánto se le nota encima al sujeto. Sale de sumar cada desvío por lo visible que sea esa pieza: lo mismo en la nariz pesa mucho más que en la columna."],
+ cualidad:["Cualidad","Las cinco lecturas de cuerpo entero: fuerza, destreza, movilidad, resistencia y notoriedad. No se pueden tocar directamente, salen de lo que les hiciste a las piezas."],
+ escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse una etapa. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
  pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se comporta como ruido y alimenta los subproductos. Un químico de síntesis puede subirla al 99,5%."],
  prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
  expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
@@ -848,6 +1002,12 @@ const GLOS = {
  "vascular/general":["Lecho capilar","Los capilares que riegan todo. Pocos clientes lo piden, pero sin esto el músculo no crece y el cerebro no responde."],
  "nervioso/periferico":["Nervio periférico","Los nervios fuera del cerebro. Engrosar la mielina acorta el tiempo de reacción, y no revierte."],
  "ocular/retina":["Retina","Los bastones y conos. Más bastones es ver mejor de noche y peor de día."],
+ pieza:["Pieza","Una parte del cuerpo: la nariz, la mano izquierda, los dedos del pie derecho. Cada una está hecha de una mezcla de tejidos, y eso decide qué reactivos la alcanzan y qué propiedades tiene."],
+ propiedad:["Propiedad","Una magnitud que una pieza puede tener: tamaño, dureza, fuerza, movilidad, sensibilidad, irrigación. Va de −4 a +4, y 0 es una persona sin tratar. Todas suben y todas bajan."],
+ eje:["Eje","La propiedad que un reactivo mueve y en qué dirección. Alargar y acortar son el mismo eje con el signo cambiado, así que el mismo motor hace las dos cosas."],
+ notoriedad:["Notoriedad","Cuánto se le nota encima al sujeto. Sale de sumar cada desvío por lo visible que sea esa pieza: lo mismo en la nariz pesa mucho más que en la columna."],
+ cualidad:["Cualidad","Las cinco lecturas de cuerpo entero: fuerza, destreza, movilidad, resistencia y notoriedad. No se pueden tocar directamente, salen de lo que les hiciste a las piezas."],
+ escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse una etapa. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
  pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se comporta como ruido y alimenta los subproductos. Un químico de síntesis puede subirla al 99,5%."],
  prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
  expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
@@ -868,7 +1028,9 @@ const GLOS = {
 
 /* ====== src/data/symptoms.js ====== */
 /**
- * Subjective symptoms and clinical measurements reported in the daily log.
+ * What the subject reports. Organ damage reads the same wherever it lands;
+ * a property moving reads differently depending on which way it went, and the
+ * part's name is slotted in, so no symptom has to be written per part.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -880,24 +1042,27 @@ const SINT_ORG = {
  nervioso:[[14,"mareos al incorporarse"],[38,"cefalea persistente y hormigueo en las manos"],[72,"temblor y habla trabada"]],
  corazon:[[12,"palpitaciones al acostarse"],[30,"taquicardia en reposo y falta de aire"],[58,"dolor en el pecho que no cede"]]
 };
-const SINT_COMP = {
- "cartilago/distal":["molestia sorda en las manos","dolor óseo en manos y pies, le cuesta cerrar el puño","dolor óseo intenso, no puede sostener objetos"],
- "cartilago/axial":["puntadas en las costillas al respirar hondo","dolor costal constante","dolor torácico, respiración superficial"],
- "cartilago/craneal":["presión en la mandíbula","dolor mandibular al masticar","dolor facial, no tolera comida sólida"],
- "oseo/general":["dolor profundo en las tibias","dolor óseo al apoyar el peso","dolor constante, camina con dificultad"],
- "muscular/general":["agujetas que no se van","músculos duros y doloridos al tacto","rigidez marcada, no completa el rango de movimiento"],
- "muscular/rapido":["temblor fino después del esfuerzo","calambres bruscos al forzar","contracturas que lo despiertan de noche"],
- "muscular/lento":["piernas pesadas al caminar","fatiga en cualquier esfuerzo sostenido","no puede mantenerse de pie mucho rato"],
- "muscular/cardiaco":["el corazón le late fuerte al subir escaleras","palpitaciones en reposo","opresión en el pecho con el mínimo esfuerzo"],
- "dermico/general":["picazón y tirantez en la piel","piel seca y descamada","piel agrietada con lesiones abiertas"],
- "dermico/pigmento":["se le oscurecieron los lunares","manchas desparejas en cara y manos","pigmentación irregular en todo el cuerpo"],
- "adiposo/general":["sudoración nocturna","calor constante y pérdida de apetito","no tolera el abrigo, suda en reposo"],
- "hematopoyetico/medula":["dolor profundo en el esternón","dolor óseo y cabeza pesada","cefalea intensa y visión borrosa"],
- "vascular/general":["se le marcan venas nuevas en los brazos","enrojecimiento y calor en la piel","hematomas espontáneos"],
- "nervioso/central":["somnolencia durante el día","torpeza y confusión leve","desorientación, no ubica la fecha"],
- "nervioso/periferico":["hormigueo en los dedos","pinchazos en manos y pies","pierde sensibilidad en las puntas de los dedos"],
- "ocular/retina":["le molesta la luz del día","visión con halos alrededor de las luces","no tolera la luz directa"],
- "visceral/hepatorenal":["pesadez después de comer","molestia en el flanco derecho","dolor abdominal persistente"]
+
+/** {p} is replaced with the part. Three steps per direction. */
+const SINT_PROP = {
+ tamano:{
+  mas:["tirantez en {p}","dolor sordo en {p}, le queda incómoda","dolor franco en {p}, le cuesta usarla"],
+  menos:["{p} se le afinó","{p} perdió volumen y se le marca","{p} quedó visiblemente más chica"]},
+ dureza:{
+  mas:["rigidez en {p}","{p} se le siente dura al tacto","{p} perdió elasticidad por completo"],
+  menos:["molestia profunda en {p}","dolor al apoyar peso sobre {p}","{p} cede, teme que se le quiebre"]},
+ fuerza:{
+  mas:["calambres en {p} después del esfuerzo","contracturas en {p} que lo despiertan","{p} se le contrae sola"],
+  menos:["{p} le responde con retraso","flojedad marcada en {p}","{p} casi no le responde"]},
+ movilidad:{
+  mas:["inquietud en {p}","temblor fino en {p}","movimientos de {p} que no controla"],
+  menos:["{p} le cuesta arrancar","rigidez al mover {p}","{p} se le quedó dura"]},
+ sensibilidad:{
+  mas:["{p} le molesta al roce","dolor al mínimo contacto en {p}","no tolera que le toquen {p}"],
+  menos:["hormigueo en {p}","{p} se le duerme","perdió sensibilidad en {p}"]},
+ irrigacion:{
+  mas:["{p} se le pone caliente y colorada","venas marcadas en {p}","hematomas espontáneos en {p}"],
+  menos:["{p} se le enfría","{p} se le pone pálida y le duele","dolor isquémico en {p}"]}
 };
 const SINT_RX = {
  dmso:"gusto a ajo en la boca; el aliento le cambió",
@@ -908,36 +1073,30 @@ const SINT_RX = {
  hialuronidasa:"ardor en el sitio de inyección",
  deferoxamina:"orina de color rojizo, esperable con este protector",
  somatotropina:"las manos y los pies le quedaron hinchados al despertar",
+ testosterona:"la voz le bajó de tono y le salió acné",
+ estradiol:"retención de líquido y cambios de humor",
  oxandrolona:"la voz le bajó de tono",
  clenbuterol:"temblor en las manos y no puede dormir",
- levotiroxina:"adelgazó sin proponérselo y está irritable",
- melanotan:"náuseas la media hora posterior a cada toma",
+ adrenalina:"el corazón se le disparó y quedó temblando una hora",
+ efedrina:"boca seca, taquicardia y nervios",
+ cafeina:"no pegó un ojo en toda la noche",
+ cortisol:"cara redondeada, hambre constante y mal dormir",
+ botulinica:"la zona le quedó muerta, no la puede mover",
+ lidocaina:"la zona quedó dormida un par de horas",
+ capsaicina:"ardor fuerte en la zona antes de que se le duerma",
+ nicotina:"manos frías y ganas de fumar",
+ minoxidil:"le bajó la presión y se le hinchan los tobillos",
+ valeriana:"somnolencia durante todo el día",
+ ginkgo:"dolor de cabeza leve y sangrado de encías",
+ ginseng:"le cuesta dormirse",
+ curcuma:"le tiñó de amarillo todo lo que tocó",
+ edta:"calambres y hormigueo alrededor de la boca",
  insulina:"sudor frío y hambre repentina una hora después de la toma",
  orlistat:"molestias intestinales después de cada comida",
  dexametasona:"cara redondeada y le cuesta conciliar el sueño",
- finasterida:"refiere menos libido",
  hierro:"materia fecal oscura, esperable con hierro",
  vegf:"zonas tibias y enrojecidas donde se inyectó",
  ngf:"dolor a lo largo del nervio, como una quemadura"
-};
-const UNIDAD = {
- "cartilago/distal":["longitud de falange media","mm"],
- "cartilago/axial":["perímetro torácico","mm"],
- "cartilago/craneal":["proyección mandibular","mm"],
- "oseo/general":["densidad mineral ósea","mg/cm³"],
- "muscular/general":["sección muscular","mm²"],
- "muscular/rapido":["proporción de fibra rápida","%"],
- "muscular/lento":["densidad mitocondrial","índice"],
- "muscular/cardiaco":["fracción de eyección","%"],
- "dermico/general":["espesor dérmico","µm"],
- "dermico/pigmento":["índice de melanina","u"],
- "adiposo/general":["grasa corporal","%"],
- "hematopoyetico/medula":["hematocrito","%"],
- "vascular/general":["densidad capilar","cap/mm²"],
- "nervioso/central":["latencia nociceptiva","ms"],
- "nervioso/periferico":["velocidad de conducción","m/s"],
- "ocular/retina":["umbral escotópico","log cd/m²"],
- "visceral/hepatorenal":["función de filtrado","%"]
 };
 
 /* ====== src/engine/constants.js ====== */
@@ -1002,8 +1161,12 @@ function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}
 
 /* ====== src/engine/distribution.js ====== */
 /**
- * Dosimetry. Splits each reagent's dose across every compartment it has
- * affinity for. Collateral effects are born here, not in a side-effect table.
+ * Dosimetry. Splits each reagent's dose across the body parts it reaches.
+ *
+ * A part gets a share in proportion to how much of what it is made of the
+ * reagent has affinity for. That is where collateral effects come from: a
+ * cartilage reagent aimed at a hand also finds the nose and the ears, because
+ * they are made of the same thing. Nothing here is a side-effect table.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -1014,20 +1177,22 @@ function reparto(ef, via, guia, sel){
     if(o.r.mec==="vehiculo" && o.r.lip>.7) boost=1+.5*o.d;
   const out={};
   for(const [clave,o] of Object.entries(ef)){
-    if(o.r.mec==="vehiculo") continue;
+    if(o.r.mec==="vehiculo" || o.r.mec==="protector") continue;
     const biod=Math.min(1,(v.b+v.l*o.r.lip)*boost);
     const pes={}; let tot=0;
-    for(const c of COMP){
-      const kk=K(c), a=o.r.af[kk]||0; if(a<=0) continue;
+    for(const sl of SLOTS){
+      const a=alcance(o.r.af, sl.id); if(a<=0) continue;
       let w=a;
-      if(guia) w = (kk===guia) ? a*(1+9*sel) : a*(1-sel);
-      if(v.loc>0 && guia) w = (kk===guia) ? w*(1+3*v.loc) : w*(1-v.loc);
-      pes[kk]=w; tot+=w;
+      // the expression guide concentrates on one part at the cost of the rest
+      if(guia) w = (sl.id===guia) ? a*(1+9*sel) : a*(1-sel*0.55);
+      // a local route does the same, cruder and free
+      if(v.loc>0 && guia) w = (sl.id===guia) ? w*(1+3*v.loc) : w*(1-v.loc*0.6);
+      pes[sl.id]=w; tot+=w;
     }
     if(tot<=0) continue;
     out[clave]={};
-    for(const [kk,w] of Object.entries(pes))
-      out[clave][kk]=(w/tot)*biod*o.d*o.f*o.r.pur;
+    for(const [id,w] of Object.entries(pes))
+      out[clave][id]=(w/tot)*biod*o.d*o.f*o.r.pur;
   }
   return out;
 }
@@ -1037,33 +1202,45 @@ function reparto(ef, via, guia, sel){
  * Subject model. Every subject differs in sensitivity, organ fragility,
  * nutrition and reserve, so an identical protocol lands differently on each.
  *
+ * State is held per (slot, property): a signed exposure in UR and the signed
+ * stage it has reached, from -4 to +4. A fresh subject is all zeroes, which
+ * is what "untreated" means.
+ *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 function nuevoSujeto(cod,edad,patron){
   // un sujeto real no es el patron: tiene su reserva, su sensibilidad y su nutricion
   const rnd=(a,b)=>patron?(a+b)/2:a+Math.random()*(b-a);
-  const s={cod,edad,vivo:true,crisis:[],etapas:{},auc:{},pico:{},
+  const s={cod,edad,vivo:true,crisis:[],auc:{},etapa:{},
     carga:cero(),
     reserva:Object.fromEntries(ORGANOS.map(o=>[o,rnd(78,122)])),
     cargaPico:cero(),
     sens:rnd(0.86,1.14), nutricion:rnd(0.86,1.14), fragil:rnd(0.84,1.16),
-    deficit:{}, frenoAvisado:{}, topeAvisado:{},
+    deficit:{}, topeAvisado:{},
     historia:[], detalle:{}};
   s.reserva.corazon *= 0.78;   // el corazon avisa menos y aguanta menos
-  RASGOS.forEach(g=>s.etapas[g.n]=0);
-  for(const c of COMP) for(const m of ["regulador","inhibidor","andamio","potenciador"])
-    s.auc[K(c)+"|"+m]=0;
+  for(const sl of SLOTS){
+    s.auc[sl.id+"|and"]=0; s.auc[sl.id+"|pot"]=0;
+    for(const pr of PROPIEDADES) if(tieneProp(sl.id,pr.k)){
+      s.auc[sl.id+"|"+pr.k]=0; s.etapa[sl.id+"|"+pr.k]=0;
+    }
+  }
   return s;
 }
+
+/** Everything that is not at zero, which is the only part worth showing. */
+const desvios = s => Object.entries(s.etapa)
+  .filter(([,v])=>v!==0)
+  .map(([k,v])=>{ const [id,prop]=k.split("|"); return {id,prop,etapa:v}; });
 
 /* ====== src/engine/simulate.js ====== */
 /**
  * The simulation. Hour by hour for thirty days.
  *
- * Traits respond to accumulated exposure; organ damage responds to the daily
- * peak. A full state snapshot is recorded at the end of every day so the UI
- * can be scrubbed back and forth without re-running anything.
+ * Properties respond to accumulated signed exposure; organ damage responds to
+ * the daily peak. A full snapshot is recorded at the end of every day so the
+ * monitor can be scrubbed back and forth without re-running anything.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -1075,20 +1252,17 @@ function nuevoSujeto(cod,edad,patron){
 
 
 
-/** Antagonist lookup, built once: each trait maps to the one it competes with. */
-const PAREJA={};
-for(const [x,y] of ANTAGONISTAS){ PAREJA[x]=y; PAREJA[y]=x; }
+/** Growth is capped by what can feed it and by what has to carry it. */
+const HOLGURA = 2;
 
 /**
  * Run a treatment, or a stretch of one.
  *
- * Called with nine arguments it runs the whole thing and returns the log,
- * which is what the tests and any non-interactive caller want. Pass `opc` and
- * it becomes resumable: `opc.estado` carries the hour, the concentrations and
- * the circulating protector across calls, and `opc.hasta` stops it after that
- * day so the player can decide something and the run can continue with a
- * changed plan. Nothing about the arithmetic changes — only where the loop
- * starts and stops.
+ * Called with nine arguments it runs the whole thing and returns the log.
+ * Pass `opc` and it becomes resumable: `opc.estado` carries the hour, the
+ * concentrations and the circulating protector across calls, and `opc.hasta`
+ * stops it after that day so the player can decide something and the run can
+ * continue with a changed plan. The arithmetic is identical either way.
  */
 function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   total = total||30;
@@ -1101,13 +1275,29 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   if(st.hora===0) notas.forEach(t=>log.push({d:0,tipo:"sintesis",t}));
   const setDias=new Set(dias);
   let picoDia=st.picoDia;
+
+  // how much of what lands on a slot can move each property: constant, so once
+  const eje={};
+  for(const [clave,o] of Object.entries(ef)){
+    if(o.r.mec!=="activo") continue;
+    eje[clave]={};
+    for(const id of Object.keys(frac[clave]||{})){
+      const m=[];
+      for(const [prop,dir,peso] of o.r.ejes){
+        const fr=fraccion(o.r.af,id,prop);
+        if(fr>0) m.push([prop, dir*peso*fr]);
+      }
+      if(m.length) eje[clave][id]=m;
+    }
+  }
+
   for(let hora=st.hora; hora<total*24; hora++){
     const dia=Math.floor(hora/24);
     if(hora%24===0 && setDias.has(dia)){
       for(const [clave,mapa] of Object.entries(frac)){
         const r=ef[clave].r;
-        for(const [kk,fr] of Object.entries(mapa)){
-          const key=clave+"@"+kk;
+        for(const [id,fr] of Object.entries(mapa)){
+          const key=clave+"@"+id;
           conc[key]=(conc[key]||0)+fr*(r.pot/100)*dosis*100/dil;
         }
       }
@@ -1120,103 +1310,108 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       log.push({d:dia,tipo:"dosis",t:`Dosis administrada — ${VIAS[via].n.toLowerCase()}, ${dosis.toFixed(2)}×`});
     }
     for(const key of Object.keys(conc)){
-      const [clave,kk]=key.split("@");
+      const [clave,id]=key.split("@");
       const r=ef[clave].r, c=conc[key];
       if(c<.01){conc[key]=0;continue}
-      if(["regulador","inhibidor"].includes(r.mec))
-        s.auc[kk+"|"+r.mec]+=c/24;
-      else if(r.mec==="potenciador")
-        s.auc[kk+"|potenciador"]+=c/24;
+      if(r.mec==="activo"){
+        for(const [prop,coef] of (eje[clave][id]||[]))
+          s.auc[id+"|"+prop]=(s.auc[id+"|"+prop]||0)+c/24*coef;
+      } else if(r.mec==="potenciador")
+        s.auc[id+"|pot"]=(s.auc[id+"|pot"]||0)+c/24;
       else if(r.mec==="andamio")
-        // se convierte acá, para que material y señal se comparen directo
-        s.auc[kk+"|andamio"]+=c/24*0.15;
+        // se convierte aca, para que material y senal se comparen directo
+        s.auc[id+"|and"]=(s.auc[id+"|and"]||0)+c/24*0.15;
       picoDia[key]=Math.max(picoDia[key]||0,c);
       conc[key]=c*Math.exp(-Math.LN2/(r.vm*dil));
     }
     for(const k2 of Object.keys(prot))
       prot[k2]*=Math.exp(-Math.LN2/(ef[k2].r.vm*dil));
+
     if(hora%24===23){
       const picoHoy={...picoDia};
       const cargaAntes={...s.carga};
       for(const [key,c] of Object.entries(picoDia)){
         const r=ef[key.split("@")[0]].r;
         for(const [org,val] of Object.entries(r.carga||{}))
-          s.carga[org]+=Math.pow(c/100,CARGA_EXP)*(val/100)*CARGA_K;
+          s.carga[org]+=Math.pow(c/100,CARGA_EXP)*(val/100)*CARGA_K*s.fragil;
       }
-      const activo = {comp:new Set(), rx:new Set()};
+      const activo={slots:new Set(), rx:new Set()};
       for(const key of Object.keys(picoDia)){
-        if(picoDia[key] < 1) continue;
-        const [clave,kk] = key.split("@");
-        activo.comp.add(kk); activo.rx.add(clave.replace(/^sub_/,""));
+        if(picoDia[key]<1) continue;
+        const [clave,id]=key.split("@");
+        activo.slots.add(id); activo.rx.add(clave.replace(/^sub_/,""));
       }
       picoDia={};
       const sumado={}, trasDano={...s.carga};
-      for(const org of Object.keys(s.carga)) sumado[org]=s.carga[org]-cargaAntes[org];
-      for(const org of Object.keys(s.carga)){
+      for(const org of ORGANOS) sumado[org]=s.carga[org]-cargaAntes[org];
+      for(const org of ORGANOS){
         const v=s.carga[org];
         s.carga[org]=Math.max(0,v-(RECUP_FIJA+v*RECUP_PROP));
       }
       const pTot=Object.values(prot).reduce((a,b)=>a+b,0);
       if(pTot>0.5){
         const red=0.60*(1-Math.exp(-pTot/70));   // techo 60%, cada unidad rinde menos
-        for(const org of Object.keys(s.carga)) s.carga[org]*=(1-red);
+        for(const org of ORGANOS) s.carga[org]*=(1-red);
       }
       const recuperado={};
-      for(const org of Object.keys(s.carga)){
+      for(const org of ORGANOS){
         recuperado[org]=trasDano[org]-s.carga[org];
         s.cargaPico[org]=Math.max(s.cargaPico[org],s.carga[org]);
       }
 
-      for(const g of RASGOS){
-        // un potenciador no construye nada: multiplica la senal que ya hay
-        const mult = 1 + POT_MAX*(1-Math.exp(-(s.auc[g.c+"|potenciador"]||0)/POT_ESCALA));
-        let a=s.auc[g.c+"|"+g.m]*s.sens*mult;
-        const and=s.auc[g.c+"|andamio"]*s.nutricion;
-        // dependencias: sin el rasgo que lo habilita el crecimiento se frena
-        // y la senal que sobra se va en carga sobre un organo
-        let freno=null;
-        for(const dep of (DEPENDE[g.n]||[])){
-          if((s.etapas[dep.de]||0) < dep.et){
-            s.carga[dep.org] += a*(1-FRENO)*FUGA_CARGA;
-            a *= FRENO; freno=dep;
+      /* ---- propiedades: una sola regla para subir y para bajar ---- */
+      const riego = s.etapa["vasos|irrigacion"]||0;
+      for(const sl of SLOTS){
+        const mult = 1 + POT_MAX*(1-Math.exp(-(s.auc[sl.id+"|pot"]||0)/POT_ESCALA));
+        const material = (s.auc[sl.id+"|and"]||0)*s.nutricion;
+        for(const pr of PROPIEDADES){
+          const key = sl.id+"|"+pr.k;
+          if(!(key in s.auc)) continue;
+          const bruto = s.auc[key];
+          if(bruto===0 && !s.etapa[key]) continue;
+          let a = bruto*s.sens*mult;
+          const dir = a<0 ? -1 : 1;
+          // crecer y endurecer necesitan material; achicar y ablandar no
+          let falto=false;
+          if(NECESITA_ANDAMIO(pr.k,dir) && Math.abs(a)>material){
+            falto = Math.abs(a) > material*1.08; a = dir*material;
           }
-        }
-        if(freno && !s.frenoAvisado[g.n]){
-          s.frenoAvisado[g.n]=1;
-          log.push({d:dia,tipo:"hallazgo",
-            t:`${g.n} no avanza: falta ${freno.de} en etapa ${freno.et} o mas. `+
-              `La senal que sobra la paga el ${freno.org}.`});
-        }
-        // el material disponible limita de forma continua: 1 de andamio sostiene 0.15 de senal
-        const sostiene = g.and ? and : Infinity;
-        const efectiva = Math.min(a, sostiene);
-        s.detalle[g.n] = {senal:a, sostiene, efectiva, mult, freno:freno?freno.de:null};
-        let et=0; g.u.forEach((u,i)=>{ if(efectiva>=u) et=i+1; });
-        // antagonismo: el par no puede sumar mas de TOPE_PAR etapas entre los dos
-        const par = PAREJA[g.n];
-        if(par){
-          const tope = Math.max(0, TOPE_PAR-(s.etapas[par]||0));
-          if(et>tope){
-            et=tope;
-            if(!s.topeAvisado[g.n]){
-              s.topeAvisado[g.n]=1;
-              log.push({d:dia,tipo:"hallazgo",
-                t:`${g.n} toca techo en etapa ${et}: compite con ${par} por el mismo tejido.`});
+          let et = etapaDe(a, sl.id, pr.k);
+          // nada crece mas rapido de lo que el cuerpo puede alimentar ni sostener
+          let tope=null;
+          if(pr.k==="tamano" && et>0){
+            if(et > riego+HOLGURA){ et = riego+HOLGURA; tope="riego"; }
+            const hueso = PIEZA[sl.k].tej.oseo||0;
+            if(hueso>0.15){
+              const dur = s.etapa[sl.id+"|dureza"]||0;
+              if(et > dur+HOLGURA){ et = dur+HOLGURA; tope="hueso"; }
             }
           }
-        }
-        if(g.and && sostiene < a*0.92 && !s.deficit[g.n]){
-          s.deficit[g.n]=1;
-          log.push({d:dia,tipo:"hallazgo",
-            t:`${g.n}: la senal supera al material disponible. El cuerpo moviliza calcio de otros huesos.`});
-        }
-        if(et>s.etapas[g.n]){
-          s.etapas[g.n]=et;
-          const v = et>=g.vis;
-          log.push({d:dia,tipo:v?"vis":"rasgo",
-            t:`${g.n} → etapa ${et}${v?"  ·  VISIBLE A SIMPLE VISTA":""}`});
+          s.detalle[key]={senal:a, material, et, mult, tope};
+          if(falto && !s.deficit[key]){
+            s.deficit[key]=1;
+            log.push({d:dia,tipo:"hallazgo",
+              t:`${nombreSlot(sl.id)}: la señal supera al material disponible. `+
+                `El cuerpo lo saca de otro lado.`});
+          }
+          if(tope && !s.topeAvisado[key]){
+            s.topeAvisado[key]=1;
+            log.push({d:dia,tipo:"hallazgo",
+              t:tope==="riego"
+                ? `${nombreSlot(sl.id)} no crece más: no le llega sangre suficiente. Subí la irrigación.`
+                : `${nombreSlot(sl.id)} no crece más: el hueso no acompaña. Subí la dureza.`});
+          }
+          const ant = s.etapa[key]||0;
+          if(et!==ant){
+            s.etapa[key]=et;
+            const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
+            log.push({d:dia, tipo:vis?"vis":"rasgo",
+              t:`${nombreSlot(sl.id)} ${verbo(pr.k,et)} · ${PROP[pr.k].n.toLowerCase()} `+
+                `${et>0?"+":""}${et}${vis?"  ·  SE NOTA A SIMPLE VISTA":""}`});
+          }
         }
       }
+
       /* ---- sintomas: se informan al aparecer y al empeorar ---- */
       s.sint = s.sint || {};
       const refiere = [];
@@ -1226,95 +1421,43 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         s.dano[org] += (s.carga[org]-s.dano[org])*0.28;
         let niv=0; escala.forEach(([u],i)=>{ if(s.dano[org]>=u) niv=i+1; });
         const ant = s.sint["o:"+org]||0;
-        if(niv > ant){
-          niv = ant+1;                      // de a un escalon por dia, no de golpe
-          s.sint["o:"+org]=niv; refiere.push(escala[niv-1][1]);
+        if(niv>ant){ s.sint["o:"+org]=ant+1; refiere.push(escala[ant][1]); }
+      }
+      for(const {id,prop,etapa} of desviosDe(s)){
+        const clave="p:"+id+"|"+prop, niv=Math.min(3,Math.abs(etapa));
+        const ant=s.sint[clave]||0;
+        if(niv>ant){
+          s.sint[clave]=ant+1;
+          const plantilla=(SINT_PROP[prop]||{})[etapa>0?"mas":"menos"];
+          if(plantilla) refiere.push(plantilla[ant].replace("{p}", nombreSlot(id).toLowerCase()));
         }
       }
-      for(const kk of activo.comp){
-        const esc = SINT_COMP[kk]; if(!esc) continue;
-        const a = (s.auc[kk+"|regulador"]||0)+(s.auc[kk+"|inhibidor"]||0);
-        let niv = a>420?3 : a>180?2 : a>60?1 : 0;
-        const ant = s.sint["c:"+kk]||0;
-        if(niv > ant){ niv = ant+1; s.sint["c:"+kk]=niv; refiere.push(esc[niv-1]); }
-      }
-      for(const rx of activo.rx){
+      for(const rx of activo.rx)
         if(SINT_RX[rx] && !s.sint["r:"+rx]){ s.sint["r:"+rx]=1; refiere.push(SINT_RX[rx]); }
-      }
       if(refiere.length)
         log.push({d:dia,tipo:"sintoma",t:"El sujeto refiere "+refiere.join("; ")+"."});
 
-      /* ---- medicion periodica de la region mas expuesta ---- */
-      if(dia>0 && dia%3===0){
-        let mejor=null, maxA=0;
-        for(const c of COMP){ const kk=K(c);
-          const a=(s.auc[kk+"|regulador"]||0)+(s.auc[kk+"|inhibidor"]||0);
-          if(a>maxA){ maxA=a; mejor=kk; } }
-        if(mejor && maxA>8){
-          const g = RASGOS.find(x=>x.c===mejor);
-          const [etq,uni] = UNIDAD[mejor] || ["exposición","u"];
-          const prev = s.medAnt||0; s.medAnt = maxA;
-          const base = {"cartilago/distal":[48,.010],"cartilago/axial":[880,.050],
-            "cartilago/craneal":[12,.008],"oseo/general":[1150,.080],
-            "dermico/general":[1200,.900],"dermico/pigmento":[22,.030],
-            "muscular/general":[4200,1.20],"muscular/rapido":[38,.012],
-            "muscular/lento":[52,.012],"muscular/cardiaco":[64,-.004],
-            "adiposo/general":[18,-.006],"hematopoyetico/medula":[44,.006],
-            "vascular/general":[320,.140],"nervioso/central":[310,.080],
-            "nervioso/periferico":[48,.015],"ocular/retina":[0.90,-.0012],
-            "visceral/hepatorenal":[100,-.01]}[mejor]||[0,1];
-          const val = base[0]+maxA*base[1], delta = (maxA-prev)*base[1];
-          let camino = "";
-          if(g){
-            const et = s.etapas[g.n]||0;
-            if(g.and){
-              if(s.auc[mejor+"|andamio"]*s.nutricion < maxA*0.92 && et<4)
-                camino = ` · frenado: no hay material para seguir`;
-            }
-            if(!camino){
-              if(et<4){ const u=g.u[et];
-                camino = ` · ${Math.min(99,Math.round(maxA/u*100))}% del camino a etapa ${et+1}`; }
-              else camino = " · etapa máxima";
-            }
-          }
-          const quieto = Math.abs(delta) < 0.05;
-          if(!quieto || !s.quietoAvisado){
-            if(quieto) s.quietoAvisado = 1; else s.quietoAvisado = 0;
-            log.push({d:dia,tipo:"medicion",
-              t: quieto ? `Control: ${etq} estable en ${val.toFixed(1)} ${uni}. El compuesto ya se eliminó.`
-                : `Control: ${etq} ${val.toFixed(1)} ${uni} (${delta>=0?"+":""}${delta.toFixed(1)})${camino}`});
+      /* ---- crisis ---- */
+      for(const org of ORGANOS){
+        if(s.carga[org]>s.reserva[org] && !s.crisis.includes(org)){
+          s.crisis.push(org);
+          log.push({d:dia,tipo:"crisis",
+            t:`CRISIS DE ${org.toUpperCase()} — la carga pasó la reserva del sujeto`});
+          if(s.crisis.length>=2){
+            s.vivo=false;
+            log.push({d:dia,tipo:"muerte",t:"El sujeto no resistió el segundo episodio."});
           }
         }
       }
 
-      for(const [org,val] of Object.entries(s.carga)){
-        if(val>s.reserva[org] && !s.crisis.includes(org)){
-          s.crisis.push(org);
-          log.push({d:dia,tipo:"crisis",
-            t:`EPISODIO CRÍTICO — fallo ${org}: carga ${Math.round(val)} sobre reserva ${s.reserva[org]}`});
-          if(s.crisis.length>=2){
-            s.vivo=false;
-            log.push({d:dia,tipo:"crisis",t:"Sujeto no recuperable. Se cierra el expediente."});
-          }
-        }
-      }
-      // foto completa del dia: todo lo que el motor sabe en este momento
-      s.historia.push({
-        dia,
-        conc: Object.fromEntries(Object.entries(conc).filter(([,v])=>v>0.01)),
-        pico: picoHoy,
-        auc: {...s.auc},
-        carga: {...s.carga},
-        sumado, recuperado,
-        dano: {...(s.dano||{})},
-        cargaPico: {...s.cargaPico},
-        etapas: {...s.etapas},
-        detalle: JSON.parse(JSON.stringify(s.detalle)),
-        prot: Object.values(prot).reduce((a,b)=>a+b,0),
-        crisis: [...s.crisis],
-        vivo: s.vivo,
-        dil
-      });
+      s.historia.push({dia, carga:{...s.carga}, dano:{...s.dano},
+        etapa:{...s.etapa}, detalle:JSON.parse(JSON.stringify(s.detalle)),
+        pico:picoHoy, sumado, recuperado, prot:pTot,
+        slots:[...activo.slots], rx:[...activo.rx],
+        crisis:[...s.crisis], vivo:s.vivo,
+        medidas:Object.fromEntries(desviosDe(s).map(d=>
+          [d.id+"|"+d.prop, medida(d.prop,d.etapa)]))});
+
       if(!s.vivo) break;
       if(dia+1>=hasta){ st.hora=hora+1; st.picoDia=picoDia; break; }
     }
@@ -1324,99 +1467,206 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   return log;
 }
 
+/** How far a property has to move on this part before anyone can see it. */
+function visibleDesde(id, prop){
+  const v = PIEZA[SLOT[id].k].vis * PROP[prop].vis;
+  if(v <= 0.05) return 9;            // nunca: solo en un analisis
+  return Math.max(1, Math.ceil(3.2 - v*2.6));
+}
+const desviosDe = s => Object.entries(s.etapa).filter(([,v])=>v!==0)
+  .map(([k,v])=>{ const [id,prop]=k.split("|"); return {id,prop,etapa:v}; });
+
 /** True when a resumable run still has days left in it. */
 const quedaTratamiento = (opc,total) => !!opc && opc.estado.hora < (total||30)*24;
 
-/* ====== src/game/clauses.js ====== */
+/* ====== src/game/qualities.js ====== */
 /**
- * Contract clauses. Composable constraints; difficulty is how many apply,
- * not how exotic the request is.
+ * What a client actually reads: five whole-body readings computed from the
+ * parts, each of which can go up or down.
+ *
+ * None of these is stored. They are derived every time from the property
+ * stages, which is the point: you cannot set "strength" directly, you can
+ * only change parts, and the strength figure follows.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-/** The traits a contract actually asks about, so nothing it names counts as collateral. */
-const rasgosPedidos = c =>
-  (c.cl||[]).filter(x=>x.rasgo).map(x=>x.rasgo);
-/** The one trait the job is about. */
-const pedidoDe = c =>
-  c.pedido || ((c.cl||[]).find(x=>x.tipo==="objetivo"||x.tipo==="minimo")||{}).rasgo || null;
+const etQ = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
+/** How much of a part is muscle, bone, nerve — the weight it carries in a sum. */
+const tejQ = (id,t) => PIEZA[SLOT[id].k].tej[t]||0;
+const esMano = id => ["mano","dedosmano"].includes(SLOT[id].k);
+const esMiembro = id => ["brazo","antebrazo","mano","dedosmano","muslo","pantorrilla","pie","dedospie"]
+  .includes(SLOT[id].k);
+const CUALIDADES = [
+ {k:"fuerza", n:"Fuerza", d:"Tensión que el cuerpo entero puede generar, pesada por la masa muscular de cada pieza."},
+ {k:"destreza", n:"Destreza", d:"Lo que las manos pueden hacer: movilidad y sensibilidad, castigadas por el tamaño que se les fue de escala."},
+ {k:"movilidad", n:"Movilidad", d:"Cuánto se mueve en general. El volumen de más y el hueso blando la bajan."},
+ {k:"resistencia", n:"Resistencia", d:"Cuánto aguanta: riego, médula y corazón."},
+ {k:"notoriedad", n:"Notoriedad", d:"Cuánto se le nota encima. Sube con cada desvío, según lo visible que sea la pieza."}
+];
+function cualidades(s){
+  let fuerza=0, destreza=0, movilidad=0, resistencia=0, notoriedad=0;
+  let pesoF=0, pesoM=0;
+  for(const sl of SLOTS){
+    const id=sl.id, m=tejQ(id,"muscular");
+    if(m>0){ fuerza += etQ(s,id,"fuerza")*m; pesoF += m; }
+    const mv = etQ(s,id,"movilidad"), tm = etQ(s,id,"tamano"), du = etQ(s,id,"dureza");
+    if(esMiembro(id)){
+      // el volumen de mas estorba, y un hueso blando no deja moverse
+      movilidad += mv - Math.max(0,tm-1)*0.5 + Math.min(0,du)*0.4;
+      pesoM += 1;
+    }
+    if(esMano(id))
+      destreza += mv*0.6 + etQ(s,id,"sensibilidad")*0.4 - Math.abs(tm)*0.5;
+    notoriedad += Math.abs(etQ(s,id,"tamano"))*PIEZA[sl.k].vis*PROP.tamano.vis
+                + Math.abs(du)*PIEZA[sl.k].vis*PROP.dureza.vis
+                + Math.abs(etQ(s,id,"irrigacion"))*PIEZA[sl.k].vis*PROP.irrigacion.vis
+                + Math.abs(mv)*PIEZA[sl.k].vis*PROP.movilidad.vis;
+  }
+  resistencia = etQ(s,"vasos","irrigacion")*1.2 + etQ(s,"medula","irrigacion")*1.0
+              + etQ(s,"corazon","fuerza")*0.8 - Math.abs(etQ(s,"corazon","tamano"))*0.6;
+  const r = x => Math.round(x*10)/10;
+  return {
+    fuerza:      r(pesoF?fuerza/pesoF*2.2:0),
+    destreza:    r(destreza/2),
+    movilidad:   r(pesoM?movilidad/pesoM*2.2:0),
+    resistencia: r(resistencia),
+    notoriedad:  r(notoriedad)
+  };
+}
+
+/** Same thing, phrased. */
+function leer(k, v){
+  if(k==="notoriedad")
+    return v<0.4?"pasa desapercibido" : v<1.2?"algo se le nota" : v<2.5?"se le nota" : "imposible no verlo";
+  if(Math.abs(v)<0.3) return "sin cambios";
+  const fuerte = Math.abs(v)>=2;
+  if(v>0) return fuerte?"muy por encima de lo normal":"por encima de lo normal";
+  return fuerte?"muy por debajo de lo normal":"por debajo de lo normal";
+}
+
+/* ====== src/game/clauses.js ====== */
+/**
+ * Contract clauses. Each one knows how to phrase itself and how to check
+ * itself against a finished treatment.
+ *
+ * Clauses now talk about a part and a property, so "shorten the nose" is as
+ * expressible as "lengthen the fingers" without a single new clause type.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+
+
+
+const etC = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
+const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`;
 const CL = {
- objetivo:(n,e)=>({tipo:"objetivo",rasgo:n,txt:`Llevar ${n} a etapa exactamente ${e}`,
-   chk:s=>{const x=s.etapas[n]||0;
-     return x===e?[1,`${n} en etapa ${e}`]
-       :x<e?[0,`${n} quedó en etapa ${x}, falta llegar a ${e}`]
-       :[0,`${n} se pasó: etapa ${x} en vez de ${e}`]}}),
- minimo:(n,e)=>({tipo:"minimo",rasgo:n,txt:`Llevar ${n} a etapa ${e} o más`,
-   chk:s=>{const x=s.etapas[n]||0;
-     return x>=e?[1,`${n} en etapa ${x}`]:[0,`${n} en etapa ${x}, se pedía ${e} o más`]}}),
- sinVisibles:(tol=[])=>({tipo:"estetica",
-   txt:"Ningún otro cambio visible a simple vista"+(tol.length?` (se tolera: ${tol.join(", ")})`:""),
-   chk:s=>{const m=RASGOS.filter(g=>(s.etapas[g.n]||0)>=g.vis && s.etapas[g.n]>0 && !tol.includes(g.n))
-     .map(g=>`${g.n} et.${s.etapas[g.n]}`);
-     return m.length?[0,"se le nota: "+m.join(", ")]:[1,"sin cambios visibles"]}}),
- prohibido:n=>({tipo:"prohibicion",txt:`No tocar ${n} en absoluto`,
-   chk:s=>{const x=s.etapas[n]||0;
-     return x===0?[1,`${n} sin tocar`]:[0,`${n} llegó a etapa ${x}`]}}),
- exclusivo:n=>({tipo:"prohibicion",rasgo:n,txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
-   chk:s=>{const o=RASGOS.filter(g=>(s.etapas[g.n]||0)>0 && g.n!==n).map(g=>g.n);
-     return o.length?[0,`${o.length} rasgo(s) de más: ${o.join(", ")}`]:[1,"solo el rasgo pedido"]}}),
- plazo:d=>({tipo:"plazo",txt:`Entregar antes del día ${d}`,
-   chk:(s,log)=>{const r=log.filter(l=>l.tipo==="rasgo"||l.tipo==="vis").map(l=>l.d);
-     const u=r.length?Math.max(...r):0;
-     return u<=d?[1,`terminado el día ${u}`]:[0,`terminado el día ${u}, vencía el ${d}`]}}),
- integridad:m=>({tipo:"integridad",txt:`El sujeto termina con carga orgánica bajo ${m}`,
-   chk:s=>{if(!s.vivo) return [0,"sujeto fallecido"];
-     const p=Math.max(...Object.values(s.cargaPico));
-     return p<=m?[1,`carga máxima ${Math.round(p)}`]:[0,`carga máxima ${Math.round(p)}, el tope era ${m}`]}}),
- sinCrisis:()=>({tipo:"integridad",txt:"Ningún episodio crítico durante el tratamiento",
-   chk:s=>s.crisis.length?[0,"crisis de "+s.crisis.join(", ")]:[1,"sin episodios críticos"]}),
- indetectable:(u=12)=>({tipo:"encubrimiento",txt:"No debe dejar rastro en un análisis de rutina",
+ objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
+   txt:`Llevar ${firma(id,prop,e)}, exactamente`,
+   chk:s=>[etC(s,id,prop)===e ? 1:0, `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(etC(s,id,prop))} (pedían ${sig(e)})`]}),
+
+ minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
+   txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
+           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos`,
+   chk:s=>{const v=etC(s,id,prop);
+     return [(e>0 ? v>=e : v<=e) ? 1:0,
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${e>0?"≥":"≤"} ${sig(e)})`]}}),
+
+ exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
+   txt:`No tocar ninguna otra parte del cuerpo`,
+   chk:s=>{const otros=desvios(s).filter(d=>d.id!==id);
+     return [otros.length?0:1, otros.length
+       ? `Se movieron además: ${otros.slice(0,3).map(d=>nombreSlot(d.id).toLowerCase()+" "+d.prop).join(", ")}`
+       : "No se movió nada más"]}}),
+
+ reversible:(id,prop)=>({tipo:"estetica", slot:id, prop,
+   txt:`Que revierta al suspender el tratamiento`,
+   chk:()=>[PROP[prop].rev?1:0, PROP[prop].rev
+     ? `${PROP[prop].n} revierte sola al cortar`
+     : `${PROP[prop].n} es permanente: no hay forma de que revierta`]}),
+
+ sinVisibles:(permitidos)=>({tipo:"estetica",
+   txt:`Que no se le note nada a simple vista`,
+   chk:s=>{const vis=desvios(s).filter(d=>
+       Math.abs(d.etapa)>=visibleDesde(d.id,d.prop) &&
+       !(permitidos||[]).some(p=>p[0]===d.id&&p[1]===d.prop));
+     return [vis.length?0:1, vis.length
+       ? `Se le ve: ${vis.map(d=>nombreSlot(d.id).toLowerCase()).join(", ")}`
+       : "Nada visible"]}}),
+
+ notoriedad:(max)=>({tipo:"estetica",
+   txt:`Que la notoriedad no pase de ${max}`,
+   chk:s=>{const n=cualidades(s).notoriedad;
+     return [n<=max?1:0, `Notoriedad ${n} (tope ${max})`]}}),
+
+ cualidad:(k,min)=>({tipo:"objetivo",
+   txt:min>=0 ? `Subir la ${nombreCual(k)} del cuerpo a ${min} o más`
+              : `Que la ${nombreCual(k)} no baje de ${min}`,
+   chk:s=>{const v=cualidades(s)[k];
+     return [v>=min?1:0, `${nombreCual(k)} ${v>0?"+":""}${v} (pedían ≥ ${min})`]}}),
+
+ integridad:(max)=>({tipo:"integridad",
+   txt:`Que ningún órgano pase de ${max} UTX de carga`,
    chk:s=>{const p=Math.max(...Object.values(s.cargaPico));
-     return p<=u?[1,`sin rastro analítico (carga ${Math.round(p)})`]
-       :[0,`un análisis lo detecta: carga ${Math.round(p)} sobre ${u}`]}}),
- reversible:n=>({tipo:"tecnica",txt:`${n} tiene que poder revertirse`,
-   chk:()=>{const g=RASGOS.find(x=>x.n===n);
-     return g.rev?[1,"el rasgo revierte al suspender"]:[0,`${n} es permanente; se pidió reversible`]}})
+     return [p<=max?1:0, `Carga máxima ${p.toFixed(0)} UTX (tope ${max})`]}}),
+
+ sinCrisis:()=>({tipo:"integridad",
+   txt:`Sin ninguna crisis orgánica`,
+   chk:s=>[s.crisis.length?0:1, s.crisis.length?`Hubo crisis de ${s.crisis.join(", ")}`:"Sin crisis"]}),
+
+ plazo:(d)=>({tipo:"plazo", dias:d,
+   txt:`Entregar antes del día ${d}`,
+   chk:(s,log)=>{const ok=(log||[]).filter(l=>l.tipo==="rasgo"||l.tipo==="vis");
+     const ult=ok.length?ok[ok.length-1].d:0;
+     return [ult<=d?1:0, `Último cambio el día ${ult} (tope ${d})`]}})
+};
+
+const sig = v => (v>0?"+":"")+v;
+const nombreCual = k => (CUALIDADES.find(c=>c.k===k)||{n:k}).n.toLowerCase();
+
+/** The parts and properties a contract actually asks about. */
+const pedidos = c => (c.cl||[]).filter(x=>x.slot).map(x=>[x.slot,x.prop]);
+const pedidoDe = c => {
+  const x=(c.cl||[]).find(y=>y.tipo==="objetivo"&&y.slot) || (c.cl||[]).find(y=>y.slot);
+  return x ? [x.slot,x.prop] : null;
 };
 
 /* ====== src/game/contracts.js ====== */
 /**
  * The work. Five authored contracts teach the game, then it generates its own
- * out of the same pieces: a client, a trait, a handful of clauses and a fee
- * computed from how hard all of that actually is.
- *
- * Three offers sit on the board at a time. Taking one does not burn the
- * others; letting one expire does.
+ * out of the same pieces: a client, a part, a property, a direction, a
+ * handful of clauses, and a fee computed from how hard all of that is.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
-
-
-/** The opening five. Hand-written, in order, and each one verified solvable. */
 const CONTRATOS = [
  {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000, calor:0, nivel:1,
-  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere recuperarlo. Firmó todo.",
-  cl:[CL.minimo("Falanges alargadas",2), CL.plazo(25)]},
- {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:240000, calor:0, nivel:1,
-  txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
-  cl:[CL.minimo("Piel engrosada",2), CL.plazo(22), CL.sinCrisis()]},
- {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000, calor:1, nivel:2,
-  txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que vuelva a la normalidad cuando bajen.",
-  cl:[CL.minimo("Eritrocitosis",2), CL.reversible("Eritrocitosis"),
-      CL.plazo(22), CL.integridad(65)]},
- {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000, calor:2, nivel:3,
-  txt:"Mismo procedimiento que el del luthier, pero este sujeto sigue trabajando de cara al público. Nadie puede notarle nada.",
-  cl:[CL.objetivo("Falanges alargadas",2), CL.sinVisibles(), CL.plazo(20), CL.integridad(40)]},
- {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:1150000, calor:3, nivel:4,
-  txt:"Idéntico al anterior. Con un detalle: el sujeto pasa un control médico completo en tres semanas.",
-  cl:[CL.objetivo("Falanges alargadas",2), CL.exclusivo("Falanges alargadas"),
-      CL.plazo(26), CL.sinCrisis(), CL.indetectable(34)]}
-];
+  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere los dedos más largos para volver a tocar. Firmó todo.",
+  cl:[CL.minimo("dedosmano:i","tamano",2), CL.plazo(25)]},
 
-/** Who pays, what they care about, and how much attention they attract. */
+ {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:250000, calor:0, nivel:1,
+  txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
+  cl:[CL.minimo("piel","dureza",2), CL.plazo(22), CL.sinCrisis()]},
+
+ {cod:"MR-2207", cli:"Programa de altura Kessler", pago:520000, calor:1, nivel:2,
+  txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que todo vuelva a la normalidad cuando bajen.",
+  cl:[CL.minimo("medula","irrigacion",2), CL.reversible("medula","irrigacion"),
+      CL.plazo(24), CL.integridad(70)]},
+
+ {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:640000, calor:2, nivel:3,
+  txt:"Lo mismo que el luthier, pero este sujeto sigue trabajando de cara al público. No puede notársele nada.",
+  cl:[CL.objetivo("dedosmano:d","tamano",2), CL.sinVisibles([["dedosmano:d","tamano"]]),
+      CL.notoriedad(2.0), CL.plazo(22), CL.integridad(55)]},
+
+ {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:980000, calor:4, nivel:4,
+  txt:"No quieren que el sujeto gane nada. Quieren que la mano derecha deje de servirle, y que no se le vea por qué. El intermediario no da más detalles.",
+  cl:[CL.minimo("mano:d","fuerza",-3), CL.notoriedad(1.6),
+      CL.sinCrisis(), CL.plazo(28)]}
+];
 const CLIENTES = [
  {k:"oficio", n:["Taller ortopédico Vence","Fundición Arlt y Cía.","Astillero Mazzola",
     "Cooperativa de estibadores","Maderera Pons"], calor:0, cl:["plazo","sinCrisis"],
@@ -1424,79 +1674,80 @@ const CLIENTES = [
        "Operarios de turno largo. Quieren rendimiento y lo quieren ya.",
        "Un oficio que desgasta el cuerpo. Vienen a reponer lo que perdieron."]},
  {k:"clinica", n:["Clínica Ferrer","Sanatorio del Este","Instituto Lacroze"],
-  calor:0, cl:["sinVisibles","integridad","sinCrisis"],
-  txt:["Paciente privado. Discreción total: no puede notarse nada.",
+  calor:0, cl:["notoriedad","integridad","sinCrisis"],
+  txt:["Paciente privado. Discreción total.",
        "El cliente pide que ningún colega pueda darse cuenta."]},
  {k:"deporte", n:["Club Atlético Sarandí","Federación de remo","Equipo Vialtti"],
-  calor:2, cl:["indetectable","reversible","plazo"],
-  txt:["Compite en dos meses y pasa control antidoping.",
-       "No puede dejar rastro en un análisis de rutina. Lo demás no importa."]},
+  calor:2, cl:["reversible","plazo","cualidad"],
+  txt:["Compite en dos meses y pasa control médico.",
+       "Quieren rendimiento ahora y que no quede rastro después."]},
  {k:"seguridad", n:["Seguridad Patagonia SRL","Consorcio Brandt (sin membrete)",
-    "Custodia privada Ferreyra"], calor:4, cl:["minimo","integridad","exclusivo"],
+    "Custodia privada Ferreyra"], calor:4, cl:["exclusivo","integridad","cualidad"],
   txt:["No preguntan y no quieren que preguntes. Pagan por adelantado.",
        "El sujeto lo ponen ellos. Quieren que aguante."]},
- {k:"particular", n:["Encargo particular","Encargo particular · intermediario"],
-  calor:1, cl:["plazo"],
-  txt:["Alguien que juntó el dinero y vino solo.",
-       "Lo pide para sí mismo. Sabe exactamente lo que quiere."]},
+ {k:"estetica", n:["Consultorio Dalmasso","Estudio de imagen Prat","Encargo particular"],
+  calor:0, cl:["notoriedad","plazo"],
+  txt:["Quiere cambiar cómo se ve y volver al trabajo el lunes.",
+       "Es por estética. Paga bien y pregunta poco."]},
  {k:"ciencia", n:["Grupo de investigación Anselmi","Cátedra de fisiología aplicada"],
   calor:0, cl:["sinCrisis"], paga_fallo:1,
   txt:["Quieren los datos, salga como salga. Pagan igual si el informe es completo.",
-       "Estudio de dosis-respuesta. Les sirve tanto un éxito como un fracaso bien documentado."]}
+       "Estudio de dosis-respuesta. Les sirve tanto un éxito como un fracaso documentado."]}
 ];
 
 const elegir = a => a[Math.floor(Math.random()*a.length)];
 let contador = 1200;
 
-/** How much work a trait at a given stage really is. */
-function dificultad(g, et){
-  const u = g.u[et-1];
-  const deps = (DEPENDE[g.n]||[]).length;
-  return u * (1 + 0.40*deps) * (g.and ? 1.15 : 1);
-}
-
-/** Traits a tier is allowed to ask for: harder ones come later. */
-function rasgosDeNivel(n){
-  const orden = RASGOS.slice().sort((a,b)=>dificultad(a,2)-dificultad(b,2));
-  const corte = {1:6, 2:11, 3:15, 4:RASGOS.length}[n] || RASGOS.length;
-  return orden.slice(0, corte);
+/** Every part-and-property a contract could be about, with what it costs to move. */
+function objetivosPosibles(nivel){
+  const out=[];
+  for(const sl of SLOTS){
+    if(PIEZA[sl.k].sis && !["piel","medula","vasos","grasa"].includes(sl.k)) continue;
+    for(const pr of PROPIEDADES){
+      if(!tieneProp(sl.id,pr.k)) continue;
+      for(const dir of [1,-1]){
+        const base = UMBRAL[1]*PIEZA[sl.k].esc*(dir<0?COSTO_BAJA[pr.k]:1);
+        out.push({id:sl.id, prop:pr.k, dir, base});
+      }
+    }
+  }
+  out.sort((a,b)=>a.base-b.base);
+  const corte = {1:.35, 2:.60, 3:.82, 4:1}[nivel]||1;
+  return out.slice(0, Math.max(6, Math.round(out.length*corte)));
 }
 function generarContrato(nivel){
   const cliente = elegir(CLIENTES.filter(c=>nivel>=3 || c.k!=="seguridad"));
-  const g = elegir(rasgosDeNivel(nivel));
-  const et = Math.min(4, 1 + Math.floor(Math.random()*Math.min(3,nivel)));
-  const cl = [], etiquetas = [];
-  let mult = 1;
+  const o = elegir(objetivosPosibles(nivel));
+  const mag = Math.max(1, Math.min(3, Math.round(nivel*0.7)+Math.floor(Math.random()*2)));
+  const et = o.dir * mag;
+  const dif = UMBRAL[Math.abs(et)-1]*PIEZA[SLOT[o.id].k].esc*(et<0?COSTO_BAJA[o.prop]:1);
+  const cl=[]; let mult=1;
 
-  if(Math.random()<0.4){ cl.push(CL.objetivo(g.n,et)); etiquetas.push("exacto"); mult*=1.15; }
-  else cl.push(CL.minimo(g.n,et));
+  if(Math.random()<0.35){ cl.push(CL.objetivo(o.id,o.prop,et)); mult*=1.18; }
+  else cl.push(CL.minimo(o.id,o.prop,et));
 
-  const extras = Math.min(cliente.cl.length, nivel);
-  for(const k of cliente.cl.slice().sort(()=>Math.random()-0.5).slice(0,extras)){
-    if(k==="plazo"){ const d=16+Math.floor(Math.random()*10); cl.push(CL.plazo(d)); mult*=d<20?1.2:1.08; }
-    if(k==="sinVisibles" && g.vis>4){ cl.push(CL.sinVisibles()); mult*=1.25; }
-    if(k==="sinVisibles" && g.vis<=4){ cl.push(CL.sinVisibles([g.n])); mult*=1.22; }
-    if(k==="integridad"){ const m=35+Math.floor(Math.random()*35); cl.push(CL.integridad(m)); mult*=m<50?1.3:1.15; }
+  for(const k of cliente.cl.slice().sort(()=>Math.random()-0.5).slice(0,Math.min(cliente.cl.length,nivel))){
+    if(k==="plazo"){ const d=16+Math.floor(Math.random()*10); cl.push(CL.plazo(d)); mult*= d<20?1.2:1.08; }
+    if(k==="notoriedad"){ const m=[0.8,1.2,1.8][Math.floor(Math.random()*3)];
+      cl.push(CL.notoriedad(m)); mult*= m<1?1.4:1.2; }
+    if(k==="integridad"){ const m=35+Math.floor(Math.random()*35);
+      cl.push(CL.integridad(m)); mult*= m<50?1.3:1.15; }
     if(k==="sinCrisis"){ cl.push(CL.sinCrisis()); mult*=1.1; }
-    if(k==="indetectable"){ const u=20+Math.floor(Math.random()*20); cl.push(CL.indetectable(u)); mult*=1.5; }
-    if(k==="reversible" && g.rev){ cl.push(CL.reversible(g.n)); mult*=1.05; }
-    if(k==="exclusivo"){ cl.push(CL.exclusivo(g.n)); mult*=1.45; }
-    if(k==="minimo" && Math.random()<0.5){
-      const otro = elegir(rasgosDeNivel(nivel).filter(x=>x.n!==g.n));
-      cl.push(CL.prohibido(otro.n)); mult*=1.1;
+    if(k==="exclusivo"){ cl.push(CL.exclusivo(o.id,o.prop)); mult*=1.45; }
+    if(k==="reversible" && PROP[o.prop].rev){ cl.push(CL.reversible(o.id,o.prop)); mult*=1.05; }
+    if(k==="cualidad"){
+      const c=elegir(["fuerza","destreza","movilidad","resistencia"]);
+      cl.push(CL.cualidad(c, Math.random()<0.5?-1:1)); mult*=1.25;
     }
   }
 
-  const pago = Math.round((90000 + dificultad(g,et)*450) * mult / 5000) * 5000;
+  const pago = Math.round((80000 + dif*900)*mult/5000)*5000;
   return {cod:"MR-"+(contador++), cli:elegir(cliente.n), pago, nivel,
           calor:cliente.calor, pagaFallo:!!cliente.paga_fallo, cliente:cliente.k,
-          pedido:g.n, txt:elegir(cliente.txt), cl};
+          txt:elegir(cliente.txt), cl,
+          resumen:`${PROP[o.prop].n} de ${nombreSlot(o.id).toLowerCase()} ${et>0?"+":""}${et}`};
 }
-
-/** Tier opens with reputation: stage 4 work does not go to a new laboratory. */
 const nivelPorPrestigio = p => p>=70?4 : p>=40?3 : p>=15?2 : 1;
-
-/** Keep three offers on the board, authored ones first. */
 function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);
   while(G.ofertas.length<3){
@@ -1509,72 +1760,57 @@ function reponerOfertas(){
 
 /* ====== src/game/events.js ====== */
 /**
- * Decisions during a treatment.
- *
- * The monitor used to be thirty days of data the player could only watch go
- * by. The run now stops whenever something happens and asks. Each event
- * detects itself from the subject's own state — nothing here is scripted or
- * rolled at random except the client changing their mind.
+ * Decisions during a treatment. Every event detects itself from the subject's
+ * own state; nothing here is scripted.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
-
-
-const nom = {higado:"el hígado", rinon:"el riñón", inmune:"el sistema inmune",
-             nervioso:"el sistema nervioso", corazon:"el corazón"};
-
-/** Days still ahead that carry a dose. */
 const tomasRestantes = T => T.dias.filter(d=>d>T.dia);
-
-/**
- * Look at the subject after a day and decide whether to stop and ask.
- * Returns an event, or null to keep running.
- */
+const el = o => "el "+NOMBRE_ORG[o];
 function detectar(s, T){
-  const dia = T.dia, visto = T.visto;
+  const visto = T.visto;
 
-  /* a crisis is happening right now: the only moment a medic is worth their salary */
+  /* una crisis en curso: el unico momento en que un medico vale su sueldo */
   const nueva = s.crisis.filter(o=>!visto["crisis:"+o]);
   if(nueva.length){
-    const o = nueva[0]; visto["crisis:"+o]=1;
-    const mortal = s.crisis.length>=2;
+    const o=nueva[0]; visto["crisis:"+o]=1;
     return {k:"crisis", org:o, grave:true,
-      t:`Crisis de ${nom[o]}`,
-      d:mortal ? `Es el segundo episodio. Sin alguien que sepa intervenir, el sujeto no vuelve de este.`
-               : `La carga pasó la reserva. Un segundo episodio lo mata.`,
+      t:`Crisis de ${NOMBRE_ORG[o]}`,
+      d:s.crisis.length>=2
+        ? "Es el segundo episodio. Sin alguien que sepa intervenir, de este no vuelve."
+        : "La carga pasó la reserva. Un segundo episodio lo mata.",
       op:[
-        tiene("medico") && {k:"intervenir", t:"Que intervenga el médico de guardia",
-          sub:"Corta el episodio y baja la carga a la mitad. Una vez por tratamiento.",
-          usa:"medico"},
+        tiene("medico") && !T.interv && {k:"intervenir", t:"Que intervenga el médico de guardia",
+          sub:"Corta el episodio y baja la carga a la mitad. Una vez por tratamiento."},
         {k:"suspender", t:"Suspender el tratamiento ahora",
-          sub:"Conservás lo que creció hasta hoy y cobrás lo que corresponda."},
+          sub:"Conservás lo que se logró hasta hoy."},
         {k:"seguir", t:"Seguir igual", sub:"El protocolo continúa como estaba."}
       ].filter(Boolean)};
   }
 
-  /* an organ heading for a crisis, with enough warning to do something */
+  /* un organo yendo a la crisis, con tiempo de hacer algo */
   for(const o of ORGANOS){
     if(visto["carga:"+o] || s.crisis.includes(o)) continue;
     if(s.carga[o] > s.reserva[o]*0.72){
       visto["carga:"+o]=1;
-      const quedan = tomasRestantes(T).length;
+      const quedan=tomasRestantes(T).length;
       return {k:"carga", org:o,
-        t:`${nom[o].replace("el ","El ")} va camino a la crisis`,
+        t:`${NOMBRE_ORG[o][0].toUpperCase()+NOMBRE_ORG[o].slice(1)} va camino a la crisis`,
         d:`Carga ${Math.round(s.carga[o])} sobre una reserva de ${Math.round(s.reserva[o])}.`+
-          (quedan?` Quedan ${quedan} tomas por aplicar.`:` No quedan tomas, pero lo que ya entró sigue actuando.`),
+          (quedan?` Quedan ${quedan} tomas por aplicar.`:" No quedan tomas, pero lo que entró sigue actuando."),
         op:[
           quedan && {k:"saltear", t:"Saltear la próxima toma",
-            sub:`Pierde una de las ${quedan} que quedan. El crecimiento se resiente.`},
+            sub:`Pierde una de las ${quedan} que quedan.`},
           {k:"proteger", t:"Agregar protector al resto del protocolo",
-            sub:"N‑acetilcisteína en cada toma que quede. Cuesta plata y un día.", costo:9000, dias:1},
+            sub:"N-acetilcisteína en cada toma que quede.", costo:9000, dias:1},
           {k:"suspender", t:"Suspender el tratamiento ahora", sub:"Cortar por lo sano."},
           {k:"seguir", t:"Seguir igual", sub:"Aguantar y ver."}
         ].filter(Boolean)};
     }
   }
 
-  /* the subject asks you to stop */
+  /* el sujeto pide parar */
   if(!visto.dolor && (s.dano||{}).nervioso > 30){
     visto.dolor=1;
     return {k:"dolor", t:"El sujeto pide parar",
@@ -1583,36 +1819,44 @@ function detectar(s, T){
         {k:"seguir", t:"Explicarle y continuar", sub:"Firmó. El protocolo sigue."},
         {k:"analgesia", t:"Darle analgesia y continuar",
           sub:"Lo calma, pero suma carga nerviosa.", costo:14000},
-        {k:"suspender", t:"Suspender el tratamiento", sub:"Conservás lo que creció hasta hoy."}
+        {k:"suspender", t:"Suspender el tratamiento", sub:"Conservás lo logrado."}
       ]};
   }
 
-  /* bone that cannot carry the muscle being hung off it */
-  const mus=s.etapas["Masa muscular"]||0, hue=s.etapas["Densidad ósea"]||0;
-  if(!visto.fractura && mus>hue+1){
-    visto.fractura=1;
-    return {k:"fractura", t:"Riesgo de fractura",
-      d:`La masa muscular va en etapa ${mus} y el hueso en ${hue}. El esqueleto no acompaña.`,
+  /* el crecimiento tocó un techo que se puede destrabar */
+  for(const [key,d] of Object.entries(s.detalle||{})){
+    if(!d.tope || visto["tope:"+key]) continue;
+    visto["tope:"+key]=1;
+    const [id,prop]=key.split("|");
+    const riego = d.tope==="riego";
+    return {k:"tope", t:`${nombreSlot(id)} dejó de crecer`,
+      d:riego
+        ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba la irrigación, no pasa de acá."
+        : "El hueso no acompaña el volumen que le estás colgando encima. Si sigue, se parte.",
       op:[
-        {k:"suspender", t:"Suspender antes de que se parta algo", sub:"Lo que creció se queda."},
-        {k:"seguir", t:"Seguir y aceptar la lesión",
-          sub:"Si se fractura, el contrato cae y el sujeto queda peor."}
+        {k:riego?"riego":"hueso",
+         t:riego?"Agregar minoxidil al resto del protocolo":"Agregar calcitriol al resto del protocolo",
+         sub:riego?"Abre el capilar y destraba el crecimiento. Cuesta plata y un día."
+                  :"Mineraliza el hueso para que pueda sostenerlo. Cuesta plata y un día.",
+         costo:riego?12000:10000, dias:1},
+        {k:"suspender", t:"Suspender acá", sub:"Quedarte con lo que hay."},
+        {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."}
       ]};
   }
 
-  /* a visible trait nobody asked for, early enough to brake it */
-  for(const g of RASGOS){
-    if(visto["col:"+g.n] || g.vis>4) continue;
-    const et=s.etapas[g.n]||0;
-    if(et>=1 && et<g.vis && !T.pedido.includes(g.n)){
-      visto["col:"+g.n]=1;
-      return {k:"colateral", rasgo:g.n,
-        t:`Aparece ${g.n.toLowerCase()}`,
-        d:`Nadie lo pidió. Va en etapa ${et} y se nota a simple vista desde la ${g.vis}.`,
+  /* algo que nadie pidió, todavía a tiempo de frenarlo */
+  for(const d of desvios(s)){
+    const key=d.id+"|"+d.prop;
+    if(visto["col:"+key]) continue;
+    if(T.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)) continue;
+    const umbral=visibleDesde(d.id,d.prop);
+    if(umbral<=4 && Math.abs(d.etapa)>=1 && Math.abs(d.etapa)<umbral){
+      visto["col:"+key]=1;
+      return {k:"colateral",
+        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${d.etapa>0?"+":""}${d.etapa}`,
+        d:`Nadie lo pidió. Se nota a simple vista desde ±${umbral}, y va en ${Math.abs(d.etapa)}.`,
         op:[
-          {k:"finasterida", t:"Agregar finasterida al resto del protocolo",
-            sub:"Frena cartílago craneal y dermis. Cuesta plata y un día.", costo:11000, dias:1},
-          {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo que creció."},
+          {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo logrado."},
           {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}
         ]};
     }
@@ -1776,6 +2020,7 @@ function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco();
 
 
 
+
 const ORIGENES = [
   {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90, tratos:3, calor:0,
    nota:"Historia clínica completa y consentimiento firmado."},
@@ -1808,19 +2053,19 @@ function rango(valor, info){
   return `${(valor-err).toFixed(2)} a ${(valor+err).toFixed(2)}`;
 }
 
-/** Traits already installed, as a short line. */
-const rasgosDe = s =>
-  RASGOS.filter(g=>(s.etapas[g.n]||0)>0).map(g=>`${g.n} et.${s.etapas[g.n]}`);
+/** What has already been done to them, as short lines. */
+const rasgosDe = s => desvios(s).map(d=>
+  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${d.etapa>0?"+":""}${d.etapa}`);
 
-/** Clearance raises the reserve the subject brings to the next protocol. */
+/** A bigger liver and kidney filter more, so the subject takes more next time. */
 function bonoReserva(s){
-  const et = (s.etapas||{})["Capacidad de depuración"]||0;
-  return 1 + et*SINERGIA["Capacidad de depuración"].reserva;
+  const e=(s.etapa||{});
+  const et = Math.max(0, ((e["higado|tamano"]||0) + (e["rinon:i|tamano"]||0))/2);
+  return 1 + et*0.12;
 }
 /** A denser capillary bed delivers more of every later dose. */
 function bonoEntrega(s){
-  const et = (s.etapas||{})["Vascularización"]||0;
-  return 1 + et*SINERGIA["Vascularización"].entrega;
+  return 1 + Math.max(0,(s.etapa||{})["vasos|irrigacion"]||0)*0.08;
 }
 const agotado = s => !s.vivo || s.usos>=s.firmados ||
   ORGANOS.some(o=>s.reserva[o] < 28);
@@ -1943,10 +2188,10 @@ const G = {
   // every reagent starts at zero except the opening formula
   partes:Object.fromEntries(Object.keys(CAT).map(k=>[k,0])),
   purificado:{},
-  ph:7.2, via:"local", guia:"cartilago/distal", sel:0, tomas:4, cada:2, dosis:1.0,
+  ph:7.2, via:"local", guia:"dedosmano:i", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
-  buscar:"", sistema:null, fam:{regulador:1, andamio:1},
-  sujeto:null, log:null, res:null, dia:0, tab:"vit", seco:false,
+  buscar:"", tejido:null, fam:{tamano:1, andamio:1},
+  sujeto:null, log:null, res:null, dia:0, tab:"cue", seco:false, barrido:null, comparar:null,
   enCurso:null, evento:null, sandbox:false
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
@@ -2006,24 +2251,6 @@ function borrarFormula(i){ G.formulas.splice(i,1); guardar(); renderBanco(); }
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
-
-/* ---------- barra fija ---------- */
-function renderFija(){
-  const c=costo(), caro=c>G.caja;
-  const act=Object.entries(G.partes).filter(([k,d])=>d>0).length;
-  $("#fija").className = caro?"on caro":"on";
-  $("#fija").innerHTML=`
-    <div class="f1"><b>${fmt(c)}</b>
-      <s>${caro?"no te alcanza":"materiales del protocolo"}</s></div>
-    <div class="f2">
-      <span>reactivos <i>${act}</i></span>
-      <span>dosis total <i>${(G.dosis*G.tomas).toFixed(1)} DP</i></span>
-      <span>tomas <i>${G.tomas}</i></span>
-      <span>último día <i>${(G.tomas-1)*G.cada}</i></span>
-      <span>pH <i>${G.ph.toFixed(1)}</i></span>
-      <span>en tejido <i>${fmt(costoSeco())}</i></span>
-    </div>`;
-}
 function hud(){
   $("#h-fecha").textContent=G.sandbox?"LABORATORIO LIBRE":fCorta(G.fecha);
   $("#h-caja").textContent=G.sandbox?"":fmt(G.caja);
@@ -2156,455 +2383,584 @@ function fijarA(){
   renderExp();
 }
 function escalaEtapas(){
-  return `<div class="card"><h3>Escala de etapas</h3><div style="color:var(--dim);font-size:11.5px">
+  return `<div class="card"><h3>La escala</h3><div style="color:var(--dim);font-size:11.5px">
+    <p style="margin:0 0 7px">Toda propiedad de toda pieza va de −4 a +4, y 0 es una persona
+    sin tratar. El signo es la dirección: se puede alargar un dedo y también acortarlo.</p>
     <table class="izq">
-      <tr><td>0</td><td>sin cambios</td></tr>
-      <tr><td>1</td><td>solo aparece en una radiografía</td></tr>
-      <tr><td>2</td><td>un médico lo mide, nadie lo nota mirando</td></tr>
-      <tr><td>3</td><td>se nota si se presta atención</td></tr>
-      <tr><td>4</td><td>se ve de lejos</td></tr>
-    </table></div></div>`;
+      <tr><td>±1</td><td>solo aparece en un análisis</td></tr>
+      <tr><td>±2</td><td>un médico lo mide, nadie lo nota mirando</td></tr>
+      <tr><td>±3</td><td>se nota si se presta atención</td></tr>
+      <tr><td>±4</td><td>se ve de lejos</td></tr>
+    </table>
+    <p style="margin:7px 0 0">Si una pieza se ve o no a cada etapa depende de cuál sea: un cambio
+    en la nariz se nota mucho antes que el mismo cambio en la columna.</p>
+    </div></div>`;
 }
 function glosar(txt){
   let out=esc(txt);
   for(const k of Object.keys(GLOS).sort((a,b)=>b.length-a.length)){
     const pal=GLOS[k][0]; if(pal.length<4) continue;
-    const re=new RegExp("(?<![\\w>])("+pal.replace(/[.*+?^${}()|[\]\\]/g,"\\__SCRIPT__")+")(?![\\w<])","i");
+    const re=new RegExp("(?<![\\w>])("+pal.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")(?![\\w<])","i");
     if(re.test(out) && !out.includes("verG('"+k+"')"))
       out=out.replace(re,`<span class="g" onclick="verG('${k}')">$1</span>`);
   }
   return out;
 }
-function fichaRasgo(n){
-  const r=RASGOS.find(x=>x.n===n); if(!r) return "";
-  return `<div class="card"><h3>Qué te piden exactamente</h3><div>
-    <div style="font-size:13px;color:var(--phos);margin-bottom:4px">${g(r.n)}</div>
-    <p style="margin:0 0 9px;font-size:12px;color:var(--dim)">${GLOS[r.n]?GLOS[r.n][1].replace(/<\/?b>/g,""):""}</p>
-    <div class="det"><div class="kv"><span>Vive en</span><b>${g(r.c,NOMBRE_COMP[r.c])}</b></div>
-    <div class="kv"><span>Ficha completa</span><b><span class="g" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">abrir en el vadem\u00e9cum</span></b></div>
-      <div class="kv"><span>Se dispara con</span><b>${g(r.m)}</b></div>
-      <div class="kv"><span>Necesita andamio</span><b>${r.and?"sí":"no"}</b></div>
-      <div class="kv"><span>Se nota a simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
-      <div class="kv"><span>Reversible</span><b>${r.rev?"sí":"no, es permanente"}</b></div>
-      <div class="kv"><span>Crecimiento necesario por etapa</span>
-        <b>${r.u.join(" · ")}<span class="u">UR</span></b></div></div></div></div>`;
+/** The part a contract is about, and what moves it. */
+function fichaRasgo(par){
+  if(!par) return "";
+  const [id,prop]=par, pr=PROP[prop];
+  const {act}=alcanzan(id,prop);
+  return `<div class="card"><h3>La pieza <span>${esc(nombreSlot(id))}</span></h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">${esc(pr.d)}</p>
+    <div class="det">
+      <div class="kv"><span>Hecha de</span><b>${Object.entries(PIEZA[SLOT[id].k].tej)
+        .sort((x,y)=>y[1]-x[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
+      <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
+        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
+        ? "nunca, solo en un análisis":"etapa ±"+visibleDesde(id,prop)}</b></div>
+      <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
+      ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span>
+        <b>hace falta andamio</b></div>`:""}
+      <div class="kv"><span>Ficha completa</span>
+        <b><span class="g" onclick="verEje('${id}','${prop}')">abrir en el vademécum</span></b></div>
+    </div>
+    <p class="lbl" style="margin:10px 0 3px">Lo que la mueve</p>
+    ${act.slice(0,5).map(([k,r,v])=>`<div style="font-size:11px;padding:2px 0;color:var(--dim)">
+      ${esc(r.n)}<span style="float:right;color:${v<0?'var(--blood)':'var(--phos)'}">${
+      v>0?"↑":"↓"} ${Math.abs(v).toFixed(2)}</span></div>`).join("")}
+  </div></div>`;
 }
 
 /* ====== src/ui/bench.js ====== */
 /**
- * Bench screen: the mixer, saved formulas, dosimetry and the two kinds of run.
+ * The bench: build a compound, choose where it goes, and see what it would do
+ * before spending a subject on it.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-/* ---------- banco ---------- */
-const EXPL_VIA = {
- local:"Se inyecta directamente en la zona. Tres cuartos de la dosis quedan ahí y el resto se escapa a la circulación. Barata y precisa sin guía, pero solo sirve donde llegue una aguja.",
- iv:"Entra entera a la circulación y se reparte según la afinidad de cada reactivo. La que menos desperdicia y la que más colaterales produce si no la apuntás.",
- im:"Depósito en el músculo que se libera despacio. Llega un 85% y en rampa, así que el pico es más bajo y el sujeto lo tolera mejor.",
- oral:"El hígado destruye casi todo: pasa cerca del 10%, más algo si hay un vehículo lipofílico. Carísima en material, y la única que se puede dar sin que el sujeto lo sepa.",
- topica:"Crema sobre la piel. Casi nada cruza salvo que el compuesto sea muy lipofílico. Lentísima."
-};
-function preAnalisis(){
-  const av=[], act=Object.entries(G.partes).filter(([k,d])=>d>0);
-  if(!act.length) return [["bad","El vaso está vacío."]];
-  for(const [k] of act){ const [lo,hi]=CAT[k].ph;
-    if(G.ph<lo||G.ph>hi){ const f=Math.max(.05,1-Math.min(Math.abs(G.ph-lo),Math.abs(G.ph-hi))*.55);
-      av.push([f<.6?"bad":"",`${CAT[k].n} conserva solo el ${Math.round(f*100)}% de su potencia: su ventana es pH ${lo}–${hi}`
-        +(f<.6&&["regulador","inhibidor"].includes(CAT[k].mec)?" · va a generar un subproducto":"")]); } }
-  const mecs=act.map(([k])=>CAT[k].mec);
-  if(!mecs.includes("regulador")&&!mecs.includes("inhibidor"))
-    av.push(["bad","No hay carga activa: solo vehículos o material. No va a pasar nada."]);
-  if(mecs.includes("regulador")&&!mecs.includes("andamio"))
-    av.push(["","Regulador sin andamio: el cuerpo recibe la orden y no tiene material. Se frena enseguida."]);
-  if(G.via==="oral"&&!act.some(([k])=>CAT[k].lip>.7))
-    av.push(["","Vía oral sin vehículo lipofílico: el hígado va a destruir casi todo."]);
-  return av;
-}
-function proyectar(){
-  const {ef}=componer(G.partes,G.ph,G.purificado);
-  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
-  const frac=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
-  const filas=[];
-  for(const [clave,mapa] of Object.entries(frac)){
-    const r=ef[clave].r, tot=Object.values(mapa).reduce((a,b)=>a+b,0);
-    if(tot<0.002) continue;
-    filas.push({nombre:r.n,mec:r.mec,mapa,tot});
-  }
-  return filas;
-}
-function filaReparto(kk,fr,total){
-  return `<div class="proy"><div class="t"><span>${g(kk,NOMBRE_COMP[kk])}</span>
-    <b>${(fr*100).toFixed(1)}%</b></div>
-    <div class="track"><i style="width:${Math.min(100,fr/total*100)}%"></i></div></div>`;
-}
-function fichaRx(k){
-  const r=CAT[k], afs=Object.entries(r.af).sort((a,b)=>b[1]-a[1]), cg=Object.entries(r.carga||{});
-  return `<div class="det">
-    <div style="color:var(--ink);margin-bottom:6px">${g(r.mec)}: ${GLOS[r.mec][1].replace(/<[^>]+>/g,"")}</div>
-    ${afs.length?`<div class="kv"><span>${g("afinidad","Afinidad tisular")}</span><b></b></div>
-      ${afs.map(([c,v])=>`<div style="font-size:10.5px;color:var(--dim)">${NOMBRE_COMP[c]}
-        <span style="float:right;color:var(--bone)">${v.toFixed(2)}<span class="u">de 1</span></span></div>
-        <div class="minib"><i style="width:${v*100}%"></i></div>`).join("")}`
-      :`<div class="kv"><span>${g("afinidad","Afinidad tisular")}</span><b>ninguna, no actúa solo</b></div>`}
-    <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}<span class="u">índice 0–100</span></b></div>
-    <div class="kv"><span>${g("vidamedia","Vida media")}</span><b>${r.vm}<span class="u">h</span> ${r.vm>48?"(muy larga)":r.vm<8?"(corta, hace pico)":""}</b></div>
-    <div class="kv"><span>${g("lipofilia","Lipofilia")}</span><b>${r.lip.toFixed(2)} ${r.lip>.7?"— cruza barreras":r.lip<.2?"— necesita inyección":""}</b></div>
-    <div class="kv"><span>Ventana de ${g("ph","pH")}</span><b>${r.ph[0]} – ${r.ph[1]}</b></div>
-    <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
-    <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
-      purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
-    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
-}
-
-/* ---------- el estante: 40 reactivos que tienen que caber en un telefono ---------- */
-
-/** Reagents currently in the glass, whatever the filter says. */
+/* ---------- el estante ---------- */
 function enVaso(){ return Object.keys(CAT).filter(k=>G.partes[k]>0); }
-
-/** Purity as it stands today: the catalogue value, or what the chemist bought. */
 const purezaReal = k => purezaDe(k) || CAT[k].pur;
-
-/** Does this reagent survive the search box and the system filter? */
 function pasaFiltro(k){
   const r=CAT[k], q=(G.buscar||"").toLowerCase().trim();
-  if(q && !(r.n.toLowerCase().includes(q) || r.nota.toLowerCase().includes(q)
-            || r.mec.includes(q))) return false;
-  if(G.sistema){
-    const dianas=SISTEMA[G.sistema];
-    if(!dianas.some(c=>(r.af[c]||0)>0)) return false;
-  }
+  if(q && !(r.n.toLowerCase().includes(q) || r.nota.toLowerCase().includes(q))) return false;
+  if(G.tejido && !(r.af[G.tejido]>0)) return false;
   return true;
 }
 function buscador(){
   return `<input id="rx-q" class="busca" placeholder="Buscar reactivo" value="${esc(G.buscar||"")}"
       oninput="G.buscar=this.value;renderBanco();foco()">
     <div class="chips">
-      <button class="pick ${!G.sistema?'on':''}" onclick="G.sistema=null;renderBanco()">Todos</button>
-      ${Object.keys(SISTEMA).map(n=>`<button class="pick ${G.sistema===n?'on':''}"
-        onclick="G.sistema=G.sistema==='${esc(n)}'?null:'${esc(n)}';renderBanco()">${esc(n)}</button>`).join("")}
+      <button class="pick ${!G.tejido?'on':''}" onclick="G.tejido=null;renderBanco()">Todos</button>
+      ${TEJIDOS.map(t=>`<button class="pick ${G.tejido===t?'on':''}"
+        onclick="G.tejido=G.tejido==='${t}'?null:'${t}';renderBanco()">${NOMBRE_TEJ[t]}</button>`).join("")}
     </div>
-    ${G.sistema?`<div class="leyenda" style="margin:0 0 8px">Solo los reactivos que llegan a
-      ${esc(G.sistema.toLowerCase())}. Protectores y vehículos no tienen diana, así que no aparecen.</div>`:""}`;
+    ${G.tejido?`<div class="leyenda" style="margin:0 0 8px">En las familias de abajo, solo lo que
+      llega a ${NOMBRE_TEJ[G.tejido]}. Lo que ya está en el vaso se muestra siempre.</div>`:""}`;
 }
-
-/** One reagent row. `vaso` rows ignore the filter so nothing in the mix hides. */
 function filaRx(claves, vaso){
   if(!claves.length) return "";
   return (vaso?`<div class="fam-h vaso"><b>En el vaso</b><span>${claves.length}</span></div>`:"")
     + claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
       return `<div class="rx ${d>0?'active':''}">
         <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
-          <b>${r.n}</b><i><span class="mec">${r.mec}</span>${esc(r.nota)}</i></div>
+          <b>${r.n}</b><i>${ejesTxt(r)}${esc(r.nota)}</i></div>
         <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
           <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
       ${ab?fichaRx(k):""}`}).join("");
 }
+
+/** What a reagent moves, as a chip: the axis and which way. */
+function ejesTxt(r){
+  if(!r.ejes) return `<span class="mec">${r.mec}</span>`;
+  return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${PROP[p].n.toLowerCase()}</span>`).join("");
+}
 function familia(mec,titulo,para){
-  const todos=enEstante().filter(k=>CAT[k].mec===mec);
+  const todos=enEstante().filter(k=>CAT[k].fam===mec);
   const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
   const usados=todos.filter(k=>G.partes[k]>0).length;
   if(!visibles.length && !usados) return "";
-  const abierta = !!G.fam[mec] || !!(G.buscar||"").trim() || !!G.sistema;
+  const abierta = !!G.fam[mec] || !!(G.buscar||"").trim() || !!G.tejido;
   return `<div class="fam-h ${abierta?'on':''}" onclick="G.fam['${mec}']=!G.fam['${mec}'];renderBanco()">
       <b>${titulo}</b><i>${para}</i>
       <span>${visibles.length}${usados?` · ${usados} en uso`:""}</span></div>
     ${abierta?filaRx(visibles,false):""}`;
 }
-
-/** Keep the caret in the search box across the re-render. */
-function foco(){ const e=document.querySelector("#rx-q");
+function fichaRx(k){
+  const r=CAT[k];
+  const tej=Object.entries(r.af).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  return `<div class="det">
+    ${r.ejes?`<div class="kv"><span>Mueve</span><b>${r.ejes.map(([p,d,w])=>
+      `${PROP[p].n.toLowerCase()} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>`
+    :`<div class="kv"><span>Función</span><b>${r.mec}</b></div>`}
+    ${tej.length?`<div class="kv"><span>Llega a</span><b>${tej.map(([t,v])=>
+      `${NOMBRE_TEJ[t]} ${v.toFixed(2)}`).join(" · ")}</b></div>`:""}
+    <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}</b></div>
+    <div class="kv"><span>${g("vm","Vida media")}</span><b>${r.vm} h</b></div>
+    <div class="kv"><span>${g("lip","Lipofilia")}</span><b>${r.lip.toFixed(2)}</b></div>
+    <div class="kv"><span>${g("ph","Ventana de pH")}</span><b>${r.ph[0]} a ${r.ph[1]}</b></div>
+    <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
+      purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
+    <div class="kv"><span>${g("carga","Castiga")}</span><b>${Object.keys(r.carga||{}).length
+      ? Object.entries(r.carga).map(([o,v])=>`${NOMBRE_ORG[o]} ${v}`).join(" · ") : "nada"}</b></div>
+    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
+}
+function foco(){ const e=$("#rx-q");
   if(e){ const v=e.value; e.focus(); e.setSelectionRange(v.length,v.length); } }
 
-/* ---------- vademecum: el catalogo de rasgos ---------- */
-
-/** Which reagents can reach this trait, read off their affinities. */
-function alcanzan(rasgo){
-  const sig=Object.entries(CAT).filter(([,r])=>r.mec===rasgo.m && (r.af[rasgo.c]||0)>0)
-    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
-  const mat=Object.entries(CAT).filter(([,r])=>r.mec==="andamio" && (r.af[rasgo.c]||0)>0)
-    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
-  const amp=Object.entries(CAT).filter(([,r])=>r.mec==="potenciador" && (r.af[rasgo.c]||0)>0)
-    .sort((a,b)=>b[1].af[rasgo.c]-a[1].af[rasgo.c]);
-  return {sig,mat,amp};
-}
-function verRasgo(n){
-  const r=RASGOS.find(x=>x.n===n); if(!r) return;
-  const {sig,mat,amp}=alcanzan(r);
-  const lista=(t,arr)=>arr.length?`<div class="kv"><span>${t}</span><b></b></div>`+
-    arr.map(([k,x])=>`<div style="font-size:10.5px;color:var(--dim);padding-left:8px">${esc(x.n)}
-      <span style="float:right;color:var(--bone)">${x.af[r.c].toFixed(2)}</span></div>`).join(""):"";
-  const dep=(DEPENDE[r.n]||[]).map(d=>`${d.de} en etapa ${d.et} o más`);
-  const par=ANTAGONISTAS.find(p=>p.includes(r.n));
-  document.querySelector("#sh-t").textContent=r.n;
-  document.querySelector("#sh-b").innerHTML=`
-    <p style="margin:0 0 10px">${esc(r.d)}</p>
-    <div class="det">
-      <div class="kv"><span>Vive en</span><b>${NOMBRE_COMP[r.c]}</b></div>
-      <div class="kv"><span>Se dispara con</span><b>${r.m}</b></div>
-      <div class="kv"><span>Material</span><b>${r.and?"necesita andamio":"no necesita"}</b></div>
-      <div class="kv"><span>Umbrales</span><b>${r.u.join(" · ")}<span class="u">UR</span></b></div>
-      <div class="kv"><span>A simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
-      <div class="kv"><span>Al suspender</span><b>${r.rev?"revierte":"es permanente"}</b></div>
-      ${dep.length?`<div class="kv"><span>Exige</span><b>${dep.join(", ")}</b></div>`:""}
-      ${par?`<div class="kv"><span>Compite con</span><b>${par.find(x=>x!==r.n)}</b></div>`:""}
-    </div>
-    <div class="det" style="margin-top:8px">
-      ${lista("Lo disparan",sig)}${lista("Material",mat)}${lista("Lo amplifican",amp)}
-    </div>`;
-  document.querySelector("#sheet").classList.add("on");
-}
-function verVademecum(){
-  const porSist={};
-  for(const r of RASGOS){
-    const sis=Object.keys(SISTEMA).find(n=>SISTEMA[n].includes(r.c))||"Otros";
-    (porSist[sis]=porSist[sis]||[]).push(r);
-  }
-  document.querySelector("#sh-t").textContent="Vadem\u00e9cum";
-  document.querySelector("#sh-b").innerHTML=
-    `<p style="margin:0 0 10px">Todo lo que un cuerpo puede hacer con este catálogo.
-      Tocá un rasgo para ver con qué se consigue.</p>`+
-    Object.entries(porSist).map(([sis,rs])=>`
-      <p class="lbl" style="margin:10px 0 4px">${esc(sis)}</p>
-      ${rs.map(r=>`<div class="vd" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">
-        <b>${esc(r.n)}</b><i>${esc(r.d)}</i></div>`).join("")}`).join("");
-  document.querySelector("#sheet").classList.add("on");
-}
-
-/* ---------- barrido: la herramienta de laboratorio del sandbox ---------- */
-const BARRIDOS = {
-  dosis:{n:"Dosis por toma", u:"DP", v:[0.4,0.8,1.2,1.6,2.0,2.6,3.2,4.0]},
-  tomas:{n:"Número de tomas", u:"", v:[1,2,3,4,6,8,12,16]},
-  cada: {n:"Intervalo", u:"días", v:[1,2,3,4,5,6]},
-  ph:   {n:"pH de la mezcla", u:"", v:[5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5]}
-};
-/** Run the same protocol over a range of one parameter and tabulate it. */
-function barrer(par){
-  const campo=BARRIDOS[par], filas=[];
-  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
-  for(const v of campo.v){
-    const tomas = par==="tomas"?v:G.tomas, cada = par==="cada"?v:G.cada;
-    const s=nuevoSujeto("BARRIDO",30,true);
-    tratar(s, G.partes, par==="ph"?v:G.ph, G.via,
-      Array.from({length:tomas},(_,i)=>i*cada),
-      par==="dosis"?v:G.dosis, guia, G.usaGuia?0.9:0, 30, {pureza:G.purificado});
-    const et=Object.entries(s.etapas).filter(([,x])=>x>0);
-    filas.push({v, et, carga:Math.max(...Object.values(s.cargaPico)),
-      crisis:s.crisis.length, vivo:s.vivo});
-  }
-  G.barrido={par, filas}; renderBanco();
-}
-function tarjetaBarrido(){
-  const b=G.barrido;
-  return `<div class="card"><h3>Barrido <span>una variable por vez</span></h3><div>
-    <div class="leyenda" style="margin-top:0">Corre el protocolo actual variando un solo parámetro,
-      sobre el sujeto patrón. Es la forma de ver una curva en vez de un punto.</div>
-    <div class="chips">${Object.entries(BARRIDOS).map(([k,c])=>
-      `<button class="pick ${b&&b.par===k?'on':''}" onclick="barrer('${k}')">${c.n}</button>`).join("")}</div>
-    ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
-        <th>etapas</th><th>carga</th></tr>
-      ${b.filas.map(f=>`<tr><td>${f.v}</td>
-        <td>${f.et.length?f.et.map(([n,x])=>n.split(" ")[0].toLowerCase()+" "+x).join(", "):"—"}</td>
-        <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
-      </table>`:""}
+/* ---------- elegir la pieza ---------- */
+function selectorPieza(){
+  const grupos={};
+  for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
+  return `<div class="card"><h3>Dónde ${G.guia?`<span>${nombreSlot(G.guia)}</span>`:""}</h3><div>
+    <div class="leyenda" style="margin-top:0">Elegí la pieza que querés tratar. Lo que se escape
+      va a parar a todo lo que esté hecho del mismo tejido, que es de donde salen los efectos
+      que nadie pidió.</div>
+    ${Object.entries(grupos).map(([gr,sls])=>`
+      <p class="lbl" style="margin:9px 0 4px">${gr}</p>
+      <div class="chips">${sls.map(sl=>`<button class="pick ${G.guia===sl.id?'on':''}"
+        onclick="G.guia='${sl.id}';renderBanco()">${esc(cortoSlot(sl.id))}</button>`).join("")}</div>`).join("")}
   </div></div>`;
 }
-function renderBanco(){
-  const av=preAnalisis(), filas=proyectar();
-  const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
-  const dianas=[...new Set(regs.flatMap(([k])=>Object.keys(CAT[k].af)))];
-  const act=Object.entries(G.partes).filter(([k,d])=>d>0);
-  $("#s-banco").innerHTML=`
-  ${G.formulas.length?`<div class="card"><h3>Fórmulas guardadas <span>${G.formulas.length}</span></h3><div>
-    ${G.formulas.map((f,i)=>`<div class="frm">
-      <div onclick="cargarFormula(${i})"><b>${esc(f.nombre)}</b>
-        <i>${Object.entries(f.partes).filter(([,d])=>d>0).map(([k])=>CAT[k].n.split(" ")[0]).join(" + ")}
-        · ${VIAS[f.via].n.toLowerCase()} · ${f.tomas}×${f.dosis.toFixed(2)} DP · ${f.fecha}</i></div>
-      <button onclick="borrarFormula(${i})">✕</button></div>`).join("")}
-  </div></div>`:""}
 
+/* ---------- proyección ---------- */
+function proyectar(){
+  const {ef}=componer(G.partes,G.ph,G.purificado);
+  const act=Object.entries(ef).filter(([,o])=>o.r.mec==="activo");
+  if(!act.length) return null;
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
+  const fr=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
+  const por={};
+  for(const [clave,o] of Object.entries(ef)){
+    if(o.r.mec!=="activo") continue;
+    for(const [id,x] of Object.entries(fr[clave]||{}))
+      for(const [prop,dir,peso] of o.r.ejes){
+        const f=fraccion(o.r.af,id,prop); if(f<=0) continue;
+        const key=id+"|"+prop;
+        por[key]=(por[key]||0)+x*(o.r.pot/100)*dir*peso*f;
+      }
+  }
+  return Object.entries(por).filter(([,v])=>Math.abs(v)>0.02)
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+}
+function tarjetaProyeccion(){
+  const p=proyectar();
+  if(!p) return `<div class="card"><h3>Hacia dónde apunta</h3><div>
+    <div class="empty" style="padding:14px">No hay ningún reactivo activo en el vaso.
+      Agregá uno de las primeras cinco familias.</div></div></div>`;
+  const tope=Math.abs(p[0][1]);
+  return `<div class="card"><h3>Hacia dónde apunta <span>reparto relativo</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Esto es a dónde va la dosis y en qué sentido empuja,
+      no cuánto va a lograr. Lo que termina pasando depende de la dosis, las tomas y el sujeto.</div>
+    ${p.slice(0,9).map(([k,v])=>{const [id,prop]=k.split("|");
+      return `<div class="pr">
+        <span class="pr-n">${esc(nombreSlot(id))}</span>
+        <span class="pr-p ${v>0?'sube':'baja'}">${v>0?"↑":"↓"} ${PROP[prop].n.toLowerCase()}</span>
+        <span class="pr-b"><i class="${v>0?'sube':'baja'}"
+          style="width:${Math.round(Math.abs(v)/tope*100)}%"></i></span></div>`}).join("")}
+    ${p.length>9?`<div class="leyenda">y ${p.length-9} más, todos por debajo de eso.</div>`:""}
+  </div></div>`;
+}
+
+/* ---------- la pantalla ---------- */
+function renderBanco(){
+  $("#s-banco").innerHTML=`
   <div class="card"><h3>Reactivos <span>${fmt(costo())}</span></h3><div>
-    <button class="gh" style="margin:0 0 8px" onclick="verVademecum()">Vadem\u00e9cum \u00b7 ${RASGOS.length} rasgos y qu\u00e9 los produce</button>
+    <button class="gh" style="margin:0 0 8px" onclick="verVademecum()">Vademécum ·
+      ${SLOTS.length} piezas y ${PROPIEDADES.length} propiedades</button>
     ${buscador()}
     ${filaRx(enVaso(),true)}
-    ${FAMILIAS.map(([mec,titulo,para])=>familia(mec,titulo,para)).join("")}
-    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega, cuánto dura y qué órganos castiga.
+    ${FAMILIAS.map(([m,t,p])=>familia(m,t,p)).join("")}
+    <div class="leyenda">Tocá el nombre para ver a qué tejidos llega y qué órganos castiga.
       El orden de las familias es el orden en que se arma una fórmula.</div>
   </div></div>
 
-  <div class="card"><h3>${g("ph","Síntesis")}</h3><div>
-    <p class="lbl">pH de la mezcla <span class="val">${G.ph.toFixed(1)}</span></p>
-    <input type="range" min="4" max="9.5" step="0.1" value="${G.ph}" oninput="G.ph=+this.value;renderBanco()">
-    ${act.length?`<p class="lbl" style="margin-top:8px">Ventanas de estabilidad</p>
-      ${act.map(([k])=>{const [lo,hi]=CAT[k].ph, L=x=>(x-4)/5.5*100;
-        return `<div class="phwin"><u style="left:${L(lo)}%;width:${L(hi)-L(lo)}%"></u>
-          <s style="left:${L(G.ph)}%"></s><em>${CAT[k].n} · ${lo}–${hi}</em></div>`}).join("")}`:""}
-    ${av.map(([c,t])=>`<div class="warn ${c}">${glosar(t)}</div>`).join("")}
+  <div class="card"><h3>Síntesis</h3><div>
+    <div class="kv"><span>${g("ph","pH de la mezcla")}</span><b>${G.ph.toFixed(1)}</b></div>
+    <input type="range" min="4" max="9" step="0.1" value="${G.ph}"
+      oninput="G.ph=+this.value;renderBanco()">
+    ${ventanas()}
   </div></div>
 
   <div class="card"><h3>Administración</h3><div>
     <p class="lbl">${g("via","Vía")}</p>
-    <div class="row">${Object.entries(VIAS).map(([k,v])=>
-      `<button class="pick ${G.via===k?'on':''}" onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
-    <div class="leyenda" style="margin-top:6px">${esc(EXPL_VIA[G.via])}</div>
-    <p class="lbl" style="margin-top:12px">${g("guia","Guía de expresión")}
+    <div class="chips">${Object.entries(VIAS).map(([k,v])=>`<button class="pick ${G.via===k?'on':''}"
+      onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
+    <div class="leyenda">${textoVia()}</div>
+    <p class="lbl" style="margin-top:10px">${g("guia","Guía de expresión")}
       <span class="val">${G.sandbox?"sin costo":G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
-    <div class="row">
+    <div class="chips">
       <button class="pick ${!G.usaGuia?'on':''}" onclick="G.usaGuia=false;renderBanco()">Sin guía</button>
-      <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;G.guia=G.guia||'cartilago/distal';renderBanco()">Con guía</button></div>
-    ${(G.usaGuia||G.via==="local"||G.via==="topica")?`
-      <p class="lbl" style="margin-top:10px">${G.usaGuia?"Región objetivo":"Zona de aplicación"}</p>
-      <select onchange="G.guia=this.value;renderBanco()" style="width:100%;padding:7px;
-        background:var(--panel2);border:1px solid var(--line2);color:var(--ink);
-        font-family:var(--mono);font-size:11px">
-        ${(dianas.length?dianas:COMP.map(K)).map(c=>
-          `<option value="${c}" ${G.guia===c?"selected":""}>${NOMBRE_COMP[c]}</option>`).join("")}
-      </select>`:""}
+      <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;renderBanco()">Con guía</button></div>
+    <div class="leyenda">Con guía, nueve de cada diez partes de la dosis van a la pieza elegida.
+      Sin guía, se reparte por tejido y toca todo lo que esté hecho de lo mismo.</div>
   </div></div>
 
-  <div class="card"><h3>${g("pauta","Pauta")}</h3><div>
-    <p class="lbl">${g("dosis","Dosis por toma")} <span class="val">${G.dosis.toFixed(2)} ${g("DP","DP")}</span></p>
-    <input type="range" min="0.1" max="8" step="0.05" value="${G.dosis}" oninput="G.dosis=+this.value;renderBanco()">
-    <p class="lbl" style="margin-top:8px">Número de tomas <span class="val">${G.tomas}</span></p>
-    <input type="range" min="1" max="16" step="1" value="${G.tomas}" oninput="G.tomas=+this.value;renderBanco()">
-    <p class="lbl" style="margin-top:8px">Intervalo <span class="val">cada ${G.cada} día(s)</span></p>
-    <input type="range" min="1" max="6" step="1" value="${G.cada}" oninput="G.cada=+this.value;renderBanco()">
-    <div class="leyenda">Última toma el día ${(G.tomas-1)*G.cada}. La misma cantidad repartida en más
-      tomas da casi el mismo ${g("UR","crecimiento")} con bastante menos ${g("carga","carga")}.</div>
+  ${selectorPieza()}
+
+  <div class="card"><h3>Pauta</h3><div>
+    <div class="kv"><span>Dosis por toma</span><b>${G.dosis.toFixed(2)}<span class="u">DP</span></b></div>
+    <input type="range" min="0.2" max="5" step="0.05" value="${G.dosis}"
+      oninput="G.dosis=+this.value;renderBanco()">
+    <div class="kv"><span>Tomas</span><b>${G.tomas}</b></div>
+    <input type="range" min="1" max="20" step="1" value="${G.tomas}"
+      oninput="G.tomas=+this.value;renderBanco()">
+    <div class="kv"><span>Una toma cada</span><b>${G.cada}<span class="u">días</span></b></div>
+    <input type="range" min="1" max="7" step="1" value="${G.cada}"
+      oninput="G.cada=+this.value;renderBanco()">
+    <div class="leyenda">Última toma el día ${(G.tomas-1)*G.cada}. Repartir la misma cantidad en más
+      tomas baja el pico de carga sin bajar la exposición total.</div>
   </div></div>
 
-  <div class="card"><h3>${g("proyeccion","Dosimetría")} <span>adónde va a parar</span></h3><div>
-    ${filas.length?filas.map(f=>{const ent=Object.entries(f.mapa).sort((a,b)=>b[1]-a[1]);
-      return `<div style="margin-bottom:11px"><div style="font-size:11.5px;color:var(--ink)">
-        ${esc(f.nombre)}<span class="mec" style="margin-left:4px">${f.mec}</span></div>
-        ${ent.map(([kk,fr])=>filaReparto(kk,fr,f.tot)).join("")}</div>`}).join("")
-      :`<div style="color:var(--faint);font-size:11.5px">No llega carga activa a ningún tejido.</div>`}
-    <div class="leyenda">Qué fracción de la dosis de cada reactivo termina en cada tejido.<br><br>
-      <b style="color:var(--bone)">crecimiento pedido (UR) ≈ fracción × potencia × dosis × vida media ÷ 16,6 × tomas</b><br>
-      Comparalo con los umbrales del expediente, que están en la misma unidad.</div>
-  </div></div>
-
+  ${tarjetaProyeccion()}
   ${G.sandbox?tarjetaBarrido():""}
 
   <div class="card"><h3>Probar</h3><div>
     <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
     <div class="leyenda" style="margin:7px 0 12px">${tiene("cultivos")&&G.sujetoSel
-      ? "Con el técnico de cultivos, el ensayo corre sobre tejido de "+G.sujetoSel+
-        ", así que predice mucho mejor lo que va a pasar. "
-      : ""}${g("seco","Cultivo de tejido")}: te da la corrida
-      completa sin gastar un sujeto. No muestra síntomas y usa tejido estándar, así que el sujeto real
-      se va a desviar. Probá acá todas las veces que quieras.</div>
+      ? "Con el técnico de cultivos el ensayo corre sobre tejido de "+G.sujetoSel+". "
+      : ""}${g("seco","Cultivo de tejido")}: te da la corrida completa sin gastar un sujeto.
+      Probá acá todas las veces que quieras.</div>
     <button class="go" onclick="ejecutar(false)"
       ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
       ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")
         :!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
         :costo()>G.caja?"Caja insuficiente":"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · 30 días"}</button>
-    <button class="gh" onclick="guardarFormula()">Guardar esta fórmula</button>
   </div></div>`;
-  hud(); renderFija();
+  fijaBanco();
 }
-function dosRx(k,v){ G.partes[k]=Math.max(0,Math.min(3,Math.round((G.partes[k]+v)*10)/10)); guardar(); renderBanco(); }
+function ventanas(){
+  const act=Object.entries(G.partes).filter(([,d])=>d>0);
+  if(!act.length) return `<div class="leyenda">El vaso está vacío.</div>`;
+  return `<p class="lbl" style="margin-top:9px">Ventanas de estabilidad</p>
+    ${act.map(([k])=>{const [lo,hi]=CAT[k].ph, dentro=G.ph>=lo&&G.ph<=hi;
+      const x=v=>((v-4)/5)*100;
+      return `<div class="phwin"><span>${CAT[k].n} · ${lo}-${hi}</span>
+        <u style="left:${x(lo)}%;width:${x(hi)-x(lo)}%"></u>
+        <s style="left:${x(G.ph)}%" class="${dentro?'':'mal'}"></s></div>`}).join("")}
+    <div class="leyenda">Fuera de su ventana, un reactivo se degrada y puede generar un
+      ${g("subproducto","subproducto")} que empuja al revés.</div>`;
+}
+function textoVia(){
+  return {local:"Se inyecta directo en la pieza elegida. Tres cuartos de la dosis quedan ahí.",
+    iv:"Todo entra a circulación y se reparte por tejido. Sin guía no apunta a nada.",
+    im:"Casi todo entra, con algo de preferencia por lo lipofílico.",
+    oral:"Barata y cómoda, pero solo pasa la décima parte. Sirve con lipofilia alta o ciclodextrina.",
+    topica:"Solo superficie. Casi nada entra, pero lo poco que entra queda donde se puso."}[G.via];
+}
+function dosRx(k,d){
+  G.partes[k]=Math.max(0,Math.round((G.partes[k]+d)*10)/10);
+  renderBanco();
+}
+function fijaBanco(){
+  const act=enVaso().length;
+  const c=costo(), caro=c>G.caja;
+  $("#fija").className = caro?"on caro":"on";
+  $("#fija").innerHTML=`<div class="f1"><b>${fmt(c)}</b><s>materiales del protocolo</s></div>
+    <div class="f2">reactivos <i>${act}</i> · dosis total <i>${(G.dosis*G.tomas).toFixed(1)} DP</i>
+      · tomas <i>${G.tomas}</i> · último día <i>${(G.tomas-1)*G.cada}</i><br>
+      pH <i>${G.ph.toFixed(1)}</i> · en tejido <i>${fmt(costoSeco())}</i></div>`;
+}
+
+/* ---------- barrido (solo en el laboratorio libre) ---------- */
+const BARRIDOS = {
+  dosis:{n:"Dosis por toma", u:"DP", v:[0.4,0.8,1.2,1.6,2.0,2.6,3.2,4.0]},
+  tomas:{n:"Número de tomas", u:"", v:[1,2,3,4,6,8,12,16]},
+  cada: {n:"Intervalo", u:"días", v:[1,2,3,4,5,6]},
+  ph:   {n:"pH de la mezcla", u:"", v:[5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5]}
+};
+function barrer(par){
+  const campo=BARRIDOS[par], filas=[];
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
+  for(const v of campo.v){
+    const tomas=par==="tomas"?v:G.tomas, cada=par==="cada"?v:G.cada;
+    const s=nuevoSujeto("BARRIDO",30,true);
+    tratar(s,G.partes,par==="ph"?v:G.ph,G.via,
+      Array.from({length:tomas},(_,i)=>i*cada),
+      par==="dosis"?v:G.dosis, guia, G.usaGuia?0.9:0, 30, {pureza:G.purificado});
+    filas.push({v, des:desvios(s), carga:Math.max(...Object.values(s.cargaPico)),
+      crisis:s.crisis.length, vivo:s.vivo});
+  }
+  G.barrido={par,filas}; renderBanco();
+}
+function tarjetaBarrido(){
+  const b=G.barrido;
+  return `<div class="card"><h3>Barrido <span>una variable por vez</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Corre el protocolo actual variando un solo parámetro,
+      sobre el sujeto patrón. Una curva en vez de un punto.</div>
+    <div class="chips">${Object.entries(BARRIDOS).map(([k,c])=>
+      `<button class="pick ${b&&b.par===k?'on':''}" onclick="barrer('${k}')">${c.n}</button>`).join("")}</div>
+    ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
+        <th>resultado</th><th>carga</th></tr>
+      ${b.filas.map(f=>`<tr><td>${f.v}</td>
+        <td>${f.des.length?f.des.slice(0,2).map(d=>cortoSlot(d.id).toLowerCase()+" "+
+          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+(d.etapa>0?"+":"")+d.etapa).join(", ")
+          +(f.des.length>2?" +"+(f.des.length-2):""):"—"}</td>
+        <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
+      </table>`:""}
+  </div></div>`;
+}
+
+/* ---------- vademécum ---------- */
+function alcanzan(id, prop){
+  const out={act:[],mat:[],amp:[]};
+  for(const [k,r] of Object.entries(CAT)){
+    const f=fraccion(r.af,id,prop), a=alcance(r.af,id);
+    if(r.mec==="activo" && f>0 && r.ejes.some(e=>e[0]===prop))
+      out.act.push([k,r,f*r.ejes.find(e=>e[0]===prop)[1]]);
+    else if(r.mec==="andamio" && a>0) out.mat.push([k,r,a]);
+    else if(r.mec==="potenciador" && a>0) out.amp.push([k,r,a]);
+  }
+  out.act.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
+  out.mat.sort((a,b)=>b[2]-a[2]); out.amp.sort((a,b)=>b[2]-a[2]);
+  return out;
+}
+function verPieza(id){
+  const p=PIEZA[SLOT[id].k];
+  const props=PROPIEDADES.filter(pr=>tieneProp(id,pr.k));
+  $("#sh-t").textContent=nombreSlot(id);
+  $("#sh-b").innerHTML=`
+    <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
+      .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
+      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
+      <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
+    ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
+      <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
+      <div class="vd" onclick="verEje('${id}','${pr.k}')">
+        <b>${nombreSlot(id)} · ${pr.n.toLowerCase()}</b>
+        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`;
+  $("#sheet").classList.add("on");
+}
+function verEje(id, prop){
+  const {act,mat,amp}=alcanzan(id,prop);
+  const pr=PROP[prop];
+  const lista=(t,arr,signo)=>arr.length?`<p class="lbl" style="margin:10px 0 3px">${t}</p>`+
+    arr.slice(0,8).map(([k,r,v])=>`<div style="font-size:11px;padding:2px 0;color:var(--dim)">
+      ${esc(r.n)}<span style="float:right;color:${signo&&v<0?'var(--blood)':'var(--bone)'}">${
+      signo?(v>0?"↑":"↓")+" "+Math.abs(v).toFixed(2):v.toFixed(2)}</span></div>`).join(""):"";
+  $("#sh-t").textContent=`${nombreSlot(id)} · ${pr.n.toLowerCase()}`;
+  $("#sh-b").innerHTML=`
+    <p style="margin:0 0 9px">${esc(pr.d)}</p>
+    <div class="det">
+      <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
+      <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
+      <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
+        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
+      <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
+      <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
+        ? "nunca, solo en un análisis" : "etapa ±"+visibleDesde(id,prop)}</b></div>
+      ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span><b>hace falta andamio</b></div>`:""}
+    </div>
+    ${lista("Lo mueven",act,1)}${NECESITA_ANDAMIO(prop,1)?lista("Material",mat):""}${lista("Lo amplifican",amp)}`;
+  $("#sheet").classList.add("on");
+}
+function verVademecum(){
+  const grupos={};
+  for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
+  $("#sh-t").textContent="Vademécum";
+  $("#sh-b").innerHTML=`<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
+    tiene. Todas suben y todas bajan. Tocá una para ver con qué se mueve.</p>`+
+    Object.entries(grupos).map(([gr,sls])=>`
+      <p class="lbl" style="margin:10px 0 4px">${esc(gr)}</p>
+      ${sls.map(sl=>`<div class="vd" onclick="verPieza('${sl.id}')">
+        <b>${esc(nombreSlot(sl.id))}</b>
+        <i>${PROPIEDADES.filter(p=>tieneProp(sl.id,p.k)).map(p=>p.n.toLowerCase()).join(" · ")}</i>
+      </div>`).join("")}`).join("");
+  $("#sheet").classList.add("on");
+}
 
 /* ====== src/ui/monitor.js ====== */
 /**
- * Monitor: a full read-out of the subject on any day of the treatment,
- * scrubbable forward and back.
+ * The monitor: thirty days of the subject's state, scrubbable, with the body
+ * map as its main view.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-/* ---------- mapa corporal ---------- */
+const $$ = q => document.querySelector(q);
+let reloj = null;
+
+const TABS = [["cue","Cuerpo"],["pro","Propiedades"],["cua","Cualidades"],
+              ["vit","Órganos"],["cmp","Compuesto"],["reg","Registro"]];
+
+/** Where each part sits on the figure. Systemic parts are listed below it. */
+const MAPA = {
+ "craneo":[94,8,32,24,10], "oreja:i":[83,16,9,15,4], "oreja:d":[128,16,9,15,4],
+ "ojo:i":[99,22,8,6,2], "ojo:d":[113,22,8,6,2], "nariz":[105,31,10,10,3],
+ "mandibula":[96,43,28,11,4], "lengua":[104,56,12,6,3],
+ "cuello":[101,63,18,10,3], "torax":[84,75,52,44,8], "columna":[105,75,10,62,4],
+ "abdomen":[88,121,44,28,7],
+ "brazo:i":[62,79,18,38,8], "brazo:d":[140,79,18,38,8],
+ "antebrazo:i":[64,119,14,34,6], "antebrazo:d":[142,119,14,34,6],
+ "mano:i":[61,155,20,16,6], "mano:d":[139,155,20,16,6],
+ "dedosmano:i":[61,173,20,12,4], "dedosmano:d":[139,173,20,12,4],
+ "muslo:i":[87,153,21,44,8], "muslo:d":[112,153,21,44,8],
+ "pantorrilla:i":[89,199,17,42,7], "pantorrilla:d":[114,199,17,42,7],
+ "pie:i":[85,243,21,14,5], "pie:d":[114,243,21,14,5],
+ "dedospie:i":[85,259,21,9,3], "dedospie:d":[114,259,21,9,3]
+};
+
+/** The strongest deviation on a part, which is what the map colours by. */
+function picoSlot(h, id){
+  let m=0;
+  for(const pr of PROPIEDADES){
+    const v=(h.etapa||{})[id+"|"+pr.k]||0;
+    if(Math.abs(v)>Math.abs(m)) m=v;
+  }
+  return m;
+}
+const colorEtapa = v => v===0 ? "#d9d4c4"
+  : v>0 ? `rgba(31,111,74,${(0.18+Math.abs(v)*0.2).toFixed(2)})`
+        : `rgba(179,38,30,${(0.18+Math.abs(v)*0.2).toFixed(2)})`;
 function mapa(h){
-  const ex={}; let top=1;
-  for(const c of COMP){ const k=K(c);
-    ex[k]=(h.auc[k+"|regulador"]||0)+(h.auc[k+"|inhibidor"]||0); top=Math.max(top,ex[k]); }
-  const col=k=>{const t=ex[k]/top; return t<0.02?"#d9d4c4":`rgba(31,111,74,${(0.12+t*0.78).toFixed(2)})`};
-  const Z=(k,el)=>`<g style="cursor:pointer" onclick="verG('${k}')">
-    <title>${NOMBRE_COMP[k]} · exposición ${Math.round(ex[k])}</title>${el}</g>`;
-  // mirrored pairs: the same region drawn on both sides of the body
-  const PAR=(k,izq,der)=>Z(k,izq+der);
-  // the silhouette is built from overlapping rounded primitives rather than one
-  // path: easier to keep readable at phone size, and each organ sits on top
-  return `<svg viewBox="0 0 220 284" style="width:100%;max-width:196px;display:block;margin:0 auto">
-   <g stroke="#2b2f3a" stroke-width="1" stroke-linejoin="round">
-    ${Z("dermico/general",`<g fill="${col("dermico/general")}">
-      <rect x="102" y="46" width="16" height="16"/>
-      <rect x="78" y="56" width="64" height="110" rx="15"/>
-      <rect x="54" y="64" width="20" height="104" rx="10"/>
-      <rect x="146" y="64" width="20" height="104" rx="10"/>
-      <rect x="84" y="156" width="24" height="100" rx="11"/>
-      <rect x="112" y="156" width="24" height="100" rx="11"/></g>`)}
-    ${Z("cartilago/craneal",`<ellipse cx="110" cy="28" rx="22" ry="25" fill="${col("cartilago/craneal")}"/>`)}
-    ${Z("nervioso/central",`<ellipse cx="110" cy="21" rx="12" ry="11" fill="${col("nervioso/central")}"/>`)}
-    ${PAR("ocular/retina",`<circle cx="102" cy="35" r="3.8" fill="${col("ocular/retina")}"/>`,
-                          `<circle cx="118" cy="35" r="3.8" fill="${col("ocular/retina")}"/>`)}
-    ${Z("dermico/pigmento",`<path d="M80 60 h60 v9 h-60 z" fill="${col("dermico/pigmento")}"/>`)}
-    ${Z("cartilago/axial",`<path d="M84 72 h52 l3 40 q0 6 -6 6 h-46 q-6 0 -6 -6 z" fill="${col("cartilago/axial")}"/>`)}
-    ${Z("hematopoyetico/medula",`<rect x="106" y="74" width="8" height="44" rx="3"
-      fill="${col("hematopoyetico/medula")}"/>`)}
-    ${Z("muscular/cardiaco",`<path d="M96 84 q6 -8 11 0 q5 -8 11 0 q0 11 -11 18 q-11 -7 -11 -18 z"
-      fill="${col("muscular/cardiaco")}"/>`)}
-    ${Z("visceral/hepatorenal",`<rect x="83" y="122" width="54" height="20" rx="9"
-      fill="${col("visceral/hepatorenal")}"/>`)}
-    ${Z("adiposo/general",`<rect x="86" y="146" width="48" height="16" rx="7" fill="${col("adiposo/general")}"/>`)}
-    ${PAR("muscular/general",`<rect x="56" y="68" width="16" height="46" rx="8" fill="${col("muscular/general")}"/>`,
-                             `<rect x="148" y="68" width="16" height="46" rx="8" fill="${col("muscular/general")}"/>`)}
-    ${PAR("nervioso/periferico",`<rect x="58" y="118" width="12" height="44" rx="6" fill="${col("nervioso/periferico")}"/>`,
-                                `<rect x="150" y="118" width="12" height="44" rx="6" fill="${col("nervioso/periferico")}"/>`)}
-    ${PAR("muscular/rapido",`<rect x="87" y="162" width="18" height="44" rx="8" fill="${col("muscular/rapido")}"/>`,
-                            `<rect x="115" y="162" width="18" height="44" rx="8" fill="${col("muscular/rapido")}"/>`)}
-    ${PAR("muscular/lento",`<rect x="88" y="208" width="16" height="42" rx="7" fill="${col("muscular/lento")}"/>`,
-                           `<rect x="116" y="208" width="16" height="42" rx="7" fill="${col("muscular/lento")}"/>`)}
-    ${PAR("oseo/general",`<rect x="94" y="166" width="4" height="80" fill="${col("oseo/general")}"/>`,
-                         `<rect x="122" y="166" width="4" height="80" fill="${col("oseo/general")}"/>`)}
-    ${Z("cartilago/distal",`<rect x="52" y="166" width="24" height="21" rx="8" fill="${col("cartilago/distal")}"/>
-      <rect x="144" y="166" width="24" height="21" rx="8" fill="${col("cartilago/distal")}"/>
-      <rect x="80" y="254" width="26" height="16" rx="6" fill="${col("cartilago/distal")}"/>
-      <rect x="114" y="254" width="26" height="16" rx="6" fill="${col("cartilago/distal")}"/>`)}
-    ${Z("vascular/general",`<path d="M110 70 v52 M110 92 l-16 12 M110 92 l16 12 M110 116 l-12 14 M110 116 l12 14"
-      fill="none" stroke-linecap="round"
-      stroke="${ex["vascular/general"]/top<0.02?"#aaa391":"#1f6f4a"}"
-      stroke-width="${(0.8+2.4*Math.min(1,ex["vascular/general"]/top)).toFixed(1)}"/>`)}
-   </g></svg>`;
+  const cuerpo = Object.entries(MAPA).map(([id,[x,y,w,ht,r]])=>{
+    const v=picoSlot(h,id);
+    return `<g style="cursor:pointer" onclick="verPieza('${id}')">
+      <title>${nombreSlot(id)}${v?" · "+(v>0?"+":"")+v:""}</title>
+      <rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${r}"
+        fill="${colorEtapa(v)}" stroke="#2b2f3a" stroke-width="1"/></g>`;
+  }).join("");
+  const sis = SLOTS.filter(s=>PIEZA[s.k].sis).map(s=>{
+    const v=picoSlot(h,s.id);
+    return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verPieza('${s.id}')">
+      ${esc(cortoSlot(s.id))}${v?`<b>${v>0?"+":""}${v}</b>`:""}</button>`;
+  }).join("");
+  return `<svg viewBox="0 0 220 272" style="width:100%;max-width:210px;display:block;margin:0 auto">
+      ${cuerpo}</svg>
+    <p class="lbl" style="margin:10px 0 4px">Sistémico</p>
+    <div class="sisrow">${sis}</div>`;
 }
 
-/* ---------- informe: monitor dia por dia ---------- */
-let reloj=null;
-const TABS=[["vit","Vitales"],["tej","Tejidos"],["ras","Rasgos"],["cmp","Compuesto"],["reg","Registro"]];
-const num=(v,d)=>v.toFixed(d===undefined?1:d);
-const ORGANO={higado:"hígado",rinon:"riñón",inmune:"sistema inmune",nervioso:"sistema nervioso",corazon:"corazón"};
-const org$=o=>ORGANO[o]||o;
-function delta(v,p,d){
-  if(p===undefined||Math.abs(v-p)<0.05) return "";
-  const x=v-p;
-  return ` <span style="color:${x>0?'var(--amber)':'var(--phos)'};font-size:9.5px">${x>0?"+":""}${num(x,d)}</span>`;
+/* ---------- pestañas ---------- */
+function tabCuerpo(s,h){
+  const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
+  return `<div class="card"><h3>Mapa corporal <span>día ${h.dia}</span></h3><div>
+    ${mapa(h)}
+    <div class="leyenda">Verde es por encima de lo normal, rojo por debajo. Tocá una pieza
+      para ver sus propiedades y con qué se mueven.</div>
+  </div></div>
+  <div class="card"><h3>Qué cambió <span>${des.length}</span></h3><div>
+    ${des.length?des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
+      const [id,prop]=k.split("|");
+      const vis=Math.abs(v)>=visibleDesde(id,prop);
+      return `<div class="kv"><span>${esc(nombreSlot(id))} · ${PROP[prop].n.toLowerCase()}</span>
+        <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${vis?' <span class="u">se ve</span>':""}</b></div>`;
+    }).join("")
+    :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
+  </div></div>`;
 }
-function barrita(v,max,color){
-  const p=Math.max(0,Math.min(100,v/max*100));
-  return `<div class="bar"><i style="width:${p}%;background:${color||'var(--phos)'}"></i></div>`;
+function tabPropiedades(s,h,p){
+  const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
+  if(!des.length) return `<div class="card"><h3>Propiedades</h3><div>
+    <div class="empty" style="padding:14px">Nada medible todavía.</div></div></div>`;
+  return `<div class="card"><h3>Lecturas <span>100 = sin tratar</span></h3><div>
+    <table class="izq"><tr><th>Pieza</th><th>Propiedad</th><th>Etapa</th><th>Medida</th></tr>
+    ${des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
+      const [id,prop]=k.split("|");
+      const ant=p?((p.etapa||{})[k]||0):0;
+      return `<tr><td>${esc(cortoSlot(id))}</td><td>${PROP[prop].n.toLowerCase()}</td>
+        <td class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${v!==ant?" ●":""}</td>
+        <td>${medida(prop,v).toFixed(0)}<span class="u">${PROP[prop].u}</span></td></tr>`;
+    }).join("")}</table>
+    <div class="leyenda">El punto marca lo que se movió hoy. La medida es el índice clínico:
+      100 es lo que tenía antes de empezar.</div>
+  </div></div>
+  <div class="card"><h3>Señal acumulada <span>UR, con signo</span></h3><div>
+    ${des.map(([k])=>{const d=(h.detalle||{})[k]; if(!d) return "";
+      const [id,prop]=k.split("|");
+      return `<div class="kv"><span>${esc(cortoSlot(id))} · ${PROP[prop].n.toLowerCase()}</span>
+        <b>${d.senal>0?"+":""}${d.senal.toFixed(0)}${d.tope?' <span class="u">'+
+        (d.tope==="riego"?"frenado por riego":"frenado por hueso")+'</span>':""}</b></div>`;
+    }).join("")}
+    <div class="leyenda">Positivo empuja hacia arriba, negativo hacia abajo. Bajar una propiedad
+      cuesta menos señal que subirla: deshacer siempre es más rápido.</div>
+  </div></div>`;
 }
+function tabCualidades(s,h){
+  const falso={etapa:h.etapa};
+  const c=cualidades(falso);
+  return `<div class="card"><h3>Lectura de cuerpo entero <span>día ${h.dia}</span></h3><div>
+    ${CUALIDADES.map(q=>{const v=c[q.k];
+      const ancho=Math.min(100,Math.abs(v)/4*100);
+      return `<div style="margin-bottom:11px">
+        <div class="kv"><span>${esc(q.n)}</span>
+          <b class="${q.k==='notoriedad'?(v>1.2?'baja':''):(v>0.3?'sube':v<-0.3?'baja':'')}">
+            ${q.k==='notoriedad'?v:(v>0?"+":"")+v} · ${leer(q.k,v)}</b></div>
+        <div class="bar2"><s></s><i class="${v<0?'baja':'sube'}"
+          style="width:${ancho/2}%;${v<0?"right:50%":"left:50%"}"></i></div>
+        <div class="leyenda" style="margin:2px 0 0">${esc(q.d)}</div></div>`}).join("")}
+    <div class="leyenda">Ninguna de estas se puede tocar directamente. Salen de lo que les hiciste
+      a las piezas, que es la única forma honesta de medirlo.</div>
+  </div></div>`;
+}
+function tabVitales(s,h,p){
+  return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
+    ${ORGANOS.map(o=>{const v=h.carga[o], r=s.reserva[o], pct=Math.min(100,v/r*100);
+      const d=p?v-p.carga[o]:0;
+      return `<div style="margin-bottom:9px">
+        <div class="kv"><span>${NOMBRE_ORG[o]}${h.crisis.includes(o)?' <b style="color:var(--blood)">CRISIS</b>':""}</span>
+          <b>${v.toFixed(0)} <s style="color:var(--faint)">de ${r.toFixed(0)}</s>
+          ${d?`<span class="${d>0?'baja':'sube'}">${d>0?"+":""}${d.toFixed(0)}</span>`:""}</b></div>
+        <div class="bar"><i class="${pct>85?'max':pct>60?'hi':''}" style="width:${pct}%"></i></div></div>`}).join("")}
+    ${h.prot>0.5?`<div class="kv"><span>Protector circulante</span><b>${h.prot.toFixed(0)}</b></div>`:""}
+    <div class="leyenda">Cuando la carga pasa la reserva hay crisis. Dos crisis y el sujeto no vuelve.</div>
+  </div></div>
+  <div class="card"><h3>Entró y salió hoy <span>UTX</span></h3><div>
+    ${ORGANOS.map(o=>`<div class="kv"><span>${NOMBRE_ORG[o]}</span>
+      <b><span class="baja">+${(h.sumado[o]||0).toFixed(1)}</span> /
+         <span class="sube">−${(h.recuperado[o]||0).toFixed(1)}</span></b></div>`).join("")}
+    <div class="leyenda">Lo que el protocolo sumó y lo que el cuerpo alcanzó a eliminar.</div>
+  </div></div>`;
+}
+function tabCompuesto(s,h){
+  return `<div class="card"><h3>Qué hay circulando <span>día ${h.dia}</span></h3><div>
+    ${h.rx.length?h.rx.map(k=>`<div class="kv"><span>${CAT[k]?CAT[k].n:k}</span>
+      <b>${CAT[k]&&CAT[k].ejes?CAT[k].ejes.map(([p,d])=>(d>0?"↑":"↓")+PROP[p].n.toLowerCase()).join(" "):CAT[k]?CAT[k].mec:""}</b></div>`).join("")
+    :`<div class="empty" style="padding:12px">Nada por encima del umbral de detección.</div>`}
+    <p class="lbl" style="margin-top:10px">Piezas alcanzadas hoy</p>
+    ${h.slots.length?`<div class="chips">${h.slots.map(id=>
+      `<button class="pick" onclick="verPieza('${id}')">${esc(cortoSlot(id))}</button>`).join("")}</div>`
+    :`<div class="empty" style="padding:8px">Ninguna.</div>`}
+  </div></div>`;
+}
+function tabRegistro(s,h){
+  const hasta=(s.log||[]).filter(l=>l.d<=h.dia);
+  return `<div class="card"><h3>Registro <span>hasta el día ${h.dia}</span></h3><div>
+    ${hasta.length?hasta.slice().reverse().map(l=>`<div class="l-${l.tipo}">
+      <span class="d">día ${l.d}</span><span class="t">${esc(l.t)}</span></div>`).join("")
+    :`<div class="empty" style="padding:12px">Sin novedades.</div>`}
+  </div></div>`;
+}
+
+/* ---------- la pantalla ---------- */
 function renderInf(){
-  if(!G.log||!G.sujeto){ $("#s-inf").innerHTML=`<div class="empty">Sin informe.<br>Ejecutá un protocolo en el banco.</div>`; return; }
+  if(!G.log||!G.sujeto||!G.sujeto.historia.length){
+    $$("#s-inf").innerHTML=`<div class="empty">Sin informe.<br>Ejecutá un protocolo en el banco.</div>`;
+    return;
+  }
   const s=G.sujeto, H=s.historia, ult=H.length-1;
   if(G.dia===undefined||G.dia>ult) G.dia=0;
-  $("#s-inf").innerHTML=`
+  $$("#s-inf").innerHTML=`
     ${tarjetaEvento()}
     <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
         <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
-        <div class="sd"><b id="sd-n">día ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
+        <div class="sd"><b>día ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
         <button onclick="irDia(G.dia+1)" ${G.dia>=ult?"disabled":""}>▶</button>
-        <button onclick="auto()" id="btn-play">${reloj?"❚❚":"▶▶"}</button>
+        <button onclick="auto()">${reloj?"❚❚":"▶▶"}</button>
       </div>
       <input type="range" min="0" max="${ult}" value="${G.dia}" oninput="irDia(+this.value)">
       <div class="rowtab">${TABS.map(([k,n])=>
         `<button class="tb ${G.tab===k?'on':''}" onclick="G.tab='${k}';pintar()">${n}</button>`).join("")}</div>
     </div></div>
-    <div id="monitor"></div>
-    <div id="post"></div>`;
+    <div id="monitor"></div><div id="post"></div>`;
   pintar();
 }
 function irDia(n){
@@ -2619,191 +2975,22 @@ function auto(){
     const ult=G.sujeto.historia.length-1;
     if(G.dia>=ult){ clearInterval(reloj); reloj=null; renderInf(); return; }
     G.dia++; renderInf();
-  },1500);
+  },1400);
   renderInf();
 }
 function pintar(){
-  const s=G.sujeto, H=s.historia, h=H[G.dia], p=G.dia>0?H[G.dia-1]:null;
-  const ult=H.length-1;
-  let c="";
-  if(G.tab==="vit") c=tabVitales(s,h,p);
-  if(G.tab==="tej") c=tabTejidos(s,h,p);
-  if(G.tab==="ras") c=tabRasgos(s,h,p);
-  if(G.tab==="cmp") c=tabCompuesto(s,h,p);
-  if(G.tab==="reg") c=tabRegistro(s,h);
-  $("#monitor").innerHTML=c;
-  $("#post").innerHTML = G.enCurso
-    ? `<div class="leyenda">El tratamiento está en curso y detenido en el día ${G.enCurso.dia}.
+  const s=G.sujeto, H=s.historia, h=H[G.dia], p=G.dia>0?H[G.dia-1]:null, ult=H.length-1;
+  const f={cue:tabCuerpo, pro:tabPropiedades, cua:tabCualidades,
+           vit:tabVitales, cmp:tabCompuesto, reg:tabRegistro}[G.tab]||tabCuerpo;
+  $$("#monitor").innerHTML=f(s,h,p);
+  document.querySelectorAll("#s-inf .tb").forEach((b,i)=>
+    b.classList.toggle("on", TABS[i][0]===G.tab));
+  $$("#post").innerHTML = G.enCurso
+    ? `<div class="leyenda">El tratamiento está detenido en el día ${G.enCurso.dia}.
         Resolvé la tarjeta de arriba para que siga.</div>`
     : G.dia>=ult ? dictamen()
     : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
 }
-function tabVitales(s,h,p){
-  const org=ORGANOS;
-  return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
-    ${org.map(o=>{const v=h.carga[o], r=s.reserva[o], cr=h.crisis.includes(o);
-      const ent=h.sumado?h.sumado[o]||0:0, sal=h.recuperado?h.recuperado[o]||0:0;
-      return `<p class="lbl" style="margin:9px 0 3px">${org$(o)}
-        <span class="val">${num(v)} de ${Math.round(r)}<span class="u">UTX</span>${cr?" ⚠":""}</span></p>
-        ${barrita(v,r,v>r?"var(--blood)":v>r*0.6?"var(--amber)":"var(--phos)")}
-        <div class="flujo">
-          <span>hoy entró <b style="color:${ent>0.05?'var(--blood)':'var(--faint)'}">${ent>0.05?"+"+num(ent):"nada"}</b></span>
-          <span>el cuerpo eliminó <b style="color:${sal>0.05?'var(--phos)':'var(--faint)'}">${sal>0.05?"−"+num(sal):"nada"}</b></span>
-          <span>neto <b>${(v-(p?p.carga[o]:0))>=0?"+":""}${num(v-(p?p.carga[o]:0))}</b></span>
-        </div>`}).join("")}
-    <div class="det" style="margin-top:10px">
-      <div class="kv"><span>Daño manifestado <span style="color:var(--faint)">(va detrás de la carga)</span></span><b class="u">UTX</b></div>
-      ${org.map(o=>`<div class="kv"><span style="padding-left:8px">${org$(o)}</span>
-        <b>${num(h.dano[o]||0)}${delta(h.dano[o]||0,p?(p.dano[o]||0):undefined)}</b></div>`).join("")}
-      <div class="kv"><span>Protector en circulación</span><b>${num(h.prot)}<span class="u">µg/mL</span>${delta(h.prot,p?p.prot:undefined)}</b></div>
-      <div class="kv"><span>Reducción de daño que aplica</span><b>${h.prot>0.5?Math.round(60*(1-Math.exp(-h.prot/70)))+"%":"—"}</b></div>
-      <div class="kv"><span>Episodios críticos</span><b style="color:${h.crisis.length?'var(--blood)':'var(--dim)'}">${h.crisis.length?h.crisis.map(org$).join(", "):"ninguno"}</b></div>
-      <div class="kv"><span>Estado</span><b>${h.vivo?"en observación":"FALLECIDO"}</b></div>
-    </div>
-    <div class="det">
-      <div class="kv"><span>Sensibilidad del sujeto</span><b>×${s.sens.toFixed(2)}</b></div>
-      <div class="kv"><span>Fragilidad orgánica</span><b>×${s.fragil.toFixed(2)}</b></div>
-      <div class="kv"><span>Nutrición (material disponible)</span><b>×${s.nutricion.toFixed(2)}</b></div>
-      <div class="kv"><span>Dilución de la mezcla</span><b>×${h.dil.toFixed(2)}</b></div>
-    </div>
-    <div class="leyenda">${g("UTX","UTX")}: unidad de toxicidad acumulada. ${g("ugml","µg/mL")}:
-      concentración circulante. Los multiplicadores son propios de este sujeto y no se pueden medir
-      de antemano.</div></div></div>`;
-}
-function tabTejidos(s,h,p){
-  const filas=COMP.map(c=>{const k=K(c);
-    const r=h.auc[k+"|regulador"]||0, i=h.auc[k+"|inhibidor"]||0, a=h.auc[k+"|andamio"]||0;
-    const conc=Object.entries(h.conc).filter(([key])=>key.split("@")[1]===k)
-      .reduce((x,[,v])=>x+v,0);
-    return {k,r,i,a,conc,tot:r+i+a+conc};
-  }).filter(f=>f.tot>0.5);
-  const maxA=Math.max(1,...filas.map(f=>Math.max(f.r,f.i)));
-  return `<div class="card"><h3>Mapa de exposición</h3><div>${mapa(h)}</div></div>
-  <div class="card"><h3>Por tejido <span>acumulado en UR · actual en µg/mL</span></h3><div>
-    ${filas.length?filas.map(f=>`
-      <div style="margin-bottom:12px">
-        <div style="font-size:11.5px;color:var(--ink);margin-bottom:3px">${g(f.k,NOMBRE_COMP[f.k])}</div>
-        ${f.r>0.5?`<div class="kv" style="font-size:10.5px"><span>${g("regulador","regulador")} acumulado</span>
-          <b>${num(f.r)}<span class="u">UR</span>${delta(f.r,p?(p.auc[f.k+"|regulador"]||0):undefined)}</b></div>${barrita(f.r,maxA)}`:""}
-        ${f.i>0.5?`<div class="kv" style="font-size:10.5px"><span>${g("inhibidor","inhibidor")} acumulado</span>
-          <b>${num(f.i)}<span class="u">UR</span>${delta(f.i,p?(p.auc[f.k+"|inhibidor"]||0):undefined)}</b></div>${barrita(f.i,maxA,"var(--viol)")}`:""}
-        ${f.a>0.5?`<div class="kv" style="font-size:10.5px"><span>${g("andamio","material")} acumulado</span>
-          <b>${num(f.a)}<span class="u">UR</span>${delta(f.a,p?(p.auc[f.k+"|andamio"]||0):undefined)}</b></div>`:""}
-        ${p?`<div class="flujo flujo2"><span>hoy entró
-          <b>${((f.r-(p.auc[f.k+"|regulador"]||0))+(f.i-(p.auc[f.k+"|inhibidor"]||0)))>0.05
-            ?"+"+num((f.r-(p.auc[f.k+"|regulador"]||0))+(f.i-(p.auc[f.k+"|inhibidor"]||0)))+" UR de señal":"nada de señal"}</b>
-          · <b>${(f.a-(p.auc[f.k+"|andamio"]||0))>0.05?"+"+num(f.a-(p.auc[f.k+"|andamio"]||0))+" UR de material":"nada de material"}</b></span></div>`:""}
-        <div class="kv" style="font-size:10.5px"><span>${g("ugml","concentración")} ahora mismo</span>
-          <b style="color:${f.conc>1?'var(--amber)':'var(--faint)'}">${num(f.conc,2)}<span class="u">µg/mL</span></b></div>
-      </div>`).join("")
-    :`<div style="color:var(--faint);font-size:11.5px">Todavía no llegó nada a ningún tejido.</div>`}
-  </div></div>`;
-}
-function tabRasgos(s,h,p){
-  const cuerpo = RASGOS.map(r=>{
-    const d=h.detalle[r.n]||{senal:0,sostiene:Infinity,efectiva:0};
-    const dp=p?(p.detalle[r.n]||{senal:0,sostiene:Infinity,efectiva:0}):null;
-    const et=h.etapas[r.n]||0;
-    if(d.efectiva<0.5 && et===0) return "";
-    const inc=dp?d.senal-dp.senal:d.senal;
-    const incM=dp&&dp.sostiene!==Infinity?d.sostiene-dp.sostiene:d.sostiene;
-    const quieta=inc<0.15 && incM<0.15;
-    const prox=et<4?r.u[et]:null;
-    const frena=r.and && d.sostiene<d.senal*0.92;
-    const rot = r.m==="regulador" ? "Crecimiento pedido" : "Frenado pedido";
-    const rot2= r.m==="regulador" ? "Crecimiento logrado" : "Frenado logrado";
-    return `<div style="margin-bottom:18px;border-top:1px dashed var(--line);padding-top:10px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <span style="font-size:12.5px">${g(r.n)}</span>
-        <b style="color:${et>=r.vis&&et>0?'var(--amber)':'var(--phos)'};font-size:12px">etapa ${et}${et>=r.vis&&et>0?" · visible":""}</b></div>
-
-      <div class="cuenta">
-        <div class="cl1"><span>${rot}</span>
-          <i>lo que el ${r.m} ordenó hasta hoy</i></div>
-        <b>${num(d.senal)}<span class="u">UR</span></b></div>
-      <div class="flujo flujo2"><span>hoy el regulador ordenó
-        <b style="color:${inc>0.05?'var(--bone)':'var(--faint)'}">${inc>0.05?"+"+num(inc)+" UR":"nada"}</b></span></div>
-      ${r.and?`
-      <div class="cuenta"><div class="cl1"><span>Material disponible</span>
-        <i>lo que el andamio aportó para construirlo</i></div>
-        <b style="color:${frena?'var(--blood)':'var(--ink)'}">${num(d.sostiene)}<span class="u">UR</span></b></div>
-      <div class="flujo flujo2"><span>hoy el andamio aportó
-        <b style="color:${incM>0.05?'var(--bone)':'var(--faint)'}">${incM>0.05?"+"+num(incM)+" UR":"nada"}</b></span></div>`
-      :`<div class="cuenta"><div class="cl1"><span>Material disponible</span>
-        <i>este rasgo no necesita material</i></div><b style="color:var(--faint)">sin límite</b></div>`}
-      <div class="cuenta res"><div class="cl1"><span>${rot2}</span>
-        <i>siempre el menor de los dos de arriba</i></div>
-        <b>${num(d.efectiva)}<span class="u">UR</span></b></div>
-      <div class="flujo flujo2"><span>creció hoy
-        <b style="color:${(d.efectiva-(dp?dp.efectiva:0))>0.05?'var(--phos)':'var(--faint)'}">${
-        (d.efectiva-(dp?dp.efectiva:0))>0.05?"+"+num(d.efectiva-(dp?dp.efectiva:0))+" UR":"nada"}</b></span></div>
-
-      <div class="det" style="padding-top:8px">
-
-        ${prox!==null?`
-          <div class="kv"><span>hace falta para llegar a etapa ${et+1}</span><b>${prox}<span class="u">UR</span></b></div>
-          ${barrita(d.efectiva,prox)}
-          <div style="font-size:9.5px;color:var(--faint);text-align:right">
-            ${Math.min(99,Math.round(d.efectiva/prox*100))}% · faltan ${Math.max(0,Math.round(prox-d.efectiva))} UR</div>`
-          :`<div class="kv"><span>etapa máxima alcanzada</span><b>—</b></div>`}
-      </div>
-      ${frena?`<div class="warn bad" style="margin-top:7px">Te falta material. Pediste ${num(d.senal)} UR
-        y solo hay ${num(d.sostiene)} UR de material. <b>Subí el andamio, no el regulador.</b></div>`
-       :quieta&&prox!==null&&et<4?`<div class="warn" style="margin-top:7px">Dejó de avanzar: ya no queda
-        compuesto en el cuerpo. Para seguir hay que volver a dosificar.</div>`:""}
-      </div>`}).join("");
-  return `<div class="card"><h3>Rasgos</h3><div>
-    <div style="font-size:12px;color:var(--ink);background:var(--panel2);
-      border-left:2px solid var(--phos);padding:8px 10px;margin-bottom:4px">
-      El regulador <b style="color:var(--phos)">da la orden</b> y el andamio
-      <b style="color:var(--phos)">pone el material</b>. Se construye el menor de los dos.
-      Los tres números están en ${g("UR")} y son totales acumulados desde el día 0, no cantidades por día.
-    </div>
-    ${cuerpo || `<div style="color:var(--faint);font-size:11.5px;padding-top:10px">Ningún rasgo recibió señal todavía.</div>`}
-    <div class="leyenda">Todo en esta pestaña se mide en ${g("UR","UR, unidades de remodelación")}.<br><br>
-      Cuánto hace falta en cada rasgo para cada etapa, de la 1 a la 4, en UR:<br>
-      ${RASGOS.map(r=>`${r.n}: ${r.u.join(" · ")}`).join("<br>")}</div>
-  </div></div>`;
-}
-function tabCompuesto(s,h,p){
-  const ent=Object.entries(h.conc).sort((a,b)=>b[1]-a[1]);
-  const pic=Object.entries(h.pico||{}).sort((a,b)=>b[1]-a[1]);
-  const maxv=Math.max(1,...ent.map(([,v])=>v));
-  return `<div class="card"><h3>Compuesto en el cuerpo <span>µg/mL al cierre del día</span></h3><div>
-    ${ent.length?ent.map(([key,v])=>{const [cl,kk]=key.split("@");
-      const nom=(CAT[cl.replace(/^sub_/,"")]||{n:cl}).n;
-      return `<div class="kv" style="font-size:11px"><span>${esc(cl.startsWith("sub_")?"subproducto de "+nom:nom)}
-        <span style="color:var(--faint)"> en ${NOMBRE_COMP[kk]}</span></span>
-        <b>${num(v,2)}<span class="u">µg/mL</span>${delta(v,p?p.conc[key]:undefined,2)}</b></div>${barrita(v,maxv)}`}).join("")
-      :`<div style="color:var(--faint);font-size:11.5px">No queda compuesto activo en el cuerpo.</div>`}
-    ${pic.length?`<div class="det" style="margin-top:10px">
-      <div class="kv"><span>Pico de hoy <span style="color:var(--faint)">(es lo que hace el daño)</span></span><b class="u">µg/mL</b></div>
-      ${pic.map(([key,v])=>{const [cl,kk]=key.split("@");
-        const nom=(CAT[cl.replace(/^sub_/,"")]||{n:cl}).n;
-        return `<div class="kv"><span style="padding-left:8px">${esc(nom)} · ${NOMBRE_COMP[kk]}</span>
-          <b>${num(v,2)}</b></div>`}).join("")}</div>`:""}
-    <div class="det">
-      <div class="kv"><span>Dilución aplicada</span><b>×${h.dil.toFixed(2)}</b></div>
-      <div class="kv"><span>Vidas medias efectivas</span><b></b></div>
-      ${[...new Set(ent.map(([k2])=>k2.split("@")[0].replace(/^sub_/,"")))].map(cl=>
-        CAT[cl]?`<div class="kv"><span style="padding-left:8px">${CAT[cl].n}</span>
-          <b>${CAT[cl].vm} h → ${(CAT[cl].vm*h.dil).toFixed(1)} h</b></div>`:"").join("")}
-    </div></div></div>`;
-}
-function tabRegistro(s,h){
-  const hoy=G.log.filter(l=>l.dia===undefined?l.d===h.dia:l.d===h.dia);
-  const antes=G.log.filter(l=>l.d<h.dia);
-  return `<div class="card"><h3>Lo que pasó el día ${h.dia}</h3><div id="log">
-    ${hoy.length?hoy.map(l=>`<div class="l-${l.tipo}"><span class="d">d${l.d}</span>
-      <span class="t">${esc(l.t)}</span></div>`).join("")
-      :`<div style="color:var(--faint);font-size:11.5px">Sin novedades registradas.</div>`}
-  </div></div>
-  ${antes.length?`<div class="card"><h3>Días anteriores</h3><div id="log">
-    ${antes.map(l=>`<div class="l-${l.tipo}" style="opacity:.6"><span class="d">d${l.d}</span>
-      <span class="t">${esc(l.t)}</span></div>`).join("")}</div></div>`:""}`;
-}
-
-/** The card that stops the run and asks. */
 function tarjetaEvento(){
   const e=G.evento; if(!e) return "";
   return `<div class="card ev ${e.grave?'grave':''}"><h3>${esc(e.t)} <span>día ${G.enCurso.dia}</span></h3><div>
@@ -2815,11 +3002,21 @@ function tarjetaEvento(){
   </div></div>`;
 }
 function dictamen(){
-  if(!G.res || !G.res.length) return "";
+  const s=G.sujeto;
+  if(!s.vivo) return `<div class="card"><h3>Dictamen</h3><div>
+    <div class="stamp">El sujeto murió</div>
+    <p style="font-size:12px;color:var(--dim);margin:8px 0 0">No hay nada que entregar.</p>
+    ${G.activo?`<button class="gh" onclick="reintentar()">Volver a intentar</button>
+      <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`:""}
+  </div></div>`;
+  if(!G.res||!G.res.length) return G.seco
+    ? `<div class="card"><h3>Fin del ensayo</h3><div>
+        <div class="leyenda" style="margin-top:0">Era tejido de cultivo: no hay cláusulas que
+          verificar. Ajustá la fórmula y volvé a probar.</div></div></div>` : "";
   const ok=G.res.every(r=>r[0]);
   return `<div class="card"><h3>Dictamen</h3><div>
-    <ul class="cl">${G.res.map(([o,det])=>`<li><span class="chk ${o?'ok':'no'}">${o?'✓':'✕'}</span>
-      <span>${glosar(det)}</span></li>`).join("")}</ul>
+    ${G.res.map(([v,t])=>`<div class="cl-r ${v?'ok':'no'}">
+      <span>${v?"✔":"✕"}</span><span>${esc(t)}</span></div>`).join("")}
     ${ok?`<div class="stamp ok">Aceptado · ${fmt(contrato().pago)}</div>
          <button class="gh" onclick="entregar()">Cobrar y volver al tablero</button>`
        :`<div class="stamp">Rechazado</div>
@@ -2829,6 +3026,8 @@ function dictamen(){
          <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`}
   </div></div>`;
 }
+const barrita = (v,max,col) =>
+  `<div class="bar"><i style="width:${Math.min(100,v/max*100)}%;${col?`background:${col}`:""}"></i></div>`;
 
 /* ====== src/ui/office.js ====== */
 /**
@@ -3025,14 +3224,14 @@ function ejecutar(seco){
     if(!s || agotado(s)) return;
   }
   preparar(s);
-  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   G.sujeto=s; G.seco=seco; G.dia=0; G.tab="vit"; G.evento=null; s.log=null;
 
   const T = {s, partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
              dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
              total:duracion(), opc:{estado:{conc:{},prot:{},picoDia:{},hora:0}, pureza:G.purificado},
              visto:{}, dia:0, seco, costo:c,
-             pedido:G.activo?rasgosPedidos(G.activo):[], interv:false};
+             pedido:G.activo?pedidos(G.activo):[], interv:false};
   if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
   G.enCurso = T;
   // an assay and the free laboratory run straight through: nobody is on the table
@@ -3066,8 +3265,9 @@ function decidir(k){
     const prox=tomasRestantes(T)[0];
     if(prox!==undefined) T.dias=T.dias.filter(d=>d!==prox);
   }
-  if(k==="proteger")    T.partes.nacetilcisteina=(T.partes.nacetilcisteina||0)+1.5;
-  if(k==="finasterida") T.partes.finasterida=(T.partes.finasterida||0)+0.8;
+  if(k==="proteger") T.partes.nacetilcisteina=(T.partes.nacetilcisteina||0)+1.5;
+  if(k==="riego")    T.partes.minoxidil=(T.partes.minoxidil||0)+1.0;
+  if(k==="hueso")    T.partes.calcitriol=(T.partes.calcitriol||0)+1.2;
   if(k==="analgesia")   T.s.carga.nervioso+=6;
   if(k==="intervenir"){
     T.interv=true;
@@ -3093,7 +3293,8 @@ function terminar(){
       (T.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(T.costo)}`),
     sujeto:s, log, res:G.res});
   if(!T.seco && !G.sandbox){
-    const visibles = RASGOS.filter(g=>(s.etapas[g.n]||0)>=g.vis && !T.pedido.includes(g.n)).length;
+    const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
+      && !T.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;
     subirExpediente(visibles*3 + (s.vivo?0:12));
     if(!s.vivo) nota(`${s.cod} no sobrevivió al protocolo. Queda un expediente abierto.`);
     desgastar(s);
@@ -3163,7 +3364,7 @@ function modoLibre(){
   guardar(); renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf(); ir("s-exp");
 }
 function ir(id){
-  if(id==="s-banco") renderFija(); else $("#fija").className="";
+  if(id==="s-banco") fijaBanco(); else $("#fija").className="";
   document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id===id));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
   window.scrollTo(0,0);

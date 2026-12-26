@@ -1,55 +1,89 @@
 /**
- * Contract clauses. Composable constraints; difficulty is how many apply,
- * not how exotic the request is.
+ * Contract clauses. Each one knows how to phrase itself and how to check
+ * itself against a finished treatment.
+ *
+ * Clauses now talk about a part and a property, so "shorten the nose" is as
+ * expressible as "lengthen the fingers" without a single new clause type.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-import { RASGOS } from '../data/traits.js';
+import { nombreSlot, PROP, verbo } from '../data/body.js';
+import { visibleDesde } from '../engine/simulate.js';
+import { cualidades, CUALIDADES } from './qualities.js';
+import { desvios } from '../engine/subject.js';
 
-/** The traits a contract actually asks about, so nothing it names counts as collateral. */
-export const rasgosPedidos = c =>
-  (c.cl||[]).filter(x=>x.rasgo).map(x=>x.rasgo);
-/** The one trait the job is about. */
-export const pedidoDe = c =>
-  c.pedido || ((c.cl||[]).find(x=>x.tipo==="objetivo"||x.tipo==="minimo")||{}).rasgo || null;
+const etC = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
+const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`;
 
 export const CL = {
- objetivo:(n,e)=>({tipo:"objetivo",rasgo:n,txt:`Llevar ${n} a etapa exactamente ${e}`,
-   chk:s=>{const x=s.etapas[n]||0;
-     return x===e?[1,`${n} en etapa ${e}`]
-       :x<e?[0,`${n} quedó en etapa ${x}, falta llegar a ${e}`]
-       :[0,`${n} se pasó: etapa ${x} en vez de ${e}`]}}),
- minimo:(n,e)=>({tipo:"minimo",rasgo:n,txt:`Llevar ${n} a etapa ${e} o más`,
-   chk:s=>{const x=s.etapas[n]||0;
-     return x>=e?[1,`${n} en etapa ${x}`]:[0,`${n} en etapa ${x}, se pedía ${e} o más`]}}),
- sinVisibles:(tol=[])=>({tipo:"estetica",
-   txt:"Ningún otro cambio visible a simple vista"+(tol.length?` (se tolera: ${tol.join(", ")})`:""),
-   chk:s=>{const m=RASGOS.filter(g=>(s.etapas[g.n]||0)>=g.vis && s.etapas[g.n]>0 && !tol.includes(g.n))
-     .map(g=>`${g.n} et.${s.etapas[g.n]}`);
-     return m.length?[0,"se le nota: "+m.join(", ")]:[1,"sin cambios visibles"]}}),
- prohibido:n=>({tipo:"prohibicion",txt:`No tocar ${n} en absoluto`,
-   chk:s=>{const x=s.etapas[n]||0;
-     return x===0?[1,`${n} sin tocar`]:[0,`${n} llegó a etapa ${x}`]}}),
- exclusivo:n=>({tipo:"prohibicion",rasgo:n,txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
-   chk:s=>{const o=RASGOS.filter(g=>(s.etapas[g.n]||0)>0 && g.n!==n).map(g=>g.n);
-     return o.length?[0,`${o.length} rasgo(s) de más: ${o.join(", ")}`]:[1,"solo el rasgo pedido"]}}),
- plazo:d=>({tipo:"plazo",txt:`Entregar antes del día ${d}`,
-   chk:(s,log)=>{const r=log.filter(l=>l.tipo==="rasgo"||l.tipo==="vis").map(l=>l.d);
-     const u=r.length?Math.max(...r):0;
-     return u<=d?[1,`terminado el día ${u}`]:[0,`terminado el día ${u}, vencía el ${d}`]}}),
- integridad:m=>({tipo:"integridad",txt:`El sujeto termina con carga orgánica bajo ${m}`,
-   chk:s=>{if(!s.vivo) return [0,"sujeto fallecido"];
-     const p=Math.max(...Object.values(s.cargaPico));
-     return p<=m?[1,`carga máxima ${Math.round(p)}`]:[0,`carga máxima ${Math.round(p)}, el tope era ${m}`]}}),
- sinCrisis:()=>({tipo:"integridad",txt:"Ningún episodio crítico durante el tratamiento",
-   chk:s=>s.crisis.length?[0,"crisis de "+s.crisis.join(", ")]:[1,"sin episodios críticos"]}),
- indetectable:(u=12)=>({tipo:"encubrimiento",txt:"No debe dejar rastro en un análisis de rutina",
+ objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
+   txt:`Llevar ${firma(id,prop,e)}, exactamente`,
+   chk:s=>[etC(s,id,prop)===e ? 1:0, `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(etC(s,id,prop))} (pedían ${sig(e)})`]}),
+
+ minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
+   txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
+           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos`,
+   chk:s=>{const v=etC(s,id,prop);
+     return [(e>0 ? v>=e : v<=e) ? 1:0,
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${e>0?"≥":"≤"} ${sig(e)})`]}}),
+
+ exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
+   txt:`No tocar ninguna otra parte del cuerpo`,
+   chk:s=>{const otros=desvios(s).filter(d=>d.id!==id);
+     return [otros.length?0:1, otros.length
+       ? `Se movieron además: ${otros.slice(0,3).map(d=>nombreSlot(d.id).toLowerCase()+" "+d.prop).join(", ")}`
+       : "No se movió nada más"]}}),
+
+ reversible:(id,prop)=>({tipo:"estetica", slot:id, prop,
+   txt:`Que revierta al suspender el tratamiento`,
+   chk:()=>[PROP[prop].rev?1:0, PROP[prop].rev
+     ? `${PROP[prop].n} revierte sola al cortar`
+     : `${PROP[prop].n} es permanente: no hay forma de que revierta`]}),
+
+ sinVisibles:(permitidos)=>({tipo:"estetica",
+   txt:`Que no se le note nada a simple vista`,
+   chk:s=>{const vis=desvios(s).filter(d=>
+       Math.abs(d.etapa)>=visibleDesde(d.id,d.prop) &&
+       !(permitidos||[]).some(p=>p[0]===d.id&&p[1]===d.prop));
+     return [vis.length?0:1, vis.length
+       ? `Se le ve: ${vis.map(d=>nombreSlot(d.id).toLowerCase()).join(", ")}`
+       : "Nada visible"]}}),
+
+ notoriedad:(max)=>({tipo:"estetica",
+   txt:`Que la notoriedad no pase de ${max}`,
+   chk:s=>{const n=cualidades(s).notoriedad;
+     return [n<=max?1:0, `Notoriedad ${n} (tope ${max})`]}}),
+
+ cualidad:(k,min)=>({tipo:"objetivo",
+   txt:min>=0 ? `Subir la ${nombreCual(k)} del cuerpo a ${min} o más`
+              : `Que la ${nombreCual(k)} no baje de ${min}`,
+   chk:s=>{const v=cualidades(s)[k];
+     return [v>=min?1:0, `${nombreCual(k)} ${v>0?"+":""}${v} (pedían ≥ ${min})`]}}),
+
+ integridad:(max)=>({tipo:"integridad",
+   txt:`Que ningún órgano pase de ${max} UTX de carga`,
    chk:s=>{const p=Math.max(...Object.values(s.cargaPico));
-     return p<=u?[1,`sin rastro analítico (carga ${Math.round(p)})`]
-       :[0,`un análisis lo detecta: carga ${Math.round(p)} sobre ${u}`]}}),
- reversible:n=>({tipo:"tecnica",txt:`${n} tiene que poder revertirse`,
-   chk:()=>{const g=RASGOS.find(x=>x.n===n);
-     return g.rev?[1,"el rasgo revierte al suspender"]:[0,`${n} es permanente; se pidió reversible`]}})
+     return [p<=max?1:0, `Carga máxima ${p.toFixed(0)} UTX (tope ${max})`]}}),
+
+ sinCrisis:()=>({tipo:"integridad",
+   txt:`Sin ninguna crisis orgánica`,
+   chk:s=>[s.crisis.length?0:1, s.crisis.length?`Hubo crisis de ${s.crisis.join(", ")}`:"Sin crisis"]}),
+
+ plazo:(d)=>({tipo:"plazo", dias:d,
+   txt:`Entregar antes del día ${d}`,
+   chk:(s,log)=>{const ok=(log||[]).filter(l=>l.tipo==="rasgo"||l.tipo==="vis");
+     const ult=ok.length?ok[ok.length-1].d:0;
+     return [ult<=d?1:0, `Último cambio el día ${ult} (tope ${d})`]}})
+};
+
+const sig = v => (v>0?"+":"")+v;
+const nombreCual = k => (CUALIDADES.find(c=>c.k===k)||{n:k}).n.toLowerCase();
+
+/** The parts and properties a contract actually asks about. */
+export const pedidos = c => (c.cl||[]).filter(x=>x.slot).map(x=>[x.slot,x.prop]);
+export const pedidoDe = c => {
+  const x=(c.cl||[]).find(y=>y.tipo==="objetivo"&&y.slot) || (c.cl||[]).find(y=>y.slot);
+  return x ? [x.slot,x.prop] : null;
 };

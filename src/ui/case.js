@@ -5,23 +5,6 @@
  * code, comments and documentation are English.
  */
 
-/* ---------- barra fija ---------- */
-export function renderFija(){
-  const c=costo(), caro=c>G.caja;
-  const act=Object.entries(G.partes).filter(([k,d])=>d>0).length;
-  $("#fija").className = caro?"on caro":"on";
-  $("#fija").innerHTML=`
-    <div class="f1"><b>${fmt(c)}</b>
-      <s>${caro?"no te alcanza":"materiales del protocolo"}</s></div>
-    <div class="f2">
-      <span>reactivos <i>${act}</i></span>
-      <span>dosis total <i>${(G.dosis*G.tomas).toFixed(1)} DP</i></span>
-      <span>tomas <i>${G.tomas}</i></span>
-      <span>último día <i>${(G.tomas-1)*G.cada}</i></span>
-      <span>pH <i>${G.ph.toFixed(1)}</i></span>
-      <span>en tejido <i>${fmt(costoSeco())}</i></span>
-    </div>`;
-}
 export function hud(){
   $("#h-fecha").textContent=G.sandbox?"LABORATORIO LIBRE":fCorta(G.fecha);
   $("#h-caja").textContent=G.sandbox?"":fmt(G.caja);
@@ -157,14 +140,18 @@ export function fijarA(){
 }
 
 export function escalaEtapas(){
-  return `<div class="card"><h3>Escala de etapas</h3><div style="color:var(--dim);font-size:11.5px">
+  return `<div class="card"><h3>La escala</h3><div style="color:var(--dim);font-size:11.5px">
+    <p style="margin:0 0 7px">Toda propiedad de toda pieza va de −4 a +4, y 0 es una persona
+    sin tratar. El signo es la dirección: se puede alargar un dedo y también acortarlo.</p>
     <table class="izq">
-      <tr><td>0</td><td>sin cambios</td></tr>
-      <tr><td>1</td><td>solo aparece en una radiografía</td></tr>
-      <tr><td>2</td><td>un médico lo mide, nadie lo nota mirando</td></tr>
-      <tr><td>3</td><td>se nota si se presta atención</td></tr>
-      <tr><td>4</td><td>se ve de lejos</td></tr>
-    </table></div></div>`;
+      <tr><td>±1</td><td>solo aparece en un análisis</td></tr>
+      <tr><td>±2</td><td>un médico lo mide, nadie lo nota mirando</td></tr>
+      <tr><td>±3</td><td>se nota si se presta atención</td></tr>
+      <tr><td>±4</td><td>se ve de lejos</td></tr>
+    </table>
+    <p style="margin:7px 0 0">Si una pieza se ve o no a cada etapa depende de cuál sea: un cambio
+    en la nariz se nota mucho antes que el mismo cambio en la columna.</p>
+    </div></div>`;
 }
 
 export function glosar(txt){
@@ -177,17 +164,29 @@ export function glosar(txt){
   }
   return out;
 }
-export function fichaRasgo(n){
-  const r=RASGOS.find(x=>x.n===n); if(!r) return "";
-  return `<div class="card"><h3>Qué te piden exactamente</h3><div>
-    <div style="font-size:13px;color:var(--phos);margin-bottom:4px">${g(r.n)}</div>
-    <p style="margin:0 0 9px;font-size:12px;color:var(--dim)">${GLOS[r.n]?GLOS[r.n][1].replace(/<\/?b>/g,""):""}</p>
-    <div class="det"><div class="kv"><span>Vive en</span><b>${g(r.c,NOMBRE_COMP[r.c])}</b></div>
-    <div class="kv"><span>Ficha completa</span><b><span class="g" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">abrir en el vadem\u00e9cum</span></b></div>
-      <div class="kv"><span>Se dispara con</span><b>${g(r.m)}</b></div>
-      <div class="kv"><span>Necesita andamio</span><b>${r.and?"sí":"no"}</b></div>
-      <div class="kv"><span>Se nota a simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
-      <div class="kv"><span>Reversible</span><b>${r.rev?"sí":"no, es permanente"}</b></div>
-      <div class="kv"><span>Crecimiento necesario por etapa</span>
-        <b>${r.u.join(" · ")}<span class="u">UR</span></b></div></div></div></div>`;
+/** The part a contract is about, and what moves it. */
+export function fichaRasgo(par){
+  if(!par) return "";
+  const [id,prop]=par, pr=PROP[prop];
+  const {act}=alcanzan(id,prop);
+  return `<div class="card"><h3>La pieza <span>${esc(nombreSlot(id))}</span></h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">${esc(pr.d)}</p>
+    <div class="det">
+      <div class="kv"><span>Hecha de</span><b>${Object.entries(PIEZA[SLOT[id].k].tej)
+        .sort((x,y)=>y[1]-x[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
+      <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
+        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
+      <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
+        ? "nunca, solo en un análisis":"etapa ±"+visibleDesde(id,prop)}</b></div>
+      <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
+      ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span>
+        <b>hace falta andamio</b></div>`:""}
+      <div class="kv"><span>Ficha completa</span>
+        <b><span class="g" onclick="verEje('${id}','${prop}')">abrir en el vademécum</span></b></div>
+    </div>
+    <p class="lbl" style="margin:10px 0 3px">Lo que la mueve</p>
+    ${act.slice(0,5).map(([k,r,v])=>`<div style="font-size:11px;padding:2px 0;color:var(--dim)">
+      ${esc(r.n)}<span style="float:right;color:${v<0?'var(--blood)':'var(--phos)'}">${
+      v>0?"↑":"↓"} ${Math.abs(v).toFixed(2)}</span></div>`).join("")}
+  </div></div>`;
 }

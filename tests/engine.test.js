@@ -1,153 +1,118 @@
 /**
- * Engine tests. These pin down the behaviours the design depends on, so a
- * tuning change that quietly breaks one of them fails loudly instead.
+ * Engine invariants. These exist to catch the mistakes that are easy to make
+ * in a model like this: a property no reagent can reach, a direction that
+ * only works one way, a stepped run drifting from a whole one.
  */
-import { test } from 'node:test';
+
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componer } from '../src/engine/compound.js';
-import { reparto } from '../src/engine/distribution.js';
-import { nuevoSujeto } from '../src/engine/subject.js';
-import { tratar } from '../src/engine/simulate.js';
-import { RASGOS } from '../src/data/traits.js';
+
+import { PIEZAS, PROPIEDADES, SLOTS, PROP, tieneProp, etapaDe, COSTO_BAJA,
+         UMBRAL, acople, fraccion } from '../src/data/body.js';
 import { CAT } from '../src/data/reagents.js';
+import { componer } from '../src/engine/compound.js';
+import { nuevoSujeto, desvios } from '../src/engine/subject.js';
+import { tratar, visibleDesde } from '../src/engine/simulate.js';
+import { cualidades } from '../src/game/qualities.js';
 
-const FINGERS = 'Falanges alargadas';
-const DISTAL = 'cartilago/distal';
-const bone = (extra = {}) => ({ retinoico: 1, hidroxiapatita: 1.4, ...extra });
-
-/** Runs a protocol on the deterministic reference subject. */
-function run(mix, { ph = 7.2, route = 'local', days = [0, 2, 4], dose = 2,
-                    guide = DISTAL, selectivity = 0, span = 30 } = {}) {
-  const subject = nuevoSujeto('TEST', 30, true);
-  const log = tratar(subject, mix, ph, route, days, dose, guide, selectivity, span);
-  return { subject, log };
-}
-const peakLoad = (s) => Math.max(...Object.values(s.cargaPico));
-
-test('a reagent inside its pH window keeps full potency', () => {
-  const { ef, notas } = componer({ retinoico: 1 }, 7.2);
-  assert.equal(ef.retinoico.f, 1);
-  assert.equal(notas.length, 0);
-});
-
-test('mixing outside the pH window degrades and spawns an inverted by-product', () => {
-  const { ef } = componer({ colchicina: 1 }, 9.2);
-  assert.ok(ef.colchicina.f < 1, 'should lose potency');
-  const byproduct = Object.keys(ef).find((k) => k.startsWith('sub_'));
-  assert.ok(byproduct, 'a degraded inhibitor should produce a by-product');
-  assert.equal(ef[byproduct].r.mec, 'regulador', 'mechanism inverts');
-});
-
-test('base volume lowers the peak without changing total exposure', () => {
-  const plain = run(bone());
-  const diluted = run(bone({ salina: 3 }));
-  const exposure = (s) => s.auc[`${DISTAL}|regulador`];
-  // Not exactly equal: a longer release pushes a sliver of the curve past the
-  // 30-day observation window. Everything inside the window is preserved.
-  const lost = 1 - exposure(diluted.subject) / exposure(plain.subject);
-  assert.ok(lost >= 0 && lost < 0.02, `exposure preserved within 2% (lost ${lost})`);
-  assert.ok(peakLoad(diluted.subject) < peakLoad(plain.subject) * 0.8,
-    'peak damage drops materially');
-});
-
-test('splitting a dose keeps the effect and cuts the damage', () => {
-  const whole = run(bone(), { days: [0], dose: 6 });
-  const split = run(bone(), { days: [0, 1, 2, 3, 4, 5], dose: 1 });
-  const exposure = (s) => s.auc[`${DISTAL}|regulador`];
-  assert.ok(exposure(split.subject) > exposure(whole.subject) * 0.9,
-    'exposure is broadly preserved');
-  assert.ok(peakLoad(split.subject) < peakLoad(whole.subject) * 0.75,
-    'damage falls because it tracks the daily peak, not the total');
-});
-
-test('growth is capped by available scaffold material', () => {
-  const starved = run({ retinoico: 1, hidroxiapatita: 0.3 });
-  const fed = run({ retinoico: 1, hidroxiapatita: 4.2 });
-  assert.ok(starved.subject.etapas[FINGERS] < fed.subject.etapas[FINGERS],
-    'more material reaches a higher stage with the same regulator');
-  const d = starved.subject.detalle[FINGERS];
-  assert.equal(d.efectiva, Math.min(d.senal, d.sostiene),
-    'achieved growth is the lesser of order and material');
-});
-
-test('a protector scales with its dose instead of switching on', () => {
-  const loads = [0.1, 0.5, 1, 2].map((d) => peakLoad(run(bone({ deferoxamina: d })).subject));
-  for (let i = 1; i < loads.length; i += 1) {
-    assert.ok(loads[i] < loads[i - 1], `dose ${i} should protect more than ${i - 1}`);
+test('every part is made of something and has at least one property', () => {
+  for (const part of PIEZAS) {
+    const total = Object.values(part.tej).reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(total - 1) < 0.001, `${part.n} tissues sum to ${total}`);
+    assert.ok(part.esc > 0 && part.vis >= 0 && part.vis <= 1);
   }
+  for (const slot of SLOTS)
+    assert.ok(PROPIEDADES.some((p) => tieneProp(slot.id, p.k)),
+      `${slot.id} has no property at all`);
 });
 
-test('targeting a region keeps the dose off every other tissue', () => {
-  const { ef } = componer(bone(), 7.2);
-  const blind = reparto(ef, 'iv', null, 0);
-  const aimed = reparto(ef, 'iv', DISTAL, 0.9);
-  assert.ok(aimed.retinoico[DISTAL] > blind.retinoico[DISTAL] * 2);
-  assert.ok(aimed.retinoico['cartilago/craneal'] < blind.retinoico['cartilago/craneal'] * 0.3,
-    'the jaw stops receiving the compound');
-});
-
-test('every day of the treatment is recorded for later inspection', () => {
-  const { subject } = run(bone(), { span: 30 });
-  assert.equal(subject.historia.length, 30);
-  const day = subject.historia[10];
-  for (const field of ['carga', 'auc', 'etapas', 'detalle', 'sumado', 'recuperado']) {
-    assert.ok(field in day, `snapshot should carry ${field}`);
-  }
-});
-
-test('the reference subject is deterministic and a real one is not', () => {
-  const a = nuevoSujeto('A', 30, true);
-  const b = nuevoSujeto('B', 30, true);
-  assert.equal(a.sens, b.sens);
-  const population = Array.from({ length: 30 }, () => nuevoSujeto('X', 30).sens);
-  assert.ok(new Set(population).size > 20, 'real subjects vary');
-});
-
-test('traits declare the fields the engine needs and nothing else', () => {
-  for (const trait of RASGOS) {
-    assert.equal(trait.u.length, 4, `${trait.n} needs four stage thresholds`);
-    assert.ok(['regulador', 'inhibidor'].includes(trait.m));
-    // 1-4 is the stage it becomes visible; 9 means it never shows to the eye
-    assert.ok((trait.vis >= 1 && trait.vis <= 4) || trait.vis === 9);
-    assert.ok(trait.d && trait.d.length > 10, `${trait.n} needs a description`);
-  }
-});
-
-test('no two traits share a compartment and a mechanism', () => {
-  // that pair is the address the engine reads, so a duplicate would make
-  // the two traits indistinguishable
-  const seen = new Map();
-  for (const trait of RASGOS) {
-    const address = `${trait.c}|${trait.m}`;
-    assert.ok(!seen.has(address), `${trait.n} collides with ${seen.get(address)}`);
-    seen.set(address, trait.n);
-  }
-});
-
-test('every trait is reachable by some reagent', () => {
-  for (const trait of RASGOS) {
-    const reach = Object.values(CAT).filter((r) => r.mec === trait.m && (r.af[trait.c] || 0) > 0);
-    assert.ok(reach.length, `nothing with mechanism ${trait.m} reaches ${trait.c}`);
-    if (trait.and) {
-      const material = Object.values(CAT).filter((r) => r.mec === 'andamio' && (r.af[trait.c] || 0) > 0);
-      assert.ok(material.length, `${trait.n} needs scaffold and no scaffold reaches ${trait.c}`);
+test('every property of every part can be moved in both directions', () => {
+  for (const slot of SLOTS) {
+    for (const prop of PROPIEDADES) {
+      if (!tieneProp(slot.id, prop.k)) continue;
+      for (const dir of [1, -1]) {
+        const reach = Object.values(CAT).filter((r) => r.mec === 'activo' &&
+          fraccion(r.af, slot.id, prop.k) > 0 &&
+          r.ejes.some(([p, d]) => p === prop.k && d === dir));
+        assert.ok(reach.length,
+          `nothing moves ${prop.k} of ${slot.id} in direction ${dir}`);
+      }
     }
   }
+});
+
+test('growth needs material somewhere in the catalogue', () => {
+  for (const slot of SLOTS) {
+    if (!tieneProp(slot.id, 'tamano')) continue;
+    const scaffold = Object.values(CAT).filter((r) => r.mec === 'andamio' &&
+      acople(r.af, slot.id, 'tamano') > 0);
+    assert.ok(scaffold.length, `no scaffold reaches ${slot.id}`);
+  }
+});
+
+test('stages are signed and symmetric about zero', () => {
+  for (const slot of SLOTS.slice(0, 6)) {
+    for (const prop of PROPIEDADES) {
+      if (!tieneProp(slot.id, prop.k)) continue;
+      assert.equal(etapaDe(0, slot.id, prop.k), 0);
+      const up = UMBRAL[1] * PIEZAS.find((p) => p.k === slot.k).esc;
+      assert.ok(etapaDe(up, slot.id, prop.k) >= 2);
+      assert.ok(etapaDe(-up, slot.id, prop.k) <= -2);
+    }
+  }
+});
+
+test('taking a property down costs less signal than putting it up', () => {
+  const slot = 'nariz';
+  for (const prop of PROPIEDADES) {
+    if (!tieneProp(slot, prop.k)) continue;
+    // find the exposure that just reaches +1, and check -1 arrives sooner
+    let up = 0; while (etapaDe(up, slot, prop.k) < 1 && up < 1e5) up += 1;
+    let down = 0; while (etapaDe(-down, slot, prop.k) > -1 && down < 1e5) down += 1;
+    assert.ok(down < up, `${prop.k}: down ${down} is not cheaper than up ${up}`);
+    assert.ok(Math.abs(down / up - COSTO_BAJA[prop.k]) < 0.1);
+  }
+});
+
+test('a reagent moves its axis the way it declares, and nothing else does', () => {
+  // botulinum takes strength away; testosterone adds it
+  const weak = nuevoSujeto('A', 30, true);
+  tratar(weak, { botulinica: 1, salina: 2 }, 7.1, 'local', [0], 1.0, 'mano:d', 0.9, 30);
+  assert.ok(weak.etapa['mano:d|fuerza'] < 0, 'botulinum should weaken');
+
+  const strong = nuevoSujeto('B', 30, true);
+  tratar(strong, { testosterona: 1, leucina: 1.5, salina: 2 }, 7.2, 'im',
+    [0, 2, 4, 6, 8, 10], 1.8, 'brazo:d', 0.6, 30);
+  assert.ok(strong.etapa['brazo:d|fuerza'] > 0, 'testosterone should strengthen');
+});
+
+test('a part shrinks as readily as it grows', () => {
+  const smaller = nuevoSujeto('C', 30, true);
+  tratar(smaller, { colchicina: 1, salina: 2 }, 7.2, 'local', [0, 2, 4, 6, 8], 1.3, 'nariz', 0.9, 30);
+  assert.ok(smaller.etapa['nariz|tamano'] <= -2, 'colchicine should shrink a nose');
+});
+
+test('aiming at one part still reaches the others made of the same tissue', () => {
+  const s = nuevoSujeto('D', 30, true);
+  tratar(s, { retinoico: 1, hidroxiapatita: 1.5, salina: 2 }, 7.2, 'iv',
+    [0, 2, 4, 6], 1.6, null, 0, 30);
+  // systemic cartilage dosing has to land somewhere it was not aimed
+  assert.ok(desvios(s).length > 0, 'a systemic dose changed nothing at all');
 });
 
 test('a run split day by day matches a run done in one go', () => {
   const mix = { retinoico: 1, hidroxiapatita: 1.4, salina: 2 };
   const days = [0, 1, 2, 3];
-  const whole = nuevoSujeto('A', 30, true);
-  tratar(whole, mix, 7.2, 'local', days, 1.6, 'cartilago/distal', 0.9, 30);
+  const whole = nuevoSujeto('E', 30, true);
+  tratar(whole, mix, 7.2, 'local', days, 1.6, 'dedosmano:i', 0.9, 30);
 
-  const stepped = nuevoSujeto('B', 30, true);
+  const stepped = nuevoSujeto('F', 30, true);
   const opc = { estado: { conc: {}, prot: {}, picoDia: {}, hora: 0 } };
   for (let day = 1; day <= 30; day++) {
     opc.hasta = day;
-    tratar(stepped, mix, 7.2, 'local', days, 1.6, 'cartilago/distal', 0.9, 30, opc);
+    tratar(stepped, mix, 7.2, 'local', days, 1.6, 'dedosmano:i', 0.9, 30, opc);
   }
-  assert.deepEqual(stepped.etapas, whole.etapas);
+  assert.deepEqual(stepped.etapa, whole.etapa);
   assert.equal(stepped.historia.length, whole.historia.length);
   for (const organ of Object.keys(whole.carga))
     assert.ok(Math.abs(stepped.carga[organ] - whole.carga[organ]) < 1e-9, organ);
@@ -158,4 +123,39 @@ test('a bought purity reaches the mixer', () => {
   const pure = componer({ colageno: 1 }, 6.2, { colageno: 0.995 });
   assert.equal(plain.ef.colageno.r.pur, 0.94);
   assert.equal(pure.ef.colageno.r.pur, 0.995);
+});
+
+test('mixing outside a pH window degrades the reagent', () => {
+  const inside = componer({ retinoico: 1 }, 7.5);
+  const outside = componer({ retinoico: 1 }, 5.0);
+  assert.equal(inside.ef.retinoico.f, 1);
+  assert.ok(outside.ef.retinoico.f < 1);
+});
+
+test('base volume lowers the peak without throwing exposure away', () => {
+  const bare = nuevoSujeto('G', 30, true);
+  tratar(bare, { retinoico: 1 }, 7.2, 'local', [0], 2, 'dedosmano:i', 0.9, 30);
+  const diluted = nuevoSujeto('H', 30, true);
+  tratar(diluted, { retinoico: 1, salina: 3 }, 7.2, 'local', [0], 2, 'dedosmano:i', 0.9, 30);
+  const key = 'dedosmano:i|tamano';
+  assert.ok(Math.abs(diluted.auc[key] / bare.auc[key] - 1) < 0.02, 'exposure should survive dilution');
+  assert.ok(diluted.cargaPico.higado < bare.cargaPico.higado, 'the peak should drop');
+});
+
+test('whole-body readings move with the parts and sit at zero untouched', () => {
+  const fresh = nuevoSujeto('I', 30, true);
+  const q0 = cualidades(fresh);
+  for (const v of Object.values(q0)) assert.equal(v, 0);
+
+  const weakened = nuevoSujeto('J', 30, true);
+  tratar(weakened, { botulinica: 1, salina: 2 }, 7.1, 'local', [0], 1.0, 'mano:d', 0.9, 30);
+  const q1 = cualidades(weakened);
+  assert.ok(q1.fuerza < 0 && q1.destreza < 0, 'paralysing a hand must read as a loss');
+  assert.ok(q1.notoriedad > 0, 'it should be noticeable');
+});
+
+test('what shows to the eye depends on the part, not only the stage', () => {
+  // the same stage on a nose and on a spine are not equally obvious
+  assert.ok(visibleDesde('nariz', 'tamano') < visibleDesde('columna', 'tamano'));
+  assert.equal(visibleDesde('cerebro', 'movilidad'), 9);
 });

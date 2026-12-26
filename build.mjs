@@ -18,9 +18,9 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 /** Dependency order. Everything is top-level, so order is the only contract. */
 export const ORDER = [
   'src/data/tissues.js',
+  'src/data/body.js',
   'src/data/reagents.js',
   'src/data/routes.js',
-  'src/data/traits.js',
   'src/data/glossary.js',
   'src/data/symptoms.js',
   'src/engine/constants.js',
@@ -28,6 +28,7 @@ export const ORDER = [
   'src/engine/distribution.js',
   'src/engine/subject.js',
   'src/engine/simulate.js',
+  'src/game/qualities.js',
   'src/game/clauses.js',
   'src/game/contracts.js',
   'src/game/events.js',
@@ -57,8 +58,8 @@ export function stripModuleSyntax(source) {
 function styles() {
   const font = (w) => readFileSync(join(root, `src/ui/fonts/PixelifySans-${w}.woff2`)).toString('base64');
   return read('src/ui/styles.css')
-    .replace('__FONT_400__', font(400))
-    .replace('__FONT_700__', font(700));
+    .replace('__FONT_400__', () => font(400))
+    .replace('__FONT_700__', () => font(700));
 }
 
 export function bundle() {
@@ -67,9 +68,11 @@ export function bundle() {
   const boot = '\n\ncargar();\nwhile (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());\n' +
     'reponerOfertas();\nif (G.activo && !G.vence) G.vence = sumarDias(G.fecha, 52);\n' +
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();\n';
+  // the replacements are functions on purpose: a plain string would let the
+  // code's own $$ and $1 be read as replacement patterns and silently mangle it
   return read('src/ui/shell.html')
-    .replace('__STYLES__', '<style>\n' + styles() + '</style>')
-    .replace('__SCRIPT__', '<script>\n' + body + boot + '</script>');
+    .replace('__STYLES__', () => '<style>\n' + styles() + '</style>')
+    .replace('__SCRIPT__', () => '<script>\n' + body + boot + '</script>');
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

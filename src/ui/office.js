@@ -192,14 +192,14 @@ export function ejecutar(seco){
     if(!s || agotado(s)) return;
   }
   preparar(s);
-  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   G.sujeto=s; G.seco=seco; G.dia=0; G.tab="vit"; G.evento=null; s.log=null;
 
   const T = {s, partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
              dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
              total:duracion(), opc:{estado:{conc:{},prot:{},picoDia:{},hora:0}, pureza:G.purificado},
              visto:{}, dia:0, seco, costo:c,
-             pedido:G.activo?rasgosPedidos(G.activo):[], interv:false};
+             pedido:G.activo?pedidos(G.activo):[], interv:false};
   if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
   G.enCurso = T;
   // an assay and the free laboratory run straight through: nobody is on the table
@@ -233,8 +233,9 @@ export function decidir(k){
     const prox=tomasRestantes(T)[0];
     if(prox!==undefined) T.dias=T.dias.filter(d=>d!==prox);
   }
-  if(k==="proteger")    T.partes.nacetilcisteina=(T.partes.nacetilcisteina||0)+1.5;
-  if(k==="finasterida") T.partes.finasterida=(T.partes.finasterida||0)+0.8;
+  if(k==="proteger") T.partes.nacetilcisteina=(T.partes.nacetilcisteina||0)+1.5;
+  if(k==="riego")    T.partes.minoxidil=(T.partes.minoxidil||0)+1.0;
+  if(k==="hueso")    T.partes.calcitriol=(T.partes.calcitriol||0)+1.2;
   if(k==="analgesia")   T.s.carga.nervioso+=6;
   if(k==="intervenir"){
     T.interv=true;
@@ -260,7 +261,8 @@ export function terminar(){
       (T.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(T.costo)}`),
     sujeto:s, log, res:G.res});
   if(!T.seco && !G.sandbox){
-    const visibles = RASGOS.filter(g=>(s.etapas[g.n]||0)>=g.vis && !T.pedido.includes(g.n)).length;
+    const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
+      && !T.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;
     subirExpediente(visibles*3 + (s.vivo?0:12));
     if(!s.vivo) nota(`${s.cod} no sobrevivió al protocolo. Queda un expediente abierto.`);
     desgastar(s);
@@ -331,7 +333,7 @@ export function modoLibre(){
 }
 
 export function ir(id){
-  if(id==="s-banco") renderFija(); else $("#fija").className="";
+  if(id==="s-banco") fijaBanco(); else $("#fija").className="";
   document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id===id));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
   window.scrollTo(0,0);

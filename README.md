@@ -123,11 +123,23 @@ yet extracted for translation; see `docs/design.md` for where that would go.
 1. **Model, not content.** A rule that generates a hundred situations beats a
    hundred authored situations. By-products and emergent traits are free.
 
-The catalogue it runs on: 17 body compartments, 18 traits across seven
-systems, and 40 reagents in six mechanism families. No two traits share a
-compartment and a mechanism — that pair is the address the engine reads — and
-a test enforces it, along with the rule that every trait must be reachable by
-some reagent and, when it needs one, by some scaffold.
+There is no list of traits. The body is 26 parts — nose, ears, tongue, each
+hand, each set of toes, the systemic organs — made of ten tissues, and six
+properties that a part has if it is made of the right stuff: size, hardness,
+strength, mobility, sensation, perfusion. Each runs from -4 to +4 with 0 as an
+untreated person.
+
+A reagent declares which tissues it reaches and which property axes it pushes,
+and in which direction. Lengthening a finger and shortening a nose are the
+same axis with opposite signs, so the engine does both without either being
+written down. 53 reagents, mostly compounds people have heard of: adrenaline,
+cortisol, botulinum toxin, caffeine, nicotine, lidocaine, capsaicin, ginkgo,
+ginseng, valerian, milk thistle, turmeric.
+
+Tests enforce the part of this that is easy to get wrong: every property of
+every part must be movable in both directions by something in the catalogue,
+growth must have material to be built from, and taking a property down must
+cost less signal than putting it up.
 2. **The player can do the arithmetic.** Dosimetry is shown; outcomes are not.
    Every number needed to predict a result by hand is on screen, in a unit that
    matches the thresholds it will be compared against.

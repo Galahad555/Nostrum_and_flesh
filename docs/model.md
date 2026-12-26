@@ -160,3 +160,49 @@ stage = min(stage, TOPE_PAR − stage(partner))
 
 Fast fibres against endurance, fat loss against thermogenesis, pain threshold
 against conduction speed.
+
+
+## Parts, properties and axes
+
+The old model had named traits bolted onto tissues. It could only move them
+one way, and only where a trait had been written out, which is why the game
+could lengthen fingers but not shorten them, and knew about fingers but not
+about noses.
+
+A body is now a set of parts. A part declares the tissues it is made of
+(summing to 1), a scale, and how visible a change on it is. A property
+declares the tissues it lives in. A part has a property when the two overlap.
+
+A reagent declares `af`, affinity per tissue, and `ejes`, a list of
+`[property, direction, weight]`. The signal it delivers to one property of one
+part is
+
+```
+signal = concentration x weight x direction x coupling
+coupling = (sum over tissues the property lives in of af[t] x part.tej[t])
+         / (sum over all tissues of af[t] x part.tej[t])
+```
+
+so a skin reagent that reaches the nose still cannot change its size, because
+size does not live in dermis.
+
+Exposure accumulates signed. The stage is read off the magnitude against
+thresholds scaled by the part, and carries the sign.
+
+Two asymmetries the model insists on. Growth and hardening need scaffold
+material; shrinking and softening do not. And destroying is cheaper than
+building: the thresholds for the negative direction are multiplied by
+`COSTO_BAJA`, between 0.40 and 0.65 depending on the property.
+
+Two universal caps replace what used to be a hand-written dependency table.
+Nothing grows more than two stages past the body's perfusion, because new
+tissue has to be fed; and nothing grows more than two stages past the
+hardness of its own bone, because something has to carry it. Both emerge from
+one rule each and apply to every part.
+
+## Whole-body readings
+
+Five figures are derived from the parts and stored nowhere: strength,
+dexterity, mobility, endurance and conspicuousness. They cannot be set
+directly. They are what a client reads, and what tells the player whether a
+treatment added capability or took it away.

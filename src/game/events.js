@@ -1,72 +1,62 @@
 /**
- * Decisions during a treatment.
- *
- * The monitor used to be thirty days of data the player could only watch go
- * by. The run now stops whenever something happens and asks. Each event
- * detects itself from the subject's own state — nothing here is scripted or
- * rolled at random except the client changing their mind.
+ * Decisions during a treatment. Every event detects itself from the subject's
+ * own state; nothing here is scripted.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
-import { ORGANOS } from '../data/tissues.js';
-import { RASGOS } from '../data/traits.js';
+import { ORGANOS, NOMBRE_ORG } from '../data/tissues.js';
+import { PROP, nombreSlot } from '../data/body.js';
+import { desvios } from '../engine/subject.js';
+import { visibleDesde } from '../engine/simulate.js';
 
-const nom = {higado:"el hígado", rinon:"el riñón", inmune:"el sistema inmune",
-             nervioso:"el sistema nervioso", corazon:"el corazón"};
-
-/** Days still ahead that carry a dose. */
 export const tomasRestantes = T => T.dias.filter(d=>d>T.dia);
+const el = o => "el "+NOMBRE_ORG[o];
 
-/**
- * Look at the subject after a day and decide whether to stop and ask.
- * Returns an event, or null to keep running.
- */
 export function detectar(s, T){
-  const dia = T.dia, visto = T.visto;
+  const visto = T.visto;
 
-  /* a crisis is happening right now: the only moment a medic is worth their salary */
+  /* una crisis en curso: el unico momento en que un medico vale su sueldo */
   const nueva = s.crisis.filter(o=>!visto["crisis:"+o]);
   if(nueva.length){
-    const o = nueva[0]; visto["crisis:"+o]=1;
-    const mortal = s.crisis.length>=2;
+    const o=nueva[0]; visto["crisis:"+o]=1;
     return {k:"crisis", org:o, grave:true,
-      t:`Crisis de ${nom[o]}`,
-      d:mortal ? `Es el segundo episodio. Sin alguien que sepa intervenir, el sujeto no vuelve de este.`
-               : `La carga pasó la reserva. Un segundo episodio lo mata.`,
+      t:`Crisis de ${NOMBRE_ORG[o]}`,
+      d:s.crisis.length>=2
+        ? "Es el segundo episodio. Sin alguien que sepa intervenir, de este no vuelve."
+        : "La carga pasó la reserva. Un segundo episodio lo mata.",
       op:[
-        tiene("medico") && {k:"intervenir", t:"Que intervenga el médico de guardia",
-          sub:"Corta el episodio y baja la carga a la mitad. Una vez por tratamiento.",
-          usa:"medico"},
+        tiene("medico") && !T.interv && {k:"intervenir", t:"Que intervenga el médico de guardia",
+          sub:"Corta el episodio y baja la carga a la mitad. Una vez por tratamiento."},
         {k:"suspender", t:"Suspender el tratamiento ahora",
-          sub:"Conservás lo que creció hasta hoy y cobrás lo que corresponda."},
+          sub:"Conservás lo que se logró hasta hoy."},
         {k:"seguir", t:"Seguir igual", sub:"El protocolo continúa como estaba."}
       ].filter(Boolean)};
   }
 
-  /* an organ heading for a crisis, with enough warning to do something */
+  /* un organo yendo a la crisis, con tiempo de hacer algo */
   for(const o of ORGANOS){
     if(visto["carga:"+o] || s.crisis.includes(o)) continue;
     if(s.carga[o] > s.reserva[o]*0.72){
       visto["carga:"+o]=1;
-      const quedan = tomasRestantes(T).length;
+      const quedan=tomasRestantes(T).length;
       return {k:"carga", org:o,
-        t:`${nom[o].replace("el ","El ")} va camino a la crisis`,
+        t:`${NOMBRE_ORG[o][0].toUpperCase()+NOMBRE_ORG[o].slice(1)} va camino a la crisis`,
         d:`Carga ${Math.round(s.carga[o])} sobre una reserva de ${Math.round(s.reserva[o])}.`+
-          (quedan?` Quedan ${quedan} tomas por aplicar.`:` No quedan tomas, pero lo que ya entró sigue actuando.`),
+          (quedan?` Quedan ${quedan} tomas por aplicar.`:" No quedan tomas, pero lo que entró sigue actuando."),
         op:[
           quedan && {k:"saltear", t:"Saltear la próxima toma",
-            sub:`Pierde una de las ${quedan} que quedan. El crecimiento se resiente.`},
+            sub:`Pierde una de las ${quedan} que quedan.`},
           {k:"proteger", t:"Agregar protector al resto del protocolo",
-            sub:"N‑acetilcisteína en cada toma que quede. Cuesta plata y un día.", costo:9000, dias:1},
+            sub:"N-acetilcisteína en cada toma que quede.", costo:9000, dias:1},
           {k:"suspender", t:"Suspender el tratamiento ahora", sub:"Cortar por lo sano."},
           {k:"seguir", t:"Seguir igual", sub:"Aguantar y ver."}
         ].filter(Boolean)};
     }
   }
 
-  /* the subject asks you to stop */
+  /* el sujeto pide parar */
   if(!visto.dolor && (s.dano||{}).nervioso > 30){
     visto.dolor=1;
     return {k:"dolor", t:"El sujeto pide parar",
@@ -75,36 +65,44 @@ export function detectar(s, T){
         {k:"seguir", t:"Explicarle y continuar", sub:"Firmó. El protocolo sigue."},
         {k:"analgesia", t:"Darle analgesia y continuar",
           sub:"Lo calma, pero suma carga nerviosa.", costo:14000},
-        {k:"suspender", t:"Suspender el tratamiento", sub:"Conservás lo que creció hasta hoy."}
+        {k:"suspender", t:"Suspender el tratamiento", sub:"Conservás lo logrado."}
       ]};
   }
 
-  /* bone that cannot carry the muscle being hung off it */
-  const mus=s.etapas["Masa muscular"]||0, hue=s.etapas["Densidad ósea"]||0;
-  if(!visto.fractura && mus>hue+1){
-    visto.fractura=1;
-    return {k:"fractura", t:"Riesgo de fractura",
-      d:`La masa muscular va en etapa ${mus} y el hueso en ${hue}. El esqueleto no acompaña.`,
+  /* el crecimiento tocó un techo que se puede destrabar */
+  for(const [key,d] of Object.entries(s.detalle||{})){
+    if(!d.tope || visto["tope:"+key]) continue;
+    visto["tope:"+key]=1;
+    const [id,prop]=key.split("|");
+    const riego = d.tope==="riego";
+    return {k:"tope", t:`${nombreSlot(id)} dejó de crecer`,
+      d:riego
+        ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba la irrigación, no pasa de acá."
+        : "El hueso no acompaña el volumen que le estás colgando encima. Si sigue, se parte.",
       op:[
-        {k:"suspender", t:"Suspender antes de que se parta algo", sub:"Lo que creció se queda."},
-        {k:"seguir", t:"Seguir y aceptar la lesión",
-          sub:"Si se fractura, el contrato cae y el sujeto queda peor."}
+        {k:riego?"riego":"hueso",
+         t:riego?"Agregar minoxidil al resto del protocolo":"Agregar calcitriol al resto del protocolo",
+         sub:riego?"Abre el capilar y destraba el crecimiento. Cuesta plata y un día."
+                  :"Mineraliza el hueso para que pueda sostenerlo. Cuesta plata y un día.",
+         costo:riego?12000:10000, dias:1},
+        {k:"suspender", t:"Suspender acá", sub:"Quedarte con lo que hay."},
+        {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."}
       ]};
   }
 
-  /* a visible trait nobody asked for, early enough to brake it */
-  for(const g of RASGOS){
-    if(visto["col:"+g.n] || g.vis>4) continue;
-    const et=s.etapas[g.n]||0;
-    if(et>=1 && et<g.vis && !T.pedido.includes(g.n)){
-      visto["col:"+g.n]=1;
-      return {k:"colateral", rasgo:g.n,
-        t:`Aparece ${g.n.toLowerCase()}`,
-        d:`Nadie lo pidió. Va en etapa ${et} y se nota a simple vista desde la ${g.vis}.`,
+  /* algo que nadie pidió, todavía a tiempo de frenarlo */
+  for(const d of desvios(s)){
+    const key=d.id+"|"+d.prop;
+    if(visto["col:"+key]) continue;
+    if(T.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)) continue;
+    const umbral=visibleDesde(d.id,d.prop);
+    if(umbral<=4 && Math.abs(d.etapa)>=1 && Math.abs(d.etapa)<umbral){
+      visto["col:"+key]=1;
+      return {k:"colateral",
+        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${d.etapa>0?"+":""}${d.etapa}`,
+        d:`Nadie lo pidió. Se nota a simple vista desde ±${umbral}, y va en ${Math.abs(d.etapa)}.`,
         op:[
-          {k:"finasterida", t:"Agregar finasterida al resto del protocolo",
-            sub:"Frena cartílago craneal y dermis. Cuesta plata y un día.", costo:11000, dias:1},
-          {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo que creció."},
+          {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo logrado."},
           {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}
         ]};
     }
