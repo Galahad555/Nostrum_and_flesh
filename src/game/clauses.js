@@ -8,13 +8,20 @@
 
 import { RASGOS } from '../data/traits.js';
 
+/** The traits a contract actually asks about, so nothing it names counts as collateral. */
+export const rasgosPedidos = c =>
+  (c.cl||[]).filter(x=>x.rasgo).map(x=>x.rasgo);
+/** The one trait the job is about. */
+export const pedidoDe = c =>
+  c.pedido || ((c.cl||[]).find(x=>x.tipo==="objetivo"||x.tipo==="minimo")||{}).rasgo || null;
+
 export const CL = {
- objetivo:(n,e)=>({tipo:"objetivo",txt:`Llevar ${n} a etapa exactamente ${e}`,
+ objetivo:(n,e)=>({tipo:"objetivo",rasgo:n,txt:`Llevar ${n} a etapa exactamente ${e}`,
    chk:s=>{const x=s.etapas[n]||0;
      return x===e?[1,`${n} en etapa ${e}`]
        :x<e?[0,`${n} quedó en etapa ${x}, falta llegar a ${e}`]
        :[0,`${n} se pasó: etapa ${x} en vez de ${e}`]}}),
- minimo:(n,e)=>({tipo:"minimo",txt:`Llevar ${n} a etapa ${e} o más`,
+ minimo:(n,e)=>({tipo:"minimo",rasgo:n,txt:`Llevar ${n} a etapa ${e} o más`,
    chk:s=>{const x=s.etapas[n]||0;
      return x>=e?[1,`${n} en etapa ${x}`]:[0,`${n} en etapa ${x}, se pedía ${e} o más`]}}),
  sinVisibles:(tol=[])=>({tipo:"estetica",
@@ -25,7 +32,7 @@ export const CL = {
  prohibido:n=>({tipo:"prohibicion",txt:`No tocar ${n} en absoluto`,
    chk:s=>{const x=s.etapas[n]||0;
      return x===0?[1,`${n} sin tocar`]:[0,`${n} llegó a etapa ${x}`]}}),
- exclusivo:n=>({tipo:"prohibicion",txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
+ exclusivo:n=>({tipo:"prohibicion",rasgo:n,txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
    chk:s=>{const o=RASGOS.filter(g=>(s.etapas[g.n]||0)>0 && g.n!==n).map(g=>g.n);
      return o.length?[0,`${o.length} rasgo(s) de más: ${o.join(", ")}`]:[1,"solo el rasgo pedido"]}}),
  plazo:d=>({tipo:"plazo",txt:`Entregar antes del día ${d}`,

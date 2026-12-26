@@ -414,6 +414,30 @@ body{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
 #sheet .pan{max-height:82vh;overflow-y:auto}
 .vd i{color:var(--dim)}
 #sheet .vd b{color:var(--navy)}
+
+/* ---- contract board, event cards, comparator ---- */
+.of{border:2px solid var(--line2);background:#fff;padding:9px;margin-bottom:10px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.18)}
+.of .sh{display:flex;justify-content:space-between;align-items:baseline}
+.of .sh b{font-size:14px;color:var(--navy);letter-spacing:.06em}
+.of .exp-cli{font-size:11px;color:var(--dim)}
+.of .row{gap:5px}
+.card.ev{border-color:var(--amber);box-shadow:3px 3px 0 rgba(166,106,0,.35)}
+.card.ev>h3{background:var(--amber);color:#1d1200}
+.card.ev>h3::before{background:#1d1200;box-shadow:inset -2px -2px 0 #6e4700}
+.card.ev.grave{border-color:var(--blood);box-shadow:3px 3px 0 rgba(179,38,30,.35)}
+.card.ev.grave>h3{background:var(--blood);color:#fff}
+.card.ev.grave>h3::before{background:#fff;box-shadow:inset -2px -2px 0 #6b1410}
+.suj.gastado{opacity:.55;filter:grayscale(.6)}
+.suj.gastado .sh span{color:var(--blood)}
+table.cmp{width:100%;border-collapse:collapse;font-size:11px}
+table.cmp th{text-align:right;color:var(--faint);font-weight:400;padding:3px 4px}
+table.cmp th:first-child{text-align:left}
+table.cmp td{text-align:right;padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)}
+table.cmp td:first-child{text-align:left;color:var(--dim)}
+table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
+.hud{flex-wrap:wrap}
+.hud span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -422,8 +446,8 @@ body{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
     <div class="brand"><svg class="logo" viewBox="0 0 10 10" shape-rendering="crispEdges" fill="currentColor"><rect x="3" y="0" width="1" height="1"/><rect x="4" y="0" width="1" height="1"/><rect x="5" y="0" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="1" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="1" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="4" y="7" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="1" y="9" width="1" height="1"/><rect x="2" y="9" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="7" y="9" width="1" height="1"/><rect x="8" y="9" width="1" height="1"/></svg><b>NOSTRUM &amp; FLESH</b><span>LabOS 2030</span></div>
     <div class="hud">
       <span><b id="h-fecha">—</b></span>
-      <span>CAJA <b id="h-caja">—</b></span>
-      <span>CONTRATOS <b id="h-done">0</b></span>
+      <span><b id="h-caja">—</b></span>
+      <span id="h-rep">PREST <b id="h-prest">0</b> · EXP <b id="h-exp">0</b></span>
     </div>
   </header>
 
@@ -804,6 +828,9 @@ const GLOS = {
  andamio:["Andamio","Aporta material físico. Un regulador sin andamio enciende la orden y el cuerpo no tiene con qué construir: el cambio se frena en etapa 1 y empieza a desarmar al sujeto para sacar material."],
  vehiculo:["Vehículo","No hace nada por sí mismo. Lleva a los demás y define qué barreras cruzan."],
  protector:["Protector","Absorbe daño orgánico. Es lo que te deja subir la potencia sin matar al sujeto."],
+ pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se comporta como ruido y alimenta los subproductos. Un químico de síntesis puede subirla al 99,5%."],
+ prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
+ expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
  potenciador:["Potenciador","Amplifica a sus compañeros de mezcla sin aportar dirección propia. Barato y peligroso."],
  proyeccion:["Proyección","Lo que el laboratorio calcula <i>antes</i> de aplicar nada, a partir de la mezcla y la pauta. Tiene margen de error: la pureza de los lotes y el sujeto concreto mueven el resultado real."],
  Eritrocitosis:["Eritrocitosis","Aumento de glóbulos rojos. El sujeto transporta más oxígeno, que es lo que querés para altura o buceo. El costo es que la sangre se vuelve más espesa y cuesta más bombearla. Es uno de los pocos cambios que se revierten solos al suspender el tratamiento."],
@@ -821,6 +848,9 @@ const GLOS = {
  "vascular/general":["Lecho capilar","Los capilares que riegan todo. Pocos clientes lo piden, pero sin esto el músculo no crece y el cerebro no responde."],
  "nervioso/periferico":["Nervio periférico","Los nervios fuera del cerebro. Engrosar la mielina acorta el tiempo de reacción, y no revierte."],
  "ocular/retina":["Retina","Los bastones y conos. Más bastones es ver mejor de noche y peor de día."],
+ pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se comporta como ruido y alimenta los subproductos. Un químico de síntesis puede subirla al 99,5%."],
+ prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
+ expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
  potenciador:["Potenciador","Amplifica la señal que ya hay en un tejido, hasta un 75% más. No aporta dirección ni material: solo multiplica lo que otro reactivo empezó."],
  dependencia:["Dependencia","Algunos rasgos no crecen sin otro ya instalado. La masa muscular sin capilares nuevos avanza al 40% y lo que sobra se le va al corazón en carga."],
  antagonismo:["Antagonismo","Dos rasgos que pelean por el mismo tejido no pueden sumar más de 5 etapas entre los dos. Empujar uno frena al otro."],
@@ -939,15 +969,16 @@ const FUGA_CARGA=0.003;
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
-function componer(partes, ph){
+function componer(partes, ph, pureza){
+  const pur = k => (pureza && pureza[k]) || CAT[k].pur;
   const ef={}, notas=[];
   for(const [k,d] of Object.entries(partes)){
     if(d<=0) continue;
     const r=CAT[k], [lo,hi]=r.ph;
-    if(ph>=lo && ph<=hi){ ef[k]={r,d,f:1}; continue; }
+    if(ph>=lo && ph<=hi){ ef[k]={r:{...r,pur:pur(k)},d,f:1}; continue; }
     const dist=Math.min(Math.abs(ph-lo),Math.abs(ph-hi));
     const f=Math.max(.05, 1-dist*.55);
-    ef[k]={r,d,f};
+    ef[k]={r:{...r,pur:pur(k)},d,f};
     notas.push(`${r.n} degrada a ${Math.round(f*100)}% — fuera de su ventana de pH`);
     if((r.mec==="regulador"||r.mec==="inhibidor") && f<.6){
       const inv = r.mec==="regulador" ? "inhibidor" : "regulador";
@@ -1047,15 +1078,30 @@ function nuevoSujeto(cod,edad,patron){
 /** Antagonist lookup, built once: each trait maps to the one it competes with. */
 const PAREJA={};
 for(const [x,y] of ANTAGONISTAS){ PAREJA[x]=y; PAREJA[y]=x; }
-function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
+
+/**
+ * Run a treatment, or a stretch of one.
+ *
+ * Called with nine arguments it runs the whole thing and returns the log,
+ * which is what the tests and any non-interactive caller want. Pass `opc` and
+ * it becomes resumable: `opc.estado` carries the hour, the concentrations and
+ * the circulating protector across calls, and `opc.hasta` stops it after that
+ * day so the player can decide something and the run can continue with a
+ * changed plan. Nothing about the arithmetic changes — only where the loop
+ * starts and stops.
+ */
+function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   total = total||30;
-  const {ef,notas,dil}=componer(partes,ph);
+  const st = (opc && opc.estado) || {conc:{}, prot:{}, picoDia:{}, hora:0};
+  if(opc) opc.estado = st;
+  const hasta = (opc && opc.hasta!==undefined) ? opc.hasta : total;
+  const {ef,notas,dil}=componer(partes,ph,opc&&opc.pureza);
   const frac=reparto(ef,via,guia,sel);
-  const conc={}, log=[], prot={};
-  notas.forEach(t=>log.push({d:0,tipo:"sintesis",t}));
+  const conc=st.conc, log=[], prot=st.prot;
+  if(st.hora===0) notas.forEach(t=>log.push({d:0,tipo:"sintesis",t}));
   const setDias=new Set(dias);
-  let picoDia={};
-  for(let hora=0; hora<total*24; hora++){
+  let picoDia=st.picoDia;
+  for(let hora=st.hora; hora<total*24; hora++){
     const dia=Math.floor(hora/24);
     if(hora%24===0 && setDias.has(dia)){
       for(const [clave,mapa] of Object.entries(frac)){
@@ -1270,11 +1316,16 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
         dil
       });
       if(!s.vivo) break;
+      if(dia+1>=hasta){ st.hora=hora+1; st.picoDia=picoDia; break; }
     }
   }
-  s.log = log;
+  st.hora = s.vivo ? Math.max(st.hora, Math.min(hasta,total)*24) : total*24;
+  s.log = (s.log && opc) ? s.log.concat(log) : log;
   return log;
 }
+
+/** True when a resumable run still has days left in it. */
+const quedaTratamiento = (opc,total) => !!opc && opc.estado.hora < (total||30)*24;
 
 /* ====== src/game/clauses.js ====== */
 /**
@@ -1284,13 +1335,20 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
+
+/** The traits a contract actually asks about, so nothing it names counts as collateral. */
+const rasgosPedidos = c =>
+  (c.cl||[]).filter(x=>x.rasgo).map(x=>x.rasgo);
+/** The one trait the job is about. */
+const pedidoDe = c =>
+  c.pedido || ((c.cl||[]).find(x=>x.tipo==="objetivo"||x.tipo==="minimo")||{}).rasgo || null;
 const CL = {
- objetivo:(n,e)=>({tipo:"objetivo",txt:`Llevar ${n} a etapa exactamente ${e}`,
+ objetivo:(n,e)=>({tipo:"objetivo",rasgo:n,txt:`Llevar ${n} a etapa exactamente ${e}`,
    chk:s=>{const x=s.etapas[n]||0;
      return x===e?[1,`${n} en etapa ${e}`]
        :x<e?[0,`${n} quedó en etapa ${x}, falta llegar a ${e}`]
        :[0,`${n} se pasó: etapa ${x} en vez de ${e}`]}}),
- minimo:(n,e)=>({tipo:"minimo",txt:`Llevar ${n} a etapa ${e} o más`,
+ minimo:(n,e)=>({tipo:"minimo",rasgo:n,txt:`Llevar ${n} a etapa ${e} o más`,
    chk:s=>{const x=s.etapas[n]||0;
      return x>=e?[1,`${n} en etapa ${x}`]:[0,`${n} en etapa ${x}, se pedía ${e} o más`]}}),
  sinVisibles:(tol=[])=>({tipo:"estetica",
@@ -1301,7 +1359,7 @@ const CL = {
  prohibido:n=>({tipo:"prohibicion",txt:`No tocar ${n} en absoluto`,
    chk:s=>{const x=s.etapas[n]||0;
      return x===0?[1,`${n} sin tocar`]:[0,`${n} llegó a etapa ${x}`]}}),
- exclusivo:n=>({tipo:"prohibicion",txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
+ exclusivo:n=>({tipo:"prohibicion",rasgo:n,txt:`Únicamente ${n}. Cero cambios en cualquier otro lado`,
    chk:s=>{const o=RASGOS.filter(g=>(s.etapas[g.n]||0)>0 && g.n!==n).map(g=>g.n);
      return o.length?[0,`${o.length} rasgo(s) de más: ${o.join(", ")}`]:[1,"solo el rasgo pedido"]}}),
  plazo:d=>({tipo:"plazo",txt:`Entregar antes del día ${d}`,
@@ -1325,30 +1383,242 @@ const CL = {
 
 /* ====== src/game/contracts.js ====== */
 /**
- * The campaign. Five contracts of rising difficulty, all verified solvable.
+ * The work. Five authored contracts teach the game, then it generates its own
+ * out of the same pieces: a client, a trait, a handful of clauses and a fee
+ * computed from how hard all of that actually is.
+ *
+ * Three offers sit on the board at a time. Taking one does not burn the
+ * others; letting one expire does.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
+
+
+/** The opening five. Hand-written, in order, and each one verified solvable. */
 const CONTRATOS = [
- {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000,
+ {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000, calor:0, nivel:1,
   txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere recuperarlo. Firmó todo.",
   cl:[CL.minimo("Falanges alargadas",2), CL.plazo(25)]},
- {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:240000,
+ {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:240000, calor:0, nivel:1,
   txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
   cl:[CL.minimo("Piel engrosada",2), CL.plazo(22), CL.sinCrisis()]},
- {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000,
+ {cod:"MR-2207", cli:"Programa de altura Kessler", pago:510000, calor:1, nivel:2,
   txt:"Expedición a 6.800 m. Quieren más transporte de oxígeno, y que vuelva a la normalidad cuando bajen.",
   cl:[CL.minimo("Eritrocitosis",2), CL.reversible("Eritrocitosis"),
       CL.plazo(22), CL.integridad(65)]},
- {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000,
+ {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:620000, calor:2, nivel:3,
   txt:"Mismo procedimiento que el del luthier, pero este sujeto sigue trabajando de cara al público. Nadie puede notarle nada.",
   cl:[CL.objetivo("Falanges alargadas",2), CL.sinVisibles(), CL.plazo(20), CL.integridad(40)]},
- {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:1150000,
+ {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:1150000, calor:3, nivel:4,
   txt:"Idéntico al anterior. Con un detalle: el sujeto pasa un control médico completo en tres semanas.",
   cl:[CL.objetivo("Falanges alargadas",2), CL.exclusivo("Falanges alargadas"),
       CL.plazo(26), CL.sinCrisis(), CL.indetectable(34)]}
 ];
+
+/** Who pays, what they care about, and how much attention they attract. */
+const CLIENTES = [
+ {k:"oficio", n:["Taller ortopédico Vence","Fundición Arlt y Cía.","Astillero Mazzola",
+    "Cooperativa de estibadores","Maderera Pons"], calor:0, cl:["plazo","sinCrisis"],
+  txt:["Trabajo manual pesado. Al cliente no le molesta que se note.",
+       "Operarios de turno largo. Quieren rendimiento y lo quieren ya.",
+       "Un oficio que desgasta el cuerpo. Vienen a reponer lo que perdieron."]},
+ {k:"clinica", n:["Clínica Ferrer","Sanatorio del Este","Instituto Lacroze"],
+  calor:0, cl:["sinVisibles","integridad","sinCrisis"],
+  txt:["Paciente privado. Discreción total: no puede notarse nada.",
+       "El cliente pide que ningún colega pueda darse cuenta."]},
+ {k:"deporte", n:["Club Atlético Sarandí","Federación de remo","Equipo Vialtti"],
+  calor:2, cl:["indetectable","reversible","plazo"],
+  txt:["Compite en dos meses y pasa control antidoping.",
+       "No puede dejar rastro en un análisis de rutina. Lo demás no importa."]},
+ {k:"seguridad", n:["Seguridad Patagonia SRL","Consorcio Brandt (sin membrete)",
+    "Custodia privada Ferreyra"], calor:4, cl:["minimo","integridad","exclusivo"],
+  txt:["No preguntan y no quieren que preguntes. Pagan por adelantado.",
+       "El sujeto lo ponen ellos. Quieren que aguante."]},
+ {k:"particular", n:["Encargo particular","Encargo particular · intermediario"],
+  calor:1, cl:["plazo"],
+  txt:["Alguien que juntó el dinero y vino solo.",
+       "Lo pide para sí mismo. Sabe exactamente lo que quiere."]},
+ {k:"ciencia", n:["Grupo de investigación Anselmi","Cátedra de fisiología aplicada"],
+  calor:0, cl:["sinCrisis"], paga_fallo:1,
+  txt:["Quieren los datos, salga como salga. Pagan igual si el informe es completo.",
+       "Estudio de dosis-respuesta. Les sirve tanto un éxito como un fracaso bien documentado."]}
+];
+
+const elegir = a => a[Math.floor(Math.random()*a.length)];
+let contador = 1200;
+
+/** How much work a trait at a given stage really is. */
+function dificultad(g, et){
+  const u = g.u[et-1];
+  const deps = (DEPENDE[g.n]||[]).length;
+  return u * (1 + 0.40*deps) * (g.and ? 1.15 : 1);
+}
+
+/** Traits a tier is allowed to ask for: harder ones come later. */
+function rasgosDeNivel(n){
+  const orden = RASGOS.slice().sort((a,b)=>dificultad(a,2)-dificultad(b,2));
+  const corte = {1:6, 2:11, 3:15, 4:RASGOS.length}[n] || RASGOS.length;
+  return orden.slice(0, corte);
+}
+function generarContrato(nivel){
+  const cliente = elegir(CLIENTES.filter(c=>nivel>=3 || c.k!=="seguridad"));
+  const g = elegir(rasgosDeNivel(nivel));
+  const et = Math.min(4, 1 + Math.floor(Math.random()*Math.min(3,nivel)));
+  const cl = [], etiquetas = [];
+  let mult = 1;
+
+  if(Math.random()<0.4){ cl.push(CL.objetivo(g.n,et)); etiquetas.push("exacto"); mult*=1.15; }
+  else cl.push(CL.minimo(g.n,et));
+
+  const extras = Math.min(cliente.cl.length, nivel);
+  for(const k of cliente.cl.slice().sort(()=>Math.random()-0.5).slice(0,extras)){
+    if(k==="plazo"){ const d=16+Math.floor(Math.random()*10); cl.push(CL.plazo(d)); mult*=d<20?1.2:1.08; }
+    if(k==="sinVisibles" && g.vis>4){ cl.push(CL.sinVisibles()); mult*=1.25; }
+    if(k==="sinVisibles" && g.vis<=4){ cl.push(CL.sinVisibles([g.n])); mult*=1.22; }
+    if(k==="integridad"){ const m=35+Math.floor(Math.random()*35); cl.push(CL.integridad(m)); mult*=m<50?1.3:1.15; }
+    if(k==="sinCrisis"){ cl.push(CL.sinCrisis()); mult*=1.1; }
+    if(k==="indetectable"){ const u=20+Math.floor(Math.random()*20); cl.push(CL.indetectable(u)); mult*=1.5; }
+    if(k==="reversible" && g.rev){ cl.push(CL.reversible(g.n)); mult*=1.05; }
+    if(k==="exclusivo"){ cl.push(CL.exclusivo(g.n)); mult*=1.45; }
+    if(k==="minimo" && Math.random()<0.5){
+      const otro = elegir(rasgosDeNivel(nivel).filter(x=>x.n!==g.n));
+      cl.push(CL.prohibido(otro.n)); mult*=1.1;
+    }
+  }
+
+  const pago = Math.round((90000 + dificultad(g,et)*450) * mult / 5000) * 5000;
+  return {cod:"MR-"+(contador++), cli:elegir(cliente.n), pago, nivel,
+          calor:cliente.calor, pagaFallo:!!cliente.paga_fallo, cliente:cliente.k,
+          pedido:g.n, txt:elegir(cliente.txt), cl};
+}
+
+/** Tier opens with reputation: stage 4 work does not go to a new laboratory. */
+const nivelPorPrestigio = p => p>=70?4 : p>=40?3 : p>=15?2 : 1;
+
+/** Keep three offers on the board, authored ones first. */
+function reponerOfertas(){
+  G.ofertas = (G.ofertas||[]).filter(o=>o);
+  while(G.ofertas.length<3){
+    const sinUsar = CONTRATOS.filter(c=>!(G.usados||[]).includes(c.cod)
+      && !G.ofertas.some(o=>o.cod===c.cod));
+    G.ofertas.push(sinUsar.length ? sinUsar[0]
+      : generarContrato(nivelPorPrestigio(G.prestigio||0)));
+  }
+}
+
+/* ====== src/game/events.js ====== */
+/**
+ * Decisions during a treatment.
+ *
+ * The monitor used to be thirty days of data the player could only watch go
+ * by. The run now stops whenever something happens and asks. Each event
+ * detects itself from the subject's own state — nothing here is scripted or
+ * rolled at random except the client changing their mind.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+
+const nom = {higado:"el hígado", rinon:"el riñón", inmune:"el sistema inmune",
+             nervioso:"el sistema nervioso", corazon:"el corazón"};
+
+/** Days still ahead that carry a dose. */
+const tomasRestantes = T => T.dias.filter(d=>d>T.dia);
+
+/**
+ * Look at the subject after a day and decide whether to stop and ask.
+ * Returns an event, or null to keep running.
+ */
+function detectar(s, T){
+  const dia = T.dia, visto = T.visto;
+
+  /* a crisis is happening right now: the only moment a medic is worth their salary */
+  const nueva = s.crisis.filter(o=>!visto["crisis:"+o]);
+  if(nueva.length){
+    const o = nueva[0]; visto["crisis:"+o]=1;
+    const mortal = s.crisis.length>=2;
+    return {k:"crisis", org:o, grave:true,
+      t:`Crisis de ${nom[o]}`,
+      d:mortal ? `Es el segundo episodio. Sin alguien que sepa intervenir, el sujeto no vuelve de este.`
+               : `La carga pasó la reserva. Un segundo episodio lo mata.`,
+      op:[
+        tiene("medico") && {k:"intervenir", t:"Que intervenga el médico de guardia",
+          sub:"Corta el episodio y baja la carga a la mitad. Una vez por tratamiento.",
+          usa:"medico"},
+        {k:"suspender", t:"Suspender el tratamiento ahora",
+          sub:"Conservás lo que creció hasta hoy y cobrás lo que corresponda."},
+        {k:"seguir", t:"Seguir igual", sub:"El protocolo continúa como estaba."}
+      ].filter(Boolean)};
+  }
+
+  /* an organ heading for a crisis, with enough warning to do something */
+  for(const o of ORGANOS){
+    if(visto["carga:"+o] || s.crisis.includes(o)) continue;
+    if(s.carga[o] > s.reserva[o]*0.72){
+      visto["carga:"+o]=1;
+      const quedan = tomasRestantes(T).length;
+      return {k:"carga", org:o,
+        t:`${nom[o].replace("el ","El ")} va camino a la crisis`,
+        d:`Carga ${Math.round(s.carga[o])} sobre una reserva de ${Math.round(s.reserva[o])}.`+
+          (quedan?` Quedan ${quedan} tomas por aplicar.`:` No quedan tomas, pero lo que ya entró sigue actuando.`),
+        op:[
+          quedan && {k:"saltear", t:"Saltear la próxima toma",
+            sub:`Pierde una de las ${quedan} que quedan. El crecimiento se resiente.`},
+          {k:"proteger", t:"Agregar protector al resto del protocolo",
+            sub:"N‑acetilcisteína en cada toma que quede. Cuesta plata y un día.", costo:9000, dias:1},
+          {k:"suspender", t:"Suspender el tratamiento ahora", sub:"Cortar por lo sano."},
+          {k:"seguir", t:"Seguir igual", sub:"Aguantar y ver."}
+        ].filter(Boolean)};
+    }
+  }
+
+  /* the subject asks you to stop */
+  if(!visto.dolor && (s.dano||{}).nervioso > 30){
+    visto.dolor=1;
+    return {k:"dolor", t:"El sujeto pide parar",
+      d:"Refiere cefalea constante y hormigueo. Está lúcido y lo está pidiendo con todas las letras.",
+      op:[
+        {k:"seguir", t:"Explicarle y continuar", sub:"Firmó. El protocolo sigue."},
+        {k:"analgesia", t:"Darle analgesia y continuar",
+          sub:"Lo calma, pero suma carga nerviosa.", costo:14000},
+        {k:"suspender", t:"Suspender el tratamiento", sub:"Conservás lo que creció hasta hoy."}
+      ]};
+  }
+
+  /* bone that cannot carry the muscle being hung off it */
+  const mus=s.etapas["Masa muscular"]||0, hue=s.etapas["Densidad ósea"]||0;
+  if(!visto.fractura && mus>hue+1){
+    visto.fractura=1;
+    return {k:"fractura", t:"Riesgo de fractura",
+      d:`La masa muscular va en etapa ${mus} y el hueso en ${hue}. El esqueleto no acompaña.`,
+      op:[
+        {k:"suspender", t:"Suspender antes de que se parta algo", sub:"Lo que creció se queda."},
+        {k:"seguir", t:"Seguir y aceptar la lesión",
+          sub:"Si se fractura, el contrato cae y el sujeto queda peor."}
+      ]};
+  }
+
+  /* a visible trait nobody asked for, early enough to brake it */
+  for(const g of RASGOS){
+    if(visto["col:"+g.n] || g.vis>4) continue;
+    const et=s.etapas[g.n]||0;
+    if(et>=1 && et<g.vis && !T.pedido.includes(g.n)){
+      visto["col:"+g.n]=1;
+      return {k:"colateral", rasgo:g.n,
+        t:`Aparece ${g.n.toLowerCase()}`,
+        d:`Nadie lo pidió. Va en etapa ${et} y se nota a simple vista desde la ${g.vis}.`,
+        op:[
+          {k:"finasterida", t:"Agregar finasterida al resto del protocolo",
+            sub:"Frena cartílago craneal y dermis. Cuesta plata y un día.", costo:11000, dias:1},
+          {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo que creció."},
+          {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}
+        ]};
+    }
+  }
+  return null;
+}
 
 /* ====== src/ui/common.js ====== */
 /**
@@ -1399,8 +1669,11 @@ function diasEntre(f1,f2){
 
 /* ====== src/game/staff.js ====== */
 /**
- * Staff. Four roles, one of each at most, each with a monthly salary and a
- * single clear effect on the rest of the systems.
+ * Staff. Six roles, four seats on the payroll.
+ *
+ * The rule this file exists to enforce: an employee unlocks actions that did
+ * not exist without them. No role is a hidden multiplier on someone else's
+ * number. If removing a hire would only change a figure, the hire is wrong.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -1408,75 +1681,190 @@ function diasEntre(f1,f2){
 
 const ROLES = {
   quimico:{n:"Químico de síntesis", sueldo:38000,
-    efecto:"Materiales un 18% más baratos y lotes más parejos.",
-    detalle:"Negocia con proveedores y controla la pureza de cada lote."},
-  fisiologo:{n:"Fisiólogo", sueldo:42000,
-    efecto:"El expediente de cada sujeto llega con la mitad de margen de error.",
-    detalle:"Interpreta la historia clínica y estima mejor cómo va a responder."},
+    detalle:"Negocia con proveedores y controla la pureza de cada lote.",
+    abre:"Purificar un lote, y tres reactivos que no se consiguen de otra forma."},
+  fisiologo:{n:"Fisióloga", sueldo:42000,
+    detalle:"Lee la historia clínica y sabe mirar un análisis.",
+    abre:"Estudio completo de un sujeto, y números exactos en el monitor."},
   medico:{n:"Médico de guardia", sueldo:46000,
-    efecto:"Los sujetos aguantan un 12% más de carga antes de entrar en crisis.",
-    detalle:"Interviene durante el tratamiento y sostiene al sujeto."},
-  admin:{n:"Administrativo", sueldo:30000,
-    efecto:"Costos fijos un 25% más bajos y un contrato más en cartera.",
-    detalle:"Maneja los papeles, las inspecciones y la relación con los clientes."}
+    detalle:"Sostiene al sujeto mientras dura el protocolo.",
+    abre:"Intervenir en una crisis, una vez por tratamiento."},
+  admin:{n:"Administrativa", sueldo:30000,
+    detalle:"Maneja los papeles, los plazos y las inspecciones.",
+    abre:"Negociar el plazo, rechazar sin costo y archivar expedientes."},
+  cultivos:{n:"Técnico de cultivos", sueldo:26000,
+    detalle:"Mantiene las líneas celulares del laboratorio.",
+    abre:"Ensayos con tejido del sujeto real, y tres variantes de una."},
+  gestor:{n:"Gestor", sueldo:52000,
+    detalle:"Conoce a quien hay que conocer. No pregunta nada.",
+    abre:"Cerrar el expediente de un sujeto muerto y conseguir mejores sujetos sin papeles."}
 };
+
+/** Reagents that only exist with a synthesis chemist on the payroll. */
+const BAJO_PEDIDO = ["mecasermina","folistatina","ngf"];
+
+/** One quirk is rolled per hire and shown before signing. */
+const CARACTERES = [
+  {k:"adelanto",  n:"Pide adelanto",      d:"El primer mes cobra un 25% más."},
+  {k:"papeles",   n:"Mira los papeles",   d:"No trabaja con sujetos sin documentación."},
+  {k:"rapida",    n:"Rápido pero descuidado", d:"Sus acciones tardan la mitad y una de cada siete sale mal."},
+  {k:"metodico",  n:"Metódico",           d:"Sus acciones tardan un día más y no fallan nunca."},
+  {k:"contactos", n:"Tiene contactos",    d:"Consigue un reactivo que nadie más consigue."},
+  {k:"roce",      n:"Difícil de llevar",  d:"Pierde un nivel si trabaja con alguien que no soporta."}
+];
 const NOMBRES = ["Beatriz Olmedo","Hugo Pasquini","Nélida Arrieta","Raúl Cifuentes",
   "Mirta Zaldívar","Osvaldo Krause","Elsa Bermúdez","Tomás Iriarte","Dora Villalba",
   "Aníbal Cueto","Susana Recalde","Mario Benegas"];
-const tiene = rol => G.plantel.some(e=>e.rol===rol);
-const descMat  = () => tiene("quimico") ? 0.82 : 1;
-const descFijo = () => tiene("admin")   ? 0.75 : 1;
-const bonoReserva = () => tiene("medico") ? 1.12 : 1;
-const precisionInfo = () => tiene("fisiologo") ? 0.5 : 1;
+const tiene  = rol => G.plantel.some(e=>e.rol===rol);
+const quien  = rol => G.plantel.find(e=>e.rol===rol);
+
+/** Level 1 to 3: one more every three contracts delivered since the hire. */
+function nivel(e){
+  let n = 1 + Math.floor(Math.max(0,(G.hechos||0)-(e.desde||0))/3);
+  if(e.caracter==="roce" && G.plantel.some(o=>o!==e && o.rol===e.roce)) n--;
+  return Math.max(1,Math.min(3,n));
+}
+/** Experience makes an employee's own actions cheaper and quicker, nothing else. */
+const costoAccion = (e,base) => Math.round(base*(1-0.15*(nivel(e)-1)));
+function diasAccion(e,base){
+  if(e.caracter==="rapida")   return Math.max(1,Math.round(base/2));
+  if(e.caracter==="metodico") return base+1;
+  return Math.max(1, base-(nivel(e)>=3?1:0));
+}
+const falla = e => e.caracter==="rapida" && Math.random()<1/7;
+
+/** A reagent is on the shelf unless it has to be ordered and nobody can. */
+function disponible(k){
+  if(G.sandbox || !BAJO_PEDIDO.includes(k)) return true;
+  if(tiene("quimico")) return true;
+  return G.plantel.some(e=>e.caracter==="contactos" && e.consigue===k);
+}
+const aceptaSinPapeles = () => !G.plantel.some(e=>e.caracter==="papeles");
 const gastoMensual = () =>
-  Math.round((ALQUILER + G.plantel.reduce((a,e)=>a+ROLES[e.rol].sueldo,0)) * descFijo());
+  ALQUILER + G.plantel.reduce((a,e)=>a+ROLES[e.rol].sueldo*(e.adelanto?1.25:1),0);
+
+/** Purity bought from the chemist, applied to this protocol only. */
+const purezaDe = k => (G.purificado&&G.purificado[k]) || 0;
+function contratarEmp(rol){
+  if(G.plantel.length>=4 || tiene(rol)) return;
+  const usados=G.plantel.map(e=>e.nombre);
+  const libres=NOMBRES.filter(x=>!usados.includes(x));
+  const c=CARACTERES[Math.floor(Math.random()*CARACTERES.length)];
+  const e={nombre:libres[Math.floor(Math.random()*libres.length)]||"Sin nombre", rol,
+           caracter:c.k, desde:G.hechos||0, adelanto:c.k==="adelanto"?1:0};
+  if(c.k==="contactos") e.consigue=BAJO_PEDIDO[Math.floor(Math.random()*BAJO_PEDIDO.length)];
+  if(c.k==="roce"){
+    const otros=Object.keys(ROLES).filter(r=>r!==rol);
+    e.roce=otros[Math.floor(Math.random()*otros.length)];
+  }
+  G.plantel.push(e); guardar(); renderOfi(); renderBanco();
+}
+function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco(); }
 
 /* ====== src/game/subjects.js ====== */
 /**
- * Subject sourcing. What you are allowed to know about a candidate depends
- * on where they came from and on whether a physiologist reads the file.
+ * Subjects. Where they come from, what you are allowed to know, and what a
+ * treatment leaves behind.
+ *
+ * A subject is not consumed. They stay in the laboratory until they die, walk
+ * out, or are too worn to take anything else — which makes a well prepared
+ * subject the most expensive thing the clinic owns.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
+
+
 const ORIGENES = [
-  {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90,
+  {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90, tratos:3, calor:0,
    nota:"Historia clínica completa y consentimiento firmado."},
-  {k:"derivado",   n:"Derivado de clínica", precio:95000, info:0.65,
+  {k:"derivado",   n:"Derivado de clínica", precio:95000, info:0.65, tratos:3, calor:0,
    nota:"Llega con parte de los estudios hechos."},
-  {k:"cedido",     n:"Cedido por el cliente", precio:0, info:0.40,
+  {k:"cedido",     n:"Cedido por el cliente", precio:0, info:0.40, tratos:1, calor:1,
    nota:"Lo pone el cliente. No elegís vos y no hay estudios previos."},
-  {k:"sinpapeles", n:"Sin documentación", precio:28000, info:0.10,
+  {k:"sinpapeles", n:"Sin documentación", precio:28000, info:0.10, tratos:1, calor:4,
    nota:"Barato. No sabés nada de él y nadie va a preguntar."}
 ];
+const origenDe = s => ORIGENES.find(o=>o.k===s.origen) || ORIGENES[0];
 let contadorSJ = 7100;
 function nuevoCandidato(forzar){
-  const o = forzar ? ORIGENES.find(x=>x.k===forzar)
-                   : ORIGENES[Math.floor(Math.random()*ORIGENES.length)];
+  let o = forzar ? ORIGENES.find(x=>x.k===forzar)
+                 : ORIGENES[Math.floor(Math.random()*ORIGENES.length)];
+  if(o.k==="sinpapeles" && !aceptaSinPapeles()) o = ORIGENES[1];
   const s = nuevoSujeto("SJ-"+(contadorSJ++), 19+Math.floor(Math.random()*34));
-  s.origen = o.k; s.precio = o.precio; s.info = o.info; s.usos = 0;
+  s.origen = o.k; s.precio = o.precio; s.info = o.info;
+  s.usos = 0; s.firmados = o.tratos;
+  // a fixer gets better people out of the same channel
+  if(o.k==="sinpapeles" && tiene("gestor")){ s.info = 0.45; s.firmados = 2; }
+  s.reservaOrig = {...s.reserva};
   return s;
 }
+
 /* lo que el expediente te deja ver: un rango alrededor del valor real */
 function rango(valor, info){
-  const err = (1-info)*0.30*precisionInfo();
+  const err = (1-info)*0.30;
   if(err < 0.02) return valor.toFixed(2);
   return `${(valor-err).toFixed(2)} a ${(valor+err).toFixed(2)}`;
 }
-function fichaSujeto(s, comprado){
-  const o = ORIGENES.find(x=>x.k===s.origen);
-  const res = Math.round(Object.values(s.reserva).reduce((a,b)=>a+b,0)/4*bonoReserva());
+
+/** Traits already installed, as a short line. */
+const rasgosDe = s =>
+  RASGOS.filter(g=>(s.etapas[g.n]||0)>0).map(g=>`${g.n} et.${s.etapas[g.n]}`);
+
+/** Clearance raises the reserve the subject brings to the next protocol. */
+function bonoReserva(s){
+  const et = (s.etapas||{})["Capacidad de depuración"]||0;
+  return 1 + et*SINERGIA["Capacidad de depuración"].reserva;
+}
+/** A denser capillary bed delivers more of every later dose. */
+function bonoEntrega(s){
+  const et = (s.etapas||{})["Vascularización"]||0;
+  return 1 + et*SINERGIA["Vascularización"].entrega;
+}
+const agotado = s => !s.vivo || s.usos>=s.firmados ||
+  ORGANOS.some(o=>s.reserva[o] < 28);
+
+/**
+ * What a treatment leaves behind for good: reserve that never fully returns,
+ * one more use against what they signed, and thirty days of their life.
+ * The day-by-day record is NOT cleared here — the player still has to read it.
+ */
+function desgastar(s){
+  s.usos = (s.usos||0)+1;
+  for(const o of ORGANOS)
+    s.reserva[o] = Math.max(12, s.reserva[o] - (s.cargaPico[o]||0)*0.08);
+  s.dias = (s.dias||0)+30;
+  if(s.dias>=365){ s.dias-=365; s.edad++; }
+  if(s.edad>55) s.sens *= 0.97;
+}
+
+/** Clear last time's readings so a new protocol starts from a clean chart. */
+function preparar(s){
+  for(const o of ORGANOS){ s.carga[o]=0; s.cargaPico[o]=0; }
+  s.crisis = []; s.dano = null; s.sint = {}; s.deficit = {};
+  s.frenoAvisado = {}; s.topeAvisado = {}; s.historia = []; s.log = null;
+  s.quietoAvisado = 0; s.medAnt = 0;
+}
+function fichaSujeto(s, mio){
+  const o = origenDe(s);
+  const media = arr => Math.round(ORGANOS.reduce((a,x)=>a+arr[x],0)/ORGANOS.length);
+  const res = Math.round(media(s.reserva)*bonoReserva(s));
+  const orig = s.reservaOrig ? media(s.reservaOrig) : res;
+  const rs = rasgosDe(s);
   return `<div class="det" style="border:0;padding:4px 0 0">
     <div class="kv"><span>Edad</span><b>${s.edad} años</b></div>
     <div class="kv"><span>Procedencia</span><b>${o.n}</b></div>
     <div class="kv"><span>Sensibilidad a la señal</span><b>×${rango(s.sens,s.info)}</b></div>
     <div class="kv"><span>Fragilidad orgánica</span><b>×${rango(s.fragil,s.info)}</b></div>
     <div class="kv"><span>Nutrición</span><b>×${rango(s.nutricion,s.info)}</b></div>
-    <div class="kv"><span>Reserva media</span><b>${
-      s.info>0.6?res+" UTX":"sin estudios"}</b></div>
-    ${s.usos?`<div class="kv"><span>Tratamientos previos</span>
-      <b style="color:var(--amber)">${s.usos} · reserva ya gastada</b></div>`:""}
+    <div class="kv"><span>Reserva media</span><b>${s.info>0.6
+      ? res+" UTX"+(mio&&res<orig?` <s style="color:var(--amber)">de ${orig}</s>`:"")
+      : "sin estudios"}</b></div>
+    ${mio?`<div class="kv"><span>Tratamientos</span><b>${s.usos||0} de ${s.firmados} firmados</b></div>`:""}
+    ${mio&&bonoEntrega(s)>1?`<div class="kv"><span>Entrega</span>
+      <b class="pago">+${Math.round((bonoEntrega(s)-1)*100)}% por vascularización</b></div>`:""}
+    ${rs.length?`<div class="kv"><span>Ya instalado</span><b>${rs.join(" · ")}</b></div>`:""}
   </div>`;
 }
 
@@ -1492,7 +1880,9 @@ function fichaSujeto(s, comprado){
 function guardar(){
   try{ localStorage.setItem("nostrum_flesh_v2", JSON.stringify({
     fecha:G.fecha, caja:G.caja, formulas:G.formulas, plantel:G.plantel,
-    idx:G.idx, hechos:G.hechos, contadorSJ,
+    hechos:G.hechos, contadorSJ, prestigio:G.prestigio, expediente:G.expediente,
+    purificado:G.purificado, usados:G.usados, sandbox:G.sandbox,
+    activo:G.activo?G.activo.cod:null, vence:G.vence,
     historial:G.historial.map(h=>({...h, hist:null})),
     candidatos:G.candidatos, sujetos:G.sujetos,
     mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
@@ -1511,8 +1901,21 @@ function cargar(){
         h.fecha=h.fecha.replace(/\/(\d{4})$/,(m,y)=>"/"+(+y+shift)); });
     }
     Object.assign(G,{fecha:d.fecha,caja:d.caja,formulas:d.formulas||[],
-      plantel:d.plantel||[],idx:d.idx||0,hechos:d.hechos||0,
+      plantel:d.plantel||[],hechos:d.hechos||0,
+      prestigio:d.prestigio||0, expediente:d.expediente||0,
+      purificado:d.purificado||{}, usados:d.usados||[], sandbox:!!d.sandbox,
+      vence:d.vence||null,
       historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[]});
+    // contracts carry functions, so only the code is stored: rebuild from it
+    if(d.activo){
+      G.activo = CONTRATOS.find(c=>c.cod===d.activo) ||
+        (G.usados.includes(d.activo) ? null : null);
+      if(!G.activo) G.vence=null;
+    }
+    // subjects saved before persistence existed have no original reserve on file
+    G.sujetos.forEach(s=>{ if(!s.reservaOrig) s.reservaOrig={...s.reserva};
+      if(s.firmados===undefined) s.firmados=1;
+      if(s.gastado) s.usos=Math.max(s.usos||0,s.firmados); });
     contadorSJ=d.contadorSJ||7100;
     if(d.mezcla) Object.assign(G,d.mezcla);
     return true;
@@ -1533,26 +1936,42 @@ function borrarPartida(){
  */
 
 const G = {
-  fecha:{d:4,m:3,a:2030}, caja:2000000, idx:0, hechos:0,
+  fecha:{d:4,m:3,a:2030}, caja:2000000, hechos:0,
+  prestigio:0, expediente:0,
   formulas:[], plantel:[], historial:[], candidatos:[], sujetos:[],
+  ofertas:[], usados:[], activo:null, vence:null,
   // every reagent starts at zero except the opening formula
   partes:Object.fromEntries(Object.keys(CAT).map(k=>[k,0])),
+  purificado:{},
   ph:7.2, via:"local", guia:"cartilago/distal", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
   buscar:"", sistema:null, fam:{regulador:1, andamio:1},
-  sujeto:null, log:null, res:null, dia:0, tab:"vit", seco:false, vence:null
+  sujeto:null, log:null, res:null, dia:0, tab:"vit", seco:false,
+  enCurso:null, evento:null, sandbox:false
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
-const contrato = () => CONTRATOS[G.idx];
+const contrato = () => G.activo;
 const fmt = n => "$" + Math.round(n).toLocaleString("es-AR");
+
+/** Reagents the laboratory can actually get hold of today. */
+const enEstante = () => Object.keys(CAT).filter(disponible);
 const costoMat = () => {
-  let p=0; for(const [k,d] of Object.entries(G.partes)) if(d>0) p+=CAT[k].precio*d*ESCALA_PRECIO;
-  return p * G.tomas * G.dosis * descMat();
+  let p=0;
+  for(const [k,d] of Object.entries(G.partes)) if(d>0) p+=CAT[k].precio*d*ESCALA_PRECIO;
+  return p * G.tomas * G.dosis;
 };
-const costo = () => Math.round(costoMat() + (G.usaGuia?COSTO_GUIA:0));
-const costoSeco = () => Math.max(400, Math.round(costo()*COSTO_SECO));
+const costo = () => G.sandbox ? 0
+  : Math.round(costoMat() + (G.usaGuia?COSTO_GUIA:0));
+const costoSeco = () => G.sandbox ? 0
+  : Math.max(400, Math.round((costoMat()+(G.usaGuia?COSTO_GUIA:0))*COSTO_SECO));
 const diasDosis = () => Array.from({length:G.tomas},(_,i)=>i*G.cada);
 const duracion = () => 30;
+
+/** Reputation opens better work; the file is the price of getting it. */
+const subirPrestigio = n => G.prestigio = Math.max(0, Math.min(100, G.prestigio+n));
+const subirExpediente = n => G.expediente = Math.max(0, Math.min(100, G.expediente+n));
+const nivelCalor = () => G.expediente>=70?"crítico" : G.expediente>=40?"alto"
+  : G.expediente>=15?"abierto" : "limpio";
 
 /* ====== src/game/formulas.js ====== */
 /**
@@ -1606,17 +2025,23 @@ function renderFija(){
     </div>`;
 }
 function hud(){
-  $("#h-fecha").textContent=fCorta(G.fecha);
-  $("#h-caja").textContent=fmt(G.caja);
-  $("#h-done").textContent=G.hechos+"/"+CONTRATOS.length;
+  $("#h-fecha").textContent=G.sandbox?"LABORATORIO LIBRE":fCorta(G.fecha);
+  $("#h-caja").textContent=G.sandbox?"":fmt(G.caja);
+  $("#h-prest").textContent=G.prestigio;
+  $("#h-exp").textContent=G.expediente;
+  $("#h-rep").style.display=G.sandbox?"none":"";
+  $("#h-exp").style.color=G.expediente>=40?"#ffb4ae":"";
 }
 
-/* ---------- expediente ---------- */
+/* ---------- expediente y tablero ---------- */
 function renderExp(){
+  if(G.sandbox) return renderLibre();
+  reponerOfertas();
   const c=contrato();
+  if(!c) return renderTablero();
   if(!G.vence) G.vence=sumarDias(G.fecha,52);
   const quedan=diasEntre(G.fecha,G.vence);
-  const pedido=c.cl.map(x=>x.txt.match(/Llevar ([^]+?) a etapa/)).find(Boolean);
+  const pedido=pedidoDe(c);
   $("#s-exp").innerHTML=`
   ${G.hechos===0 && !G.historial.length?`<div class="card"><h3>Cómo funciona</h3><div style="font-size:12.5px">
     <p style="margin:0 0 8px">Un cliente pide un cambio en el cuerpo de un sujeto. Armás el compuesto
@@ -1624,11 +2049,13 @@ function renderExp(){
     porque sale casi nada, y recién cuando la fórmula cierra la aplicás en una persona.</p>
     <p style="margin:0">Las palabras <span class="g">subrayadas así</span> se pueden tocar.</p>
   </div></div>`:""}
-  <div class="card"><h3>Expediente <span>${G.idx+1} de ${CONTRATOS.length}</span></h3><div>
+  <div class="card"><h3>Expediente activo <span>nivel ${["","I","II","III","IV"][c.nivel||1]}</span></h3><div>
     <div class="exp-code">${c.cod}</div><div class="exp-cli">${esc(c.cli)}</div>
     <p class="exp-txt">${esc(c.txt)}</p>
     <div class="kv" style="margin-top:10px"><span>Pago al cumplir</span>
       <b class="pago">${fmt(c.pago)}</b></div>
+    ${c.pagaFallo?`<div class="kv"><span>Si sale mal</span>
+      <b>${fmt(Math.round(c.pago*0.35/5000)*5000)} por el informe</b></div>`:""}
     <div class="kv"><span>Vence el</span>
       <b style="color:${quedan<12?'var(--blood)':quedan<25?'var(--amber)':'var(--ink)'}">
         ${fFecha(G.vence)} · quedan ${quedan} días</b></div>
@@ -1641,11 +2068,95 @@ function renderExp(){
   ${quedan<=0?`<div class="card"><h3>Contrato vencido</h3><div>
     <div class="stamp">Vencido</div>
     <p style="font-size:12px;color:var(--dim);margin:8px 0 0">Se pasó la fecha sin entregar.
-    El cliente lo da de baja y no se cobra nada.</p>
-    <button class="gh" onclick="perderContrato()">Dar de baja y tomar el siguiente</button>
+    El cliente lo da de baja y el prestigio lo paga.</p>
+    <button class="gh" onclick="perderContrato()">Dar de baja</button>
   </div></div>`:""}
-  ${pedido?fichaRasgo(pedido[1]):""}
-  <div class="card"><h3>Escala de etapas</h3><div style="color:var(--dim);font-size:11.5px">
+  ${pedido?fichaRasgo(pedido):""}
+  ${escalaEtapas()}`;
+  hud();
+}
+function renderTablero(){
+  const nv=nivelPorPrestigio(G.prestigio);
+  $("#s-exp").innerHTML=`
+  <div class="card"><h3>Ofertas sobre la mesa <span>nivel ${["","I","II","III","IV"][nv]}</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Tomás una y las otras siguen ahí.
+      Rechazar cuesta ${tiene("admin")?"nada, con la administrativa en el plantel":"3 de prestigio"}.
+      Con más ${g("prestigio","prestigio")} llegan encargos de nivel más alto.</div>
+    ${G.ofertas.map((o,i)=>`<div class="of">
+      <div class="sh"><b>${o.cod}</b><span class="pago">${fmt(o.pago)}</span></div>
+      <div class="exp-cli">${esc(o.cli)}</div>
+      <p class="exp-txt" style="margin:6px 0">${esc(o.txt)}</p>
+      <ul class="cl">${o.cl.map(x=>`<li><span class="tag ${x.tipo}">${x.tipo}</span>
+        <span>${glosar(x.txt)}</span></li>`).join("")}</ul>
+      ${o.calor?`<div class="kv"><span>Atención que atrae</span>
+        <b style="color:var(--amber)">+${o.calor} de expediente</b></div>`:""}
+      <div class="row" style="margin-top:7px">
+        <button class="pick on" onclick="tomar(${i})">Tomar</button>
+        ${tiene("admin")&&!o.negociado&&o.cl.some(x=>x.tipo==="plazo")
+          ? `<button class="pick" onclick="negociar(${i})">+10 días por −15%</button>`:""}
+        <button class="pick" onclick="rechazar(${i})">Rechazar</button></div>
+    </div>`).join("")}
+  </div></div>
+  ${escalaEtapas()}`;
+  hud();
+}
+function renderLibre(){
+  const s=G.sujetoSel&&G.sujetos.find(x=>x.cod===G.sujetoSel);
+  $("#s-exp").innerHTML=`
+  <div class="card"><h3>Laboratorio libre</h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">Sin contratos, sin plazos y sin plata. Todos los
+    reactivos están en el estante, los días no corren y el resultado sale al instante.</p>
+    <div class="leyenda" style="margin:0">Es también la forma más rápida de aprender el modelo:
+      probá una idea, mirá el ${g("UR","crecimiento")} y la ${g("carga","carga")}, cambiá una cosa
+      sola y volvé a correr.</div>
+  </div></div>
+  <div class="card"><h3>Sujeto de prueba</h3><div>
+    <div class="kv"><span>Corriendo sobre</span><b>${s?s.cod:"sujeto patrón (todo al medio)"}</b></div>
+    <div class="leyenda" style="margin:4px 0 8px">El patrón no tiene variación: sirve para comparar
+      dos protocolos sin que la suerte del sujeto ensucie la diferencia.</div>
+    <button class="gh" onclick="G.sujetoSel=null;renderExp();renderBanco()">Usar el patrón</button>
+    ${G.sujetos.filter(x=>x.vivo).map(x=>`<button class="gh"
+      onclick="G.sujetoSel='${x.cod}';renderExp();renderBanco()">Usar ${x.cod}</button>`).join("")}
+  </div></div>
+  ${comparador()}
+  ${escalaEtapas()}`;
+  hud();
+}
+
+/** Two runs side by side, with the difference on every number. */
+function comparador(){
+  const A=G.comparar;
+  if(!A) return `<div class="card"><h3>Comparador</h3><div>
+    <div class="leyenda" style="margin-top:0">Guardá una corrida como referencia y la próxima se
+      muestra al lado, con la diferencia marcada en cada número.</div>
+    ${G.sujeto?`<button class="gh" onclick="fijarA()">Guardar la última corrida como referencia</button>`
+      :`<div style="color:var(--faint);font-size:11.5px">Corré un protocolo primero.</div>`}
+  </div></div>`;
+  const B=G.sujeto&&G.sujeto!==A.s?G.sujeto:null;
+  const fil=(t,a,b,d)=>`<tr><td>${t}</td><td>${a.toFixed(d||0)}</td>
+    <td>${b===null?"—":b.toFixed(d||0)}</td>
+    <td class="${b===null?"":b>a?"up":b<a?"dn":""}">${b===null?"":
+      (b-a>0?"+":"")+(b-a).toFixed(d||0)}</td></tr>`;
+  const pico=x=>Math.max(...Object.values(x.cargaPico));
+  const etapas=x=>Object.values(x.etapas).reduce((m,v)=>m+v,0);
+  return `<div class="card"><h3>Comparador <span>${esc(A.nombre)} vs actual</span></h3><div>
+    <table class="cmp"><tr><th></th><th>ref</th><th>actual</th><th>dif</th></tr>
+      ${fil("Etapas logradas",etapas(A.s),B?etapas(B):null)}
+      ${fil("Carga máxima (UTX)",pico(A.s),B?pico(B):null)}
+      ${fil("Crisis",A.s.crisis.length,B?B.crisis.length:null)}
+      ${fil("Costo del protocolo",A.costo,B?G.ultimoCosto||0:null)}
+    </table>
+    <button class="gh" onclick="fijarA()">Tomar la actual como nueva referencia</button>
+    <button class="gh" onclick="G.comparar=null;renderExp()">Borrar la referencia</button>
+  </div></div>`;
+}
+function fijarA(){
+  if(!G.sujeto) return;
+  G.comparar={nombre:"corrida "+fCorta(G.fecha), s:G.sujeto, costo:G.ultimoCosto||0};
+  renderExp();
+}
+function escalaEtapas(){
+  return `<div class="card"><h3>Escala de etapas</h3><div style="color:var(--dim);font-size:11.5px">
     <table class="izq">
       <tr><td>0</td><td>sin cambios</td></tr>
       <tr><td>1</td><td>solo aparece en una radiografía</td></tr>
@@ -1653,7 +2164,6 @@ function renderExp(){
       <tr><td>3</td><td>se nota si se presta atención</td></tr>
       <tr><td>4</td><td>se ve de lejos</td></tr>
     </table></div></div>`;
-  hud();
 }
 function glosar(txt){
   let out=esc(txt);
@@ -1674,7 +2184,7 @@ function fichaRasgo(n){
     <div class="kv"><span>Ficha completa</span><b><span class="g" onclick="verRasgo('${esc(r.n).replace(/'/g,"\\'")}')">abrir en el vadem\u00e9cum</span></b></div>
       <div class="kv"><span>Se dispara con</span><b>${g(r.m)}</b></div>
       <div class="kv"><span>Necesita andamio</span><b>${r.and?"sí":"no"}</b></div>
-      <div class="kv"><span>Se nota a simple vista</span><b>desde etapa ${r.vis}</b></div>
+      <div class="kv"><span>Se nota a simple vista</span><b>${r.vis>4?"nunca, solo en análisis":"desde etapa "+r.vis}</b></div>
       <div class="kv"><span>Reversible</span><b>${r.rev?"sí":"no, es permanente"}</b></div>
       <div class="kv"><span>Crecimiento necesario por etapa</span>
         <b>${r.u.join(" · ")}<span class="u">UR</span></b></div></div></div></div>`;
@@ -1713,7 +2223,7 @@ function preAnalisis(){
   return av;
 }
 function proyectar(){
-  const {ef}=componer(G.partes,G.ph);
+  const {ef}=componer(G.partes,G.ph,G.purificado);
   const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
   const frac=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
   const filas=[];
@@ -1743,13 +2253,18 @@ function fichaRx(k){
     <div class="kv"><span>${g("lipofilia","Lipofilia")}</span><b>${r.lip.toFixed(2)} ${r.lip>.7?"— cruza barreras":r.lip<.2?"— necesita inyección":""}</b></div>
     <div class="kv"><span>Ventana de ${g("ph","pH")}</span><b>${r.ph[0]} – ${r.ph[1]}</b></div>
     <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
-    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO*descMat())}<span class="u">por DP</span></b></div></div>`;
+    <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
+      purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
+    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
 }
 
 /* ---------- el estante: 40 reactivos que tienen que caber en un telefono ---------- */
 
 /** Reagents currently in the glass, whatever the filter says. */
 function enVaso(){ return Object.keys(CAT).filter(k=>G.partes[k]>0); }
+
+/** Purity as it stands today: the catalogue value, or what the chemist bought. */
+const purezaReal = k => purezaDe(k) || CAT[k].pur;
 
 /** Does this reagent survive the search box and the system filter? */
 function pasaFiltro(k){
@@ -1787,7 +2302,7 @@ function filaRx(claves, vaso){
       ${ab?fichaRx(k):""}`}).join("");
 }
 function familia(mec,titulo,para){
-  const todos=Object.keys(CAT).filter(k=>CAT[k].mec===mec);
+  const todos=enEstante().filter(k=>CAT[k].mec===mec);
   const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
   const usados=todos.filter(k=>G.partes[k]>0).length;
   if(!visibles.length && !usados) return "";
@@ -1856,6 +2371,45 @@ function verVademecum(){
         <b>${esc(r.n)}</b><i>${esc(r.d)}</i></div>`).join("")}`).join("");
   document.querySelector("#sheet").classList.add("on");
 }
+
+/* ---------- barrido: la herramienta de laboratorio del sandbox ---------- */
+const BARRIDOS = {
+  dosis:{n:"Dosis por toma", u:"DP", v:[0.4,0.8,1.2,1.6,2.0,2.6,3.2,4.0]},
+  tomas:{n:"Número de tomas", u:"", v:[1,2,3,4,6,8,12,16]},
+  cada: {n:"Intervalo", u:"días", v:[1,2,3,4,5,6]},
+  ph:   {n:"pH de la mezcla", u:"", v:[5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5]}
+};
+/** Run the same protocol over a range of one parameter and tabulate it. */
+function barrer(par){
+  const campo=BARRIDOS[par], filas=[];
+  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
+  for(const v of campo.v){
+    const tomas = par==="tomas"?v:G.tomas, cada = par==="cada"?v:G.cada;
+    const s=nuevoSujeto("BARRIDO",30,true);
+    tratar(s, G.partes, par==="ph"?v:G.ph, G.via,
+      Array.from({length:tomas},(_,i)=>i*cada),
+      par==="dosis"?v:G.dosis, guia, G.usaGuia?0.9:0, 30, {pureza:G.purificado});
+    const et=Object.entries(s.etapas).filter(([,x])=>x>0);
+    filas.push({v, et, carga:Math.max(...Object.values(s.cargaPico)),
+      crisis:s.crisis.length, vivo:s.vivo});
+  }
+  G.barrido={par, filas}; renderBanco();
+}
+function tarjetaBarrido(){
+  const b=G.barrido;
+  return `<div class="card"><h3>Barrido <span>una variable por vez</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Corre el protocolo actual variando un solo parámetro,
+      sobre el sujeto patrón. Es la forma de ver una curva en vez de un punto.</div>
+    <div class="chips">${Object.entries(BARRIDOS).map(([k,c])=>
+      `<button class="pick ${b&&b.par===k?'on':''}" onclick="barrer('${k}')">${c.n}</button>`).join("")}</div>
+    ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
+        <th>etapas</th><th>carga</th></tr>
+      ${b.filas.map(f=>`<tr><td>${f.v}</td>
+        <td>${f.et.length?f.et.map(([n,x])=>n.split(" ")[0].toLowerCase()+" "+x).join(", "):"—"}</td>
+        <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
+      </table>`:""}
+  </div></div>`;
+}
 function renderBanco(){
   const av=preAnalisis(), filas=proyectar();
   const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
@@ -1895,7 +2449,7 @@ function renderBanco(){
       `<button class="pick ${G.via===k?'on':''}" onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
     <div class="leyenda" style="margin-top:6px">${esc(EXPL_VIA[G.via])}</div>
     <p class="lbl" style="margin-top:12px">${g("guia","Guía de expresión")}
-      <span class="val">${G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
+      <span class="val">${G.sandbox?"sin costo":G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
     <div class="row">
       <button class="pick ${!G.usaGuia?'on':''}" onclick="G.usaGuia=false;renderBanco()">Sin guía</button>
       <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;G.guia=G.guia||'cartilago/distal';renderBanco()">Con guía</button></div>
@@ -1931,15 +2485,21 @@ function renderBanco(){
       Comparalo con los umbrales del expediente, que están en la misma unidad.</div>
   </div></div>
 
+  ${G.sandbox?tarjetaBarrido():""}
+
   <div class="card"><h3>Probar</h3><div>
     <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
-    <div class="leyenda" style="margin:7px 0 12px">${g("seco","Cultivo de tejido")}: te da la corrida
+    <div class="leyenda" style="margin:7px 0 12px">${tiene("cultivos")&&G.sujetoSel
+      ? "Con el técnico de cultivos, el ensayo corre sobre tejido de "+G.sujetoSel+
+        ", así que predice mucho mejor lo que va a pasar. "
+      : ""}${g("seco","Cultivo de tejido")}: te da la corrida
       completa sin gastar un sujeto. No muestra síntomas y usa tejido estándar, así que el sujeto real
       se va a desviar. Probá acá todas las veces que quieras.</div>
     <button class="go" onclick="ejecutar(false)"
-      ${(costo()>G.caja||!G.sujetoSel)?"disabled":""}>
-      ${!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
+      ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
+      ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")
+        :!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
         :costo()>G.caja?"Caja insuficiente":"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · 30 días"}</button>
     <button class="gh" onclick="guardarFormula()">Guardar esta fórmula</button>
   </div></div>`;
@@ -2031,6 +2591,7 @@ function renderInf(){
   const s=G.sujeto, H=s.historia, ult=H.length-1;
   if(G.dia===undefined||G.dia>ult) G.dia=0;
   $("#s-inf").innerHTML=`
+    ${tarjetaEvento()}
     <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
         <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
@@ -2071,8 +2632,11 @@ function pintar(){
   if(G.tab==="cmp") c=tabCompuesto(s,h,p);
   if(G.tab==="reg") c=tabRegistro(s,h);
   $("#monitor").innerHTML=c;
-  $("#post").innerHTML = G.dia>=ult ? dictamen() : `
-    <button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
+  $("#post").innerHTML = G.enCurso
+    ? `<div class="leyenda">El tratamiento está en curso y detenido en el día ${G.enCurso.dia}.
+        Resolvé la tarjeta de arriba para que siga.</div>`
+    : G.dia>=ult ? dictamen()
+    : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
 }
 function tabVitales(s,h,p){
   const org=ORGANOS;
@@ -2238,21 +2802,38 @@ function tabRegistro(s,h){
     ${antes.map(l=>`<div class="l-${l.tipo}" style="opacity:.6"><span class="d">d${l.d}</span>
       <span class="t">${esc(l.t)}</span></div>`).join("")}</div></div>`:""}`;
 }
+
+/** The card that stops the run and asks. */
+function tarjetaEvento(){
+  const e=G.evento; if(!e) return "";
+  return `<div class="card ev ${e.grave?'grave':''}"><h3>${esc(e.t)} <span>día ${G.enCurso.dia}</span></h3><div>
+    <p style="margin:0 0 10px;font-size:12.5px">${esc(e.d)}</p>
+    ${e.op.map(o=>`<button class="go ${o.k==="seguir"?"seco":""}" style="margin-bottom:6px"
+      onclick="decidir('${o.k}')" ${o.costo&&o.costo>G.caja?"disabled":""}>
+      ${esc(o.t)}${o.costo?" · "+fmt(o.costo):""}${o.dias?" · "+o.dias+"d":""}</button>
+      <div class="leyenda" style="margin:-3px 0 9px">${esc(o.sub||"")}</div>`).join("")}
+  </div></div>`;
+}
 function dictamen(){
+  if(!G.res || !G.res.length) return "";
   const ok=G.res.every(r=>r[0]);
   return `<div class="card"><h3>Dictamen</h3><div>
     <ul class="cl">${G.res.map(([o,det])=>`<li><span class="chk ${o?'ok':'no'}">${o?'✓':'✕'}</span>
       <span>${glosar(det)}</span></li>`).join("")}</ul>
     ${ok?`<div class="stamp ok">Aceptado · ${fmt(contrato().pago)}</div>
-         <button class="gh" onclick="siguiente()">Cobrar y pasar al siguiente expediente</button>`
+         <button class="gh" onclick="entregar()">Cobrar y volver al tablero</button>`
        :`<div class="stamp">Rechazado</div>
-         <button class="gh" onclick="reintentar()">Nuevo sujeto · volver a intentar</button>`}
+         ${contrato().pagaFallo?`<button class="gh" onclick="cobrarDatos()">Cobrar el informe ·
+           ${fmt(Math.round(contrato().pago*0.35/5000)*5000)}</button>`:""}
+         <button class="gh" onclick="reintentar()">Volver a intentar</button>
+         <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`}
   </div></div>`;
 }
 
 /* ====== src/ui/office.js ====== */
 /**
- * Subjects, office and the flow of time: hiring, payroll, history, actions.
+ * Subjects, office, payroll and the flow of time — plus running a treatment,
+ * which now stops to ask whenever something happens.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -2261,28 +2842,35 @@ function dictamen(){
 /* ---------- sujetos ---------- */
 function renderSuj(){
   while(G.candidatos.length<4) G.candidatos.push(nuevoCandidato());
-  const mios=G.sujetos.filter(s=>!s.gastado);
+  const mios=G.sujetos.filter(s=>s.vivo);
   $("#s-suj").innerHTML=`
   <div class="card"><h3>En el laboratorio <span>${mios.length}</span></h3><div>
-    ${mios.length?mios.map(s=>`<div class="suj ${G.sujetoSel===s.cod?'sel':''}"
-        onclick="G.sujetoSel='${s.cod}';guardar();renderSuj();renderBanco()">
+    ${mios.length?mios.map(s=>{const ag=agotado(s);
+      return `<div class="suj ${G.sujetoSel===s.cod?'sel':''} ${ag?'gastado':''}"
+        onclick="${ag?'':`G.sujetoSel='${s.cod}';guardar();renderSuj();renderBanco()`}">
       <div class="sh"><b>${s.cod}</b>
-        <span>${G.sujetoSel===s.cod?"SELECCIONADO":"tocá para seleccionar"}</span></div>
-      ${fichaSujeto(s,true)}</div>`).join("")
+        <span>${ag?"NO PUEDE MÁS":G.sujetoSel===s.cod?"SELECCIONADO":"tocá para seleccionar"}</span></div>
+      ${fichaSujeto(s,true)}
+      ${tiene("fisiologo")&&s.info<0.99?`<button class="gh" style="margin-top:6px"
+        onclick="event.stopPropagation();estudio('${s.cod}')">Estudio completo ·
+        ${fmt(costoAccion(quien("fisiologo"),38000))} · ${diasAccion(quien("fisiologo"),2)} días</button>`:""}
+    </div>`}).join("")
     :`<div style="color:var(--faint);font-size:11.5px">No tenés ningún sujeto. Contratá uno abajo.</div>`}
+    ${mios.some(agotado)?`<div class="leyenda">Un sujeto deja de servir cuando cumplió los
+      tratamientos que firmó o cuando algún órgano quedó por debajo de 28 UTX de reserva.</div>`:""}
   </div></div>
   <div class="card"><h3>Candidatos disponibles</h3><div>
     ${G.candidatos.map((s,i)=>`<div class="suj">
       <div class="sh"><b>${s.cod}</b><span>${fmt(s.precio)}</span></div>
       <div style="font-size:10.5px;color:var(--faint);margin-bottom:4px">
-        ${esc(ORIGENES.find(o=>o.k===s.origen).nota)}</div>
+        ${esc(origenDe(s).nota)}</div>
       ${fichaSujeto(s,false)}
       <button class="gh" style="margin-top:7px" onclick="contratar(${i})"
         ${s.precio>G.caja?"disabled":""}>${s.precio>G.caja?"No te alcanza":"Contratar · "+fmt(s.precio)}</button>
     </div>`).join("")}
-    <div class="leyenda">Lo que ves de cada uno depende de su procedencia. Un voluntario con estudios
-      completos te deja planificar; uno sin papeles es barato y te sorprende.
-      Un ${g("fisiologo","fisiólogo")} en el plantel reduce a la mitad el margen de error de estos números.</div>
+    <div class="leyenda">Lo que ves de cada uno depende de su procedencia. Un sujeto se queda hasta
+      que se muere o cumple los tratamientos que firmó, así que el que preparaste bien vale más que
+      la plata que cuesta. Los sin papeles calientan el ${g("expediente","expediente")}.</div>
   </div></div>`;
   hud();
 }
@@ -2290,122 +2878,289 @@ function contratar(i){
   const s=G.candidatos[i];
   if(s.precio>G.caja) return;
   G.caja-=s.precio; G.sujetos.push(s); G.sujetoSel=s.cod;
+  subirExpediente(origenDe(s).calor);
   G.candidatos.splice(i,1); G.candidatos.push(nuevoCandidato());
   guardar(); renderSuj(); renderBanco(); hud();
+}
+/** The physiologist turns a range into a number. */
+function estudio(cod){
+  const e=quien("fisiologo"), s=G.sujetos.find(x=>x.cod===cod);
+  if(!e||!s) return;
+  const c=costoAccion(e,38000); if(c>G.caja) return;
+  G.caja-=c; avanzar(diasAccion(e,2));
+  if(falla(e)) nota(`${e.nombre} perdió la muestra de ${cod}. Hay que repetir el estudio.`);
+  else s.info=1;
+  guardar(); renderSuj(); hud();
 }
 
 /* ---------- oficina ---------- */
 function renderOfi(){
   const libres=Object.keys(ROLES).filter(r=>!tiene(r));
+  const q=quien("quimico");
   $("#s-ofi").innerHTML=`
   <div class="card"><h3>Caja <span>${fCorta(G.fecha)}</span></h3><div>
     <div class="kv"><span>Disponible</span><b class="pago">${fmt(G.caja)}</b></div>
-    <div class="kv"><span>Alquiler e instalaciones</span><b>${fmt(ALQUILER*descFijo())} por mes</b></div>
-    <div class="kv"><span>Sueldos</span><b>${fmt(G.plantel.reduce((a,e)=>a+ROLES[e.rol].sueldo,0)*descFijo())} por mes</b></div>
+    <div class="kv"><span>Alquiler e instalaciones</span><b>${fmt(ALQUILER)} por mes</b></div>
+    <div class="kv"><span>Sueldos</span><b>${fmt(gastoMensual()-ALQUILER)} por mes</b></div>
     <div class="kv" style="border-top:1px solid var(--line2);margin-top:4px;padding-top:6px">
       <span>Gasto fijo mensual</span><b style="color:var(--amber)">${fmt(gastoMensual())}</b></div>
     <div class="leyenda">Se cobra el día 1 de cada mes, haya trabajo o no.</div>
   </div></div>
 
-  <div class="card"><h3>Plantel <span>${G.plantel.length} de 4</span></h3><div>
-    ${G.plantel.length?G.plantel.map((e,i)=>`<div class="emp">
-      <div><b>${esc(e.nombre)}</b><i>${ROLES[e.rol].n} · ${fmt(ROLES[e.rol].sueldo)}/mes</i>
-      <i style="color:var(--phos)">${ROLES[e.rol].efecto}</i></div>
-      <button onclick="echar(${i})">✕</button></div>`).join("")
-    :`<div style="color:var(--faint);font-size:11.5px">Trabajás solo.</div>`}
-    ${libres.length?`<p class="lbl" style="margin-top:12px">Para contratar</p>
-      ${libres.map(r=>`<div class="emp">
-        <div><b>${ROLES[r].n}</b><i>${ROLES[r].detalle}</i>
-        <i style="color:var(--phos)">${ROLES[r].efecto}</i></div>
-        <button class="mas" onclick="contratarEmp('${r}')">${fmt(ROLES[r].sueldo)}/mes</button></div>`).join("")}`:""}
+  <div class="card"><h3>Reputación</h3><div>
+    <div class="kv"><span>${g("prestigio","Prestigio")}</span><b>${G.prestigio} de 100 ·
+      nivel ${["","I","II","III","IV"][nivelPorPrestigio(G.prestigio)]}</b></div>
+    ${barrita(G.prestigio,100)}
+    <div class="kv" style="margin-top:7px"><span>${g("expediente","Expediente")}</span>
+      <b style="color:${G.expediente>=40?'var(--blood)':'var(--ink)'}">${G.expediente} de 100 ·
+      ${nivelCalor()}</b></div>
+    ${barrita(G.expediente,100,G.expediente>=40?'var(--blood)':'var(--amber)')}
+    <div class="leyenda">El prestigio abre contratos mejores. El expediente los cierra: con el calor
+      alto hay inspecciones y clientes que dejan de llamar.
+      ${tiene("gestor")?"":"Un gestor en el plantel sabe cómo bajarlo."}</div>
+    ${tiene("gestor")&&G.expediente>0?`<button class="gh" onclick="archivar()">Archivar expedientes ·
+      ${fmt(costoAccion(quien("gestor"),60000))} · ${diasAccion(quien("gestor"),3)} días</button>`:""}
   </div></div>
 
-  <div class="card"><h3>Historial de pruebas <span>${G.historial.length}</span></h3><div>
+  <div class="card"><h3>Plantel <span>${G.plantel.length} de 4</span></h3><div>
+    ${G.plantel.length?G.plantel.map((e,i)=>`<div class="emp">
+      <div><b>${esc(e.nombre)}</b><i>${ROLES[e.rol].n} · ${fmt(ROLES[e.rol].sueldo)}/mes ·
+        nivel ${nivel(e)}</i>
+      <i style="color:var(--phos)">${ROLES[e.rol].abre}</i>
+      <i style="color:var(--amber)">${CARACTERES.find(c=>c.k===e.caracter).n}:
+        ${CARACTERES.find(c=>c.k===e.caracter).d}${e.caracter==="contactos"?" ("+CAT[e.consigue].n+")":""}${
+        e.caracter==="roce"?" ("+ROLES[e.roce].n+")":""}</i></div>
+      <button onclick="echar(${i})">✕</button></div>`).join("")
+    :`<div style="color:var(--faint);font-size:11.5px">Trabajás solo.</div>`}
+    ${libres.length&&G.plantel.length<4?`<p class="lbl" style="margin-top:12px">Para contratar</p>
+      ${libres.map(r=>`<div class="emp">
+        <div><b>${ROLES[r].n}</b><i>${ROLES[r].detalle}</i>
+        <i style="color:var(--phos)">${ROLES[r].abre}</i></div>
+        <button class="mas" onclick="contratarEmp('${r}')">${fmt(ROLES[r].sueldo)}/mes</button></div>`).join("")}`:""}
+    <div class="leyenda">Cuatro lugares y seis roles. Cada uno habilita algo que sin él no existe;
+      ninguno es un porcentaje escondido. El carácter se sortea al contratar y se ve antes de firmar.</div>
+  </div></div>
+
+  ${q?`<div class="card"><h3>Purificación <span>${esc(q.nombre)}</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Sube la pureza de un reactivo al 99,5% para todos los
+      protocolos que vengan. Menos subproductos, más efecto por dosis.</div>
+    ${Object.keys(CAT).filter(k=>CAT[k].pur<0.99&&disponible(k)).map(k=>`<div class="emp">
+      <div><b>${CAT[k].n}</b><i>pureza ${(purezaDe(k)||CAT[k].pur).toFixed(2)}</i></div>
+      ${purezaDe(k)?`<button disabled>listo</button>`
+        :`<button class="mas" onclick="purificar('${k}')">${fmt(costoAccion(q,22000))}</button>`}</div>`).join("")}
+  </div></div>`:""}
+
+  <div class="card"><h3>Historial <span>${G.historial.length}</span></h3><div>
     ${G.historial.length?G.historial.slice().reverse().slice(0,30).map(h=>`
       <div class="hist" onclick="abrirHist(${G.historial.indexOf(h)})">
         <div><b>${h.fecha} · ${h.cod}</b><i>${esc(h.resumen)}</i></div>
-        <span class="${h.ok?'ok':'no'}">${h.tipo==="seco"?"ensayo":h.ok?"CUMPLE":"falla"}</span></div>`).join("")
+        <span class="${h.ok?'ok':'no'}">${h.tipo==="seco"?"ensayo":h.tipo==="gasto"?"gasto"
+          :h.ok?"CUMPLE":"falla"}</span></div>`).join("")
     :`<div style="color:var(--faint);font-size:11.5px">Todavía no hiciste ninguna prueba.</div>`}
     ${G.historial.length>30?`<div class="leyenda">Se muestran las últimas 30.</div>`:""}
   </div></div>
 
   <div class="card"><h3>Partida</h3><div>
-    <button class="gh" onclick="borrarPartida()">Borrar y empezar de nuevo</button>
-    <div class="leyenda">La partida se guarda sola en este navegador.</div>
+    <button class="gh" onclick="modoLibre()">${G.sandbox
+      ? "Volver a la clínica" : "Laboratorio libre · sin contratos ni plata"}</button>
+    <div class="leyenda">${G.sandbox
+      ? "Estás en el laboratorio libre: todo desbloqueado, nada cuesta y los días no corren."
+      : "Un modo para probar química sin que nada cueste: todos los reactivos, sujetos a medida, resultado instantáneo y un comparador."}</div>
+    <button class="gh" style="margin-top:8px" onclick="borrarPartida()">Borrar y empezar de nuevo</button>
   </div></div>`;
   hud();
 }
-function contratarEmp(rol){
-  if(G.plantel.length>=4) return;
-  const usados=G.plantel.map(e=>e.nombre);
-  const n=NOMBRES.filter(x=>!usados.includes(x))[Math.floor(Math.random()*(NOMBRES.length-usados.length))]||"Sin nombre";
-  G.plantel.push({nombre:n, rol}); guardar(); renderOfi(); renderBanco();
+function purificar(k){
+  const e=quien("quimico"); if(!e) return;
+  const c=costoAccion(e,22000); if(c>G.caja) return;
+  G.caja-=c; avanzar(diasAccion(e,1));
+  if(falla(e)) nota(`${e.nombre} arruinó el lote de ${CAT[k].n}. Hay que volver a empezar.`);
+  else G.purificado[k]=0.995;
+  guardar(); renderOfi(); renderBanco(); hud();
 }
-function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco(); }
-function abrirHist(i){
-  const h=G.historial[i];
-  if(!h.sujeto){ alert("Esta prueba es de una sesión anterior y no guardó el detalle."); return; }
-  G.sujeto=h.sujeto; G.log=h.log; G.res=h.res; G.seco=h.tipo==="seco"; G.dia=0;
-  ir("s-inf"); renderInf();
+function archivar(){
+  const e=quien("gestor"); if(!e) return;
+  const c=costoAccion(e,60000); if(c>G.caja) return;
+  G.caja-=c; avanzar(diasAccion(e,3));
+  subirExpediente(falla(e)?-4:-25);
+  guardar(); renderOfi(); hud();
+}
+function nota(t){
+  G.historial.push({fecha:fCorta(G.fecha), cod:"—", tipo:"nota", ok:false, resumen:t});
 }
 
 /* ---------- el paso del tiempo ---------- */
 function avanzar(n){
+  if(G.sandbox) return;
   for(let i=0;i<n;i++){
     G.fecha=sumarDias(G.fecha,1);
     if(G.fecha.d===1){
       const gasto=gastoMensual();
       G.caja-=gasto;
+      G.plantel.forEach(e=>e.adelanto=0);
       G.historial.push({fecha:fCorta(G.fecha), cod:"—", tipo:"gasto", ok:true,
         resumen:`Gastos fijos de ${MES[(G.fecha.m+10)%12]}: ${fmt(gasto)}`});
     }
   }
 }
 
-/* ---------- ejecutar ---------- */
+/* ---------- ejecutar un protocolo ---------- */
 function ejecutar(seco){
   const c = seco ? costoSeco() : costo();
   if(c>G.caja) return;
-  if(!seco && !G.sujetoSel) return;
+  if(!seco && !G.sujetoSel && !G.sandbox) return;
   G.caja-=c;
   let s;
-  if(seco){ s=nuevoSujeto("TEJIDO",0,true); s.origen="cultivo"; }
-  else {
-    s=G.sujetos.find(x=>x.cod===G.sujetoSel);
-    if(!s) return;
-    s.usos=(s.usos||0)+1;
-    for(const o of Object.keys(s.reserva)) s.reserva[o]*=bonoReserva();
+  if(seco){
+    // with a cultures technician the assay runs on the subject's own tissue
+    const real = tiene("cultivos") && G.sujetos.find(x=>x.cod===G.sujetoSel);
+    s = nuevoSujeto("TEJIDO",0,true); s.origen="cultivo";
+    if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
+              s.reserva={...real.reserva}; s.cod="TEJIDO de "+real.cod; }
+  } else if(G.sandbox){
+    s = G.sujetoSel ? G.sujetos.find(x=>x.cod===G.sujetoSel) : nuevoSujeto("PATRÓN",30,true);
+    if(!G.sujetoSel){ s.origen="voluntario"; s.info=1; s.firmados=99; s.reservaOrig={...s.reserva}; }
+  } else {
+    s = G.sujetos.find(x=>x.cod===G.sujetoSel);
+    if(!s || agotado(s)) return;
   }
-  const log=tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,
-    (G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null, G.usaGuia?0.9:0, duracion());
-  G.sujeto=s; G.log=log; G.seco=seco; G.dia=0; G.tab="vit";
-  G.res=contrato().cl.map(x=>x.chk(s,log));
-  const ok=G.res.every(r=>r[0]);
-  const act=Object.entries(G.partes).filter(([,d])=>d>0).map(([k])=>CAT[k].n.split(" ")[0]).join("+");
-  G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:seco?"seco":"real", ok,
-    resumen:`${act} · ${VIAS[G.via].n.toLowerCase()} · ${G.tomas}×${G.dosis.toFixed(2)} DP · ${fmt(c)}`,
+  preparar(s);
+  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
+  G.sujeto=s; G.seco=seco; G.dia=0; G.tab="vit"; G.evento=null; s.log=null;
+
+  const T = {s, partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
+             dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
+             total:duracion(), opc:{estado:{conc:{},prot:{},picoDia:{},hora:0}, pureza:G.purificado},
+             visto:{}, dia:0, seco, costo:c,
+             pedido:G.activo?rasgosPedidos(G.activo):[], interv:false};
+  if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
+  G.enCurso = T;
+  // an assay and the free laboratory run straight through: nobody is on the table
+  correrTramo(seco||G.sandbox);
+  ir("s-inf");
+}
+
+/** Run until something happens, or to the end. */
+function correrTramo(deCorrido){
+  const T=G.enCurso; if(!T) return;
+  while(T.opc.estado.hora < T.total*24 && T.s.vivo){
+    T.dia = Math.floor(T.opc.estado.hora/24);
+    T.opc.hasta = T.dia+1;
+    tratar(T.s,T.partes,T.ph,T.via,T.dias,T.dosis,T.guia,T.sel,T.total,T.opc);
+    if(deCorrido) continue;
+    const ev = detectar(T.s,T);
+    if(ev){ G.evento=ev; G.log=T.s.log; G.dia=T.s.historia.length-1; renderInf(); return; }
+  }
+  terminar();
+}
+
+/** Apply the player's choice and carry on. */
+function decidir(k){
+  const T=G.enCurso, ev=G.evento; if(!T||!ev) return;
+  const op=(ev.op||[]).find(o=>o.k===k);
+  if(op&&op.costo){ if(op.costo>G.caja) return; G.caja-=op.costo; }
+  if(op&&op.dias) avanzar(op.dias);
+  G.evento=null;
+  if(k==="suspender"){ T.suspendido=true; return terminar(); }
+  if(k==="saltear"){
+    const prox=tomasRestantes(T)[0];
+    if(prox!==undefined) T.dias=T.dias.filter(d=>d!==prox);
+  }
+  if(k==="proteger")    T.partes.nacetilcisteina=(T.partes.nacetilcisteina||0)+1.5;
+  if(k==="finasterida") T.partes.finasterida=(T.partes.finasterida||0)+0.8;
+  if(k==="analgesia")   T.s.carga.nervioso+=6;
+  if(k==="intervenir"){
+    T.interv=true;
+    T.s.crisis=T.s.crisis.filter(o=>o!==ev.org);
+    T.s.carga[ev.org]*=0.5; T.s.vivo=true;
+    T.s.log.push({d:T.dia,tipo:"hallazgo",
+      t:`${quien("medico").nombre} corta el episodio de ${ev.org}. La carga baja a la mitad.`});
+  }
+  guardar(); correrTramo(false);
+}
+
+/** Close the books on a treatment. */
+function terminar(){
+  const T=G.enCurso; if(!T) return;
+  const s=T.s, log=s.log||[];
+  G.log=log; G.dia=0; G.enCurso=null; G.evento=null;
+  G.res = G.activo ? G.activo.cl.map(x=>x.chk(s,log)) : [];
+  const ok = G.res.length ? G.res.every(r=>r[0]) : s.vivo;
+  G.ultimoCosto=T.costo;
+  const act=Object.entries(T.partes).filter(([,d])=>d>0).map(([k])=>CAT[k].n.split(" ")[0]).join("+");
+  G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:T.seco?"seco":"real", ok,
+    resumen:`${act} · ${VIAS[T.via].n.toLowerCase()} · ${T.dias.length}×${T.dosis.toFixed(2)} DP`+
+      (T.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(T.costo)}`),
     sujeto:s, log, res:G.res});
-  avanzar(seco?DIAS_SECO:duracion());
-  if(!seco){ s.gastado=true; G.sujetoSel=null; }
+  if(!T.seco && !G.sandbox){
+    const visibles = RASGOS.filter(g=>(s.etapas[g.n]||0)>=g.vis && !T.pedido.includes(g.n)).length;
+    subirExpediente(visibles*3 + (s.vivo?0:12));
+    if(!s.vivo) nota(`${s.cod} no sobrevivió al protocolo. Queda un expediente abierto.`);
+    desgastar(s);
+    if(agotado(s) && G.sujetoSel===s.cod) G.sujetoSel=null;
+  }
+  avanzar(T.seco?DIAS_SECO:duracion());
   guardar(); ir("s-inf"); renderInf(); renderExp(); renderSuj(); renderOfi();
 }
-function perderContrato(){
-  G.historial.push({fecha:fCorta(G.fecha), cod:"—", tipo:"vencido", ok:false,
-    resumen:`${contrato().cod} venció sin entregar`});
-  if(G.idx<CONTRATOS.length-1) G.idx++;
-  G.sujeto=null; G.log=null; G.res=null; G.vence=sumarDias(G.fecha,52);
-  guardar(); renderExp(); renderInf(); renderOfi(); ir("s-exp");
+
+/* ---------- el tablero de contratos ---------- */
+function tomar(i){
+  G.activo=G.ofertas[i]; G.ofertas.splice(i,1);
+  G.usados=[...(G.usados||[]), G.activo.cod];
+  G.vence=sumarDias(G.fecha,52);
+  G.sujeto=null; G.log=null; G.res=null;
+  guardar(); renderExp(); renderBanco(); ir("s-exp");
 }
-function siguiente(){
-  G.caja+=contrato().pago; G.hechos++;
-  if(G.idx<CONTRATOS.length-1) G.idx++;
-  G.sujeto=null; G.log=null; G.res=null; G.vence=sumarDias(G.fecha,52);
+function rechazar(i){
+  const libre=tiene("admin");
+  if(!libre) subirPrestigio(-3);
+  G.ofertas.splice(i,1); reponerOfertas();
+  guardar(); renderExp();
+}
+function negociar(i){
+  const e=quien("admin"); if(!e) return;
+  const o=G.ofertas[i];
+  o.pago=Math.round(o.pago*0.85/5000)*5000;
+  o.cl=o.cl.map(c=>c.tipo==="plazo"
+    ? CL.plazo(+c.txt.match(/día (\d+)/)[1]+10) : c);
+  o.negociado=1; guardar(); renderExp();
+}
+function entregar(){
+  const c=G.activo;
+  G.caja+=c.pago; G.hechos++;
+  subirPrestigio(6+(c.nivel||1)*2); subirExpediente(c.calor||0);
+  cerrarCaso();
+}
+function cobrarDatos(){
+  const c=G.activo;
+  G.caja+=Math.round(c.pago*0.35/5000)*5000;
+  subirPrestigio(1);
+  cerrarCaso();
+}
+function perderContrato(){
+  nota(`${G.activo.cod} venció sin entregar`);
+  subirPrestigio(-8);
+  cerrarCaso();
+}
+function cerrarCaso(){
+  G.activo=null; G.sujeto=null; G.log=null; G.res=null; G.enCurso=null; G.evento=null;
   clearInterval(reloj); reloj=null;
-  guardar(); renderExp(); renderInf(); renderBanco(); renderSuj(); ir("s-exp");
+  reponerOfertas();
+  guardar(); renderExp(); renderInf(); renderBanco(); renderSuj(); renderOfi(); ir("s-exp");
 }
 function reintentar(){
-  G.sujeto=null; G.log=null; G.res=null; clearInterval(reloj); reloj=null;
+  G.sujeto=null; G.log=null; G.res=null; G.enCurso=null; G.evento=null;
+  clearInterval(reloj); reloj=null;
   guardar(); renderExp(); renderInf(); renderBanco(); ir("s-banco");
+}
+
+/* ---------- laboratorio libre ---------- */
+function modoLibre(){
+  G.sandbox=!G.sandbox;
+  G.activo=null; G.sujeto=null; G.log=null; G.res=null; G.enCurso=null; G.evento=null;
+  G.sujetoSel=null; G.comparar=null;
+  if(!G.sandbox) reponerOfertas();
+  guardar(); renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf(); ir("s-exp");
 }
 function ir(id){
   if(id==="s-banco") renderFija(); else $("#fija").className="";
@@ -2413,10 +3168,17 @@ function ir(id){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
   window.scrollTo(0,0);
 }
+function abrirHist(i){
+  const h=G.historial[i];
+  if(!h.sujeto){ alert("Esta prueba no guardó el detalle."); return; }
+  G.sujeto=h.sujeto; G.log=h.log; G.res=h.res; G.seco=h.tipo==="seco"; G.dia=0;
+  ir("s-inf"); renderInf();
+}
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.go));
 
 cargar();
 while (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());
-if (!G.vence) G.vence = sumarDias(G.fecha, 52);
+reponerOfertas();
+if (G.activo && !G.vence) G.vence = sumarDias(G.fecha, 52);
 renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();
 </script>

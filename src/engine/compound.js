@@ -9,15 +9,16 @@
 
 import { CAT } from '../data/reagents.js';
 
-export function componer(partes, ph){
+export function componer(partes, ph, pureza){
+  const pur = k => (pureza && pureza[k]) || CAT[k].pur;
   const ef={}, notas=[];
   for(const [k,d] of Object.entries(partes)){
     if(d<=0) continue;
     const r=CAT[k], [lo,hi]=r.ph;
-    if(ph>=lo && ph<=hi){ ef[k]={r,d,f:1}; continue; }
+    if(ph>=lo && ph<=hi){ ef[k]={r:{...r,pur:pur(k)},d,f:1}; continue; }
     const dist=Math.min(Math.abs(ph-lo),Math.abs(ph-hi));
     const f=Math.max(.05, 1-dist*.55);
-    ef[k]={r,d,f};
+    ef[k]={r:{...r,pur:pur(k)},d,f};
     notas.push(`${r.n} degrada a ${Math.round(f*100)}% — fuera de su ventana de pH`);
     if((r.mec==="regulador"||r.mec==="inhibidor") && f<.6){
       const inv = r.mec==="regulador" ? "inhibidor" : "regulador";

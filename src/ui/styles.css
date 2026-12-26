@@ -407,3 +407,27 @@ body{font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0}
 #sheet .pan{max-height:82vh;overflow-y:auto}
 .vd i{color:var(--dim)}
 #sheet .vd b{color:var(--navy)}
+
+/* ---- contract board, event cards, comparator ---- */
+.of{border:2px solid var(--line2);background:#fff;padding:9px;margin-bottom:10px;
+  box-shadow:2px 2px 0 rgba(0,0,0,.18)}
+.of .sh{display:flex;justify-content:space-between;align-items:baseline}
+.of .sh b{font-size:14px;color:var(--navy);letter-spacing:.06em}
+.of .exp-cli{font-size:11px;color:var(--dim)}
+.of .row{gap:5px}
+.card.ev{border-color:var(--amber);box-shadow:3px 3px 0 rgba(166,106,0,.35)}
+.card.ev>h3{background:var(--amber);color:#1d1200}
+.card.ev>h3::before{background:#1d1200;box-shadow:inset -2px -2px 0 #6e4700}
+.card.ev.grave{border-color:var(--blood);box-shadow:3px 3px 0 rgba(179,38,30,.35)}
+.card.ev.grave>h3{background:var(--blood);color:#fff}
+.card.ev.grave>h3::before{background:#fff;box-shadow:inset -2px -2px 0 #6b1410}
+.suj.gastado{opacity:.55;filter:grayscale(.6)}
+.suj.gastado .sh span{color:var(--blood)}
+table.cmp{width:100%;border-collapse:collapse;font-size:11px}
+table.cmp th{text-align:right;color:var(--faint);font-weight:400;padding:3px 4px}
+table.cmp th:first-child{text-align:left}
+table.cmp td{text-align:right;padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)}
+table.cmp td:first-child{text-align:left;color:var(--dim)}
+table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
+.hud{flex-wrap:wrap}
+.hud span{white-space:nowrap}

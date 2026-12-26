@@ -30,6 +30,7 @@ export const ORDER = [
   'src/engine/simulate.js',
   'src/game/clauses.js',
   'src/game/contracts.js',
+  'src/game/events.js',
   'src/ui/common.js',
   'src/game/calendar.js',
   'src/game/staff.js',
@@ -64,7 +65,7 @@ export function bundle() {
   const body = ORDER.map((f) => `/* ${'='.repeat(6)} ${f} ${'='.repeat(6)} */\n` +
     stripModuleSyntax(read(f))).join('\n\n');
   const boot = '\n\ncargar();\nwhile (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());\n' +
-    'if (!G.vence) G.vence = sumarDias(G.fecha, 52);\n' +
+    'reponerOfertas();\nif (G.activo && !G.vence) G.vence = sumarDias(G.fecha, 52);\n' +
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();\n';
   return read('src/ui/shell.html')
     .replace('__STYLES__', '<style>\n' + styles() + '</style>')

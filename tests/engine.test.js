@@ -134,3 +134,28 @@ test('every trait is reachable by some reagent', () => {
     }
   }
 });
+
+test('a run split day by day matches a run done in one go', () => {
+  const mix = { retinoico: 1, hidroxiapatita: 1.4, salina: 2 };
+  const days = [0, 1, 2, 3];
+  const whole = nuevoSujeto('A', 30, true);
+  tratar(whole, mix, 7.2, 'local', days, 1.6, 'cartilago/distal', 0.9, 30);
+
+  const stepped = nuevoSujeto('B', 30, true);
+  const opc = { estado: { conc: {}, prot: {}, picoDia: {}, hora: 0 } };
+  for (let day = 1; day <= 30; day++) {
+    opc.hasta = day;
+    tratar(stepped, mix, 7.2, 'local', days, 1.6, 'cartilago/distal', 0.9, 30, opc);
+  }
+  assert.deepEqual(stepped.etapas, whole.etapas);
+  assert.equal(stepped.historia.length, whole.historia.length);
+  for (const organ of Object.keys(whole.carga))
+    assert.ok(Math.abs(stepped.carga[organ] - whole.carga[organ]) < 1e-9, organ);
+});
+
+test('a bought purity reaches the mixer', () => {
+  const plain = componer({ colageno: 1 }, 6.2);
+  const pure = componer({ colageno: 1 }, 6.2, { colageno: 0.995 });
+  assert.equal(plain.ef.colageno.r.pur, 0.94);
+  assert.equal(pure.ef.colageno.r.pur, 0.995);
+});

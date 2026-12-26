@@ -82,6 +82,7 @@ export function renderInf(){
   const s=G.sujeto, H=s.historia, ult=H.length-1;
   if(G.dia===undefined||G.dia>ult) G.dia=0;
   $("#s-inf").innerHTML=`
+    ${tarjetaEvento()}
     <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
         <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
@@ -123,8 +124,11 @@ export function pintar(){
   if(G.tab==="cmp") c=tabCompuesto(s,h,p);
   if(G.tab==="reg") c=tabRegistro(s,h);
   $("#monitor").innerHTML=c;
-  $("#post").innerHTML = G.dia>=ult ? dictamen() : `
-    <button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
+  $("#post").innerHTML = G.enCurso
+    ? `<div class="leyenda">El tratamiento está en curso y detenido en el día ${G.enCurso.dia}.
+        Resolvé la tarjeta de arriba para que siga.</div>`
+    : G.dia>=ult ? dictamen()
+    : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
 }
 
 export function tabVitales(s,h,p){
@@ -296,14 +300,30 @@ export function tabRegistro(s,h){
       <span class="t">${esc(l.t)}</span></div>`).join("")}</div></div>`:""}`;
 }
 
+/** The card that stops the run and asks. */
+export function tarjetaEvento(){
+  const e=G.evento; if(!e) return "";
+  return `<div class="card ev ${e.grave?'grave':''}"><h3>${esc(e.t)} <span>día ${G.enCurso.dia}</span></h3><div>
+    <p style="margin:0 0 10px;font-size:12.5px">${esc(e.d)}</p>
+    ${e.op.map(o=>`<button class="go ${o.k==="seguir"?"seco":""}" style="margin-bottom:6px"
+      onclick="decidir('${o.k}')" ${o.costo&&o.costo>G.caja?"disabled":""}>
+      ${esc(o.t)}${o.costo?" · "+fmt(o.costo):""}${o.dias?" · "+o.dias+"d":""}</button>
+      <div class="leyenda" style="margin:-3px 0 9px">${esc(o.sub||"")}</div>`).join("")}
+  </div></div>`;
+}
+
 export function dictamen(){
+  if(!G.res || !G.res.length) return "";
   const ok=G.res.every(r=>r[0]);
   return `<div class="card"><h3>Dictamen</h3><div>
     <ul class="cl">${G.res.map(([o,det])=>`<li><span class="chk ${o?'ok':'no'}">${o?'✓':'✕'}</span>
       <span>${glosar(det)}</span></li>`).join("")}</ul>
     ${ok?`<div class="stamp ok">Aceptado · ${fmt(contrato().pago)}</div>
-         <button class="gh" onclick="siguiente()">Cobrar y pasar al siguiente expediente</button>`
+         <button class="gh" onclick="entregar()">Cobrar y volver al tablero</button>`
        :`<div class="stamp">Rechazado</div>
-         <button class="gh" onclick="reintentar()">Nuevo sujeto · volver a intentar</button>`}
+         ${contrato().pagaFallo?`<button class="gh" onclick="cobrarDatos()">Cobrar el informe ·
+           ${fmt(Math.round(contrato().pago*0.35/5000)*5000)}</button>`:""}
+         <button class="gh" onclick="reintentar()">Volver a intentar</button>
+         <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`}
   </div></div>`;
 }

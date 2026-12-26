@@ -21,15 +21,29 @@ import { reparto } from './distribution.js';
 const PAREJA={};
 for(const [x,y] of ANTAGONISTAS){ PAREJA[x]=y; PAREJA[y]=x; }
 
-export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
+/**
+ * Run a treatment, or a stretch of one.
+ *
+ * Called with nine arguments it runs the whole thing and returns the log,
+ * which is what the tests and any non-interactive caller want. Pass `opc` and
+ * it becomes resumable: `opc.estado` carries the hour, the concentrations and
+ * the circulating protector across calls, and `opc.hasta` stops it after that
+ * day so the player can decide something and the run can continue with a
+ * changed plan. Nothing about the arithmetic changes — only where the loop
+ * starts and stops.
+ */
+export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   total = total||30;
-  const {ef,notas,dil}=componer(partes,ph);
+  const st = (opc && opc.estado) || {conc:{}, prot:{}, picoDia:{}, hora:0};
+  if(opc) opc.estado = st;
+  const hasta = (opc && opc.hasta!==undefined) ? opc.hasta : total;
+  const {ef,notas,dil}=componer(partes,ph,opc&&opc.pureza);
   const frac=reparto(ef,via,guia,sel);
-  const conc={}, log=[], prot={};
-  notas.forEach(t=>log.push({d:0,tipo:"sintesis",t}));
+  const conc=st.conc, log=[], prot=st.prot;
+  if(st.hora===0) notas.forEach(t=>log.push({d:0,tipo:"sintesis",t}));
   const setDias=new Set(dias);
-  let picoDia={};
-  for(let hora=0; hora<total*24; hora++){
+  let picoDia=st.picoDia;
+  for(let hora=st.hora; hora<total*24; hora++){
     const dia=Math.floor(hora/24);
     if(hora%24===0 && setDias.has(dia)){
       for(const [clave,mapa] of Object.entries(frac)){
@@ -244,8 +258,13 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total){
         dil
       });
       if(!s.vivo) break;
+      if(dia+1>=hasta){ st.hora=hora+1; st.picoDia=picoDia; break; }
     }
   }
-  s.log = log;
+  st.hora = s.vivo ? Math.max(st.hora, Math.min(hasta,total)*24) : total*24;
+  s.log = (s.log && opc) ? s.log.concat(log) : log;
   return log;
 }
+
+/** True when a resumable run still has days left in it. */
+export const quedaTratamiento = (opc,total) => !!opc && opc.estado.hora < (total||30)*24;

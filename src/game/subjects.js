@@ -1,49 +1,109 @@
 /**
- * Subject sourcing. What you are allowed to know about a candidate depends
- * on where they came from and on whether a physiologist reads the file.
+ * Subjects. Where they come from, what you are allowed to know, and what a
+ * treatment leaves behind.
+ *
+ * A subject is not consumed. They stay in the laboratory until they die, walk
+ * out, or are too worn to take anything else — which makes a well prepared
+ * subject the most expensive thing the clinic owns.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
 import { nuevoSujeto } from '../engine/subject.js';
+import { ORGANOS } from '../data/tissues.js';
+import { RASGOS, SINERGIA } from '../data/traits.js';
 
 const ORIGENES = [
-  {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90,
+  {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90, tratos:3, calor:0,
    nota:"Historia clínica completa y consentimiento firmado."},
-  {k:"derivado",   n:"Derivado de clínica", precio:95000, info:0.65,
+  {k:"derivado",   n:"Derivado de clínica", precio:95000, info:0.65, tratos:3, calor:0,
    nota:"Llega con parte de los estudios hechos."},
-  {k:"cedido",     n:"Cedido por el cliente", precio:0, info:0.40,
+  {k:"cedido",     n:"Cedido por el cliente", precio:0, info:0.40, tratos:1, calor:1,
    nota:"Lo pone el cliente. No elegís vos y no hay estudios previos."},
-  {k:"sinpapeles", n:"Sin documentación", precio:28000, info:0.10,
+  {k:"sinpapeles", n:"Sin documentación", precio:28000, info:0.10, tratos:1, calor:4,
    nota:"Barato. No sabés nada de él y nadie va a preguntar."}
 ];
+export const origenDe = s => ORIGENES.find(o=>o.k===s.origen) || ORIGENES[0];
+
 export let contadorSJ = 7100;
 export function nuevoCandidato(forzar){
-  const o = forzar ? ORIGENES.find(x=>x.k===forzar)
-                   : ORIGENES[Math.floor(Math.random()*ORIGENES.length)];
+  let o = forzar ? ORIGENES.find(x=>x.k===forzar)
+                 : ORIGENES[Math.floor(Math.random()*ORIGENES.length)];
+  if(o.k==="sinpapeles" && !aceptaSinPapeles()) o = ORIGENES[1];
   const s = nuevoSujeto("SJ-"+(contadorSJ++), 19+Math.floor(Math.random()*34));
-  s.origen = o.k; s.precio = o.precio; s.info = o.info; s.usos = 0;
+  s.origen = o.k; s.precio = o.precio; s.info = o.info;
+  s.usos = 0; s.firmados = o.tratos;
+  // a fixer gets better people out of the same channel
+  if(o.k==="sinpapeles" && tiene("gestor")){ s.info = 0.45; s.firmados = 2; }
+  s.reservaOrig = {...s.reserva};
   return s;
 }
+
 /* lo que el expediente te deja ver: un rango alrededor del valor real */
 export function rango(valor, info){
-  const err = (1-info)*0.30*precisionInfo();
+  const err = (1-info)*0.30;
   if(err < 0.02) return valor.toFixed(2);
   return `${(valor-err).toFixed(2)} a ${(valor+err).toFixed(2)}`;
 }
-export function fichaSujeto(s, comprado){
-  const o = ORIGENES.find(x=>x.k===s.origen);
-  const res = Math.round(Object.values(s.reserva).reduce((a,b)=>a+b,0)/4*bonoReserva());
+
+/** Traits already installed, as a short line. */
+export const rasgosDe = s =>
+  RASGOS.filter(g=>(s.etapas[g.n]||0)>0).map(g=>`${g.n} et.${s.etapas[g.n]}`);
+
+/** Clearance raises the reserve the subject brings to the next protocol. */
+export function bonoReserva(s){
+  const et = (s.etapas||{})["Capacidad de depuración"]||0;
+  return 1 + et*SINERGIA["Capacidad de depuración"].reserva;
+}
+/** A denser capillary bed delivers more of every later dose. */
+export function bonoEntrega(s){
+  const et = (s.etapas||{})["Vascularización"]||0;
+  return 1 + et*SINERGIA["Vascularización"].entrega;
+}
+export const agotado = s => !s.vivo || s.usos>=s.firmados ||
+  ORGANOS.some(o=>s.reserva[o] < 28);
+
+/**
+ * What a treatment leaves behind for good: reserve that never fully returns,
+ * one more use against what they signed, and thirty days of their life.
+ * The day-by-day record is NOT cleared here — the player still has to read it.
+ */
+export function desgastar(s){
+  s.usos = (s.usos||0)+1;
+  for(const o of ORGANOS)
+    s.reserva[o] = Math.max(12, s.reserva[o] - (s.cargaPico[o]||0)*0.08);
+  s.dias = (s.dias||0)+30;
+  if(s.dias>=365){ s.dias-=365; s.edad++; }
+  if(s.edad>55) s.sens *= 0.97;
+}
+
+/** Clear last time's readings so a new protocol starts from a clean chart. */
+export function preparar(s){
+  for(const o of ORGANOS){ s.carga[o]=0; s.cargaPico[o]=0; }
+  s.crisis = []; s.dano = null; s.sint = {}; s.deficit = {};
+  s.frenoAvisado = {}; s.topeAvisado = {}; s.historia = []; s.log = null;
+  s.quietoAvisado = 0; s.medAnt = 0;
+}
+
+export function fichaSujeto(s, mio){
+  const o = origenDe(s);
+  const media = arr => Math.round(ORGANOS.reduce((a,x)=>a+arr[x],0)/ORGANOS.length);
+  const res = Math.round(media(s.reserva)*bonoReserva(s));
+  const orig = s.reservaOrig ? media(s.reservaOrig) : res;
+  const rs = rasgosDe(s);
   return `<div class="det" style="border:0;padding:4px 0 0">
     <div class="kv"><span>Edad</span><b>${s.edad} años</b></div>
     <div class="kv"><span>Procedencia</span><b>${o.n}</b></div>
     <div class="kv"><span>Sensibilidad a la señal</span><b>×${rango(s.sens,s.info)}</b></div>
     <div class="kv"><span>Fragilidad orgánica</span><b>×${rango(s.fragil,s.info)}</b></div>
     <div class="kv"><span>Nutrición</span><b>×${rango(s.nutricion,s.info)}</b></div>
-    <div class="kv"><span>Reserva media</span><b>${
-      s.info>0.6?res+" UTX":"sin estudios"}</b></div>
-    ${s.usos?`<div class="kv"><span>Tratamientos previos</span>
-      <b style="color:var(--amber)">${s.usos} · reserva ya gastada</b></div>`:""}
+    <div class="kv"><span>Reserva media</span><b>${s.info>0.6
+      ? res+" UTX"+(mio&&res<orig?` <s style="color:var(--amber)">de ${orig}</s>`:"")
+      : "sin estudios"}</b></div>
+    ${mio?`<div class="kv"><span>Tratamientos</span><b>${s.usos||0} de ${s.firmados} firmados</b></div>`:""}
+    ${mio&&bonoEntrega(s)>1?`<div class="kv"><span>Entrega</span>
+      <b class="pago">+${Math.round((bonoEntrega(s)-1)*100)}% por vascularización</b></div>`:""}
+    ${rs.length?`<div class="kv"><span>Ya instalado</span><b>${rs.join(" · ")}</b></div>`:""}
   </div>`;
 }

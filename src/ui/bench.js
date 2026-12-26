@@ -30,7 +30,7 @@ export function preAnalisis(){
   return av;
 }
 export function proyectar(){
-  const {ef}=componer(G.partes,G.ph);
+  const {ef}=componer(G.partes,G.ph,G.purificado);
   const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
   const frac=reparto(ef,G.via,guia,G.usaGuia?0.9:0);
   const filas=[];
@@ -60,13 +60,18 @@ export function fichaRx(k){
     <div class="kv"><span>${g("lipofilia","Lipofilia")}</span><b>${r.lip.toFixed(2)} ${r.lip>.7?"— cruza barreras":r.lip<.2?"— necesita inyección":""}</b></div>
     <div class="kv"><span>Ventana de ${g("ph","pH")}</span><b>${r.ph[0]} – ${r.ph[1]}</b></div>
     <div class="kv"><span>${g("carga","Castiga")}</span><b>${cg.length?cg.map(([o,v])=>o+" "+v).join(" · "):"nada"}</b></div>
-    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO*descMat())}<span class="u">por DP</span></b></div></div>`;
+    <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
+      purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
+    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
 }
 
 /* ---------- el estante: 40 reactivos que tienen que caber en un telefono ---------- */
 
 /** Reagents currently in the glass, whatever the filter says. */
 export function enVaso(){ return Object.keys(CAT).filter(k=>G.partes[k]>0); }
+
+/** Purity as it stands today: the catalogue value, or what the chemist bought. */
+export const purezaReal = k => purezaDe(k) || CAT[k].pur;
 
 /** Does this reagent survive the search box and the system filter? */
 export function pasaFiltro(k){
@@ -106,7 +111,7 @@ export function filaRx(claves, vaso){
 }
 
 export function familia(mec,titulo,para){
-  const todos=Object.keys(CAT).filter(k=>CAT[k].mec===mec);
+  const todos=enEstante().filter(k=>CAT[k].mec===mec);
   const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
   const usados=todos.filter(k=>G.partes[k]>0).length;
   if(!visibles.length && !usados) return "";
@@ -178,6 +183,45 @@ export function verVademecum(){
   document.querySelector("#sheet").classList.add("on");
 }
 
+/* ---------- barrido: la herramienta de laboratorio del sandbox ---------- */
+const BARRIDOS = {
+  dosis:{n:"Dosis por toma", u:"DP", v:[0.4,0.8,1.2,1.6,2.0,2.6,3.2,4.0]},
+  tomas:{n:"Número de tomas", u:"", v:[1,2,3,4,6,8,12,16]},
+  cada: {n:"Intervalo", u:"días", v:[1,2,3,4,5,6]},
+  ph:   {n:"pH de la mezcla", u:"", v:[5.0,5.5,6.0,6.5,7.0,7.5,8.0,8.5]}
+};
+/** Run the same protocol over a range of one parameter and tabulate it. */
+export function barrer(par){
+  const campo=BARRIDOS[par], filas=[];
+  const guia=(G.usaGuia||G.via==="local"||G.via==="topica")?G.guia:null;
+  for(const v of campo.v){
+    const tomas = par==="tomas"?v:G.tomas, cada = par==="cada"?v:G.cada;
+    const s=nuevoSujeto("BARRIDO",30,true);
+    tratar(s, G.partes, par==="ph"?v:G.ph, G.via,
+      Array.from({length:tomas},(_,i)=>i*cada),
+      par==="dosis"?v:G.dosis, guia, G.usaGuia?0.9:0, 30, {pureza:G.purificado});
+    const et=Object.entries(s.etapas).filter(([,x])=>x>0);
+    filas.push({v, et, carga:Math.max(...Object.values(s.cargaPico)),
+      crisis:s.crisis.length, vivo:s.vivo});
+  }
+  G.barrido={par, filas}; renderBanco();
+}
+export function tarjetaBarrido(){
+  const b=G.barrido;
+  return `<div class="card"><h3>Barrido <span>una variable por vez</span></h3><div>
+    <div class="leyenda" style="margin-top:0">Corre el protocolo actual variando un solo parámetro,
+      sobre el sujeto patrón. Es la forma de ver una curva en vez de un punto.</div>
+    <div class="chips">${Object.entries(BARRIDOS).map(([k,c])=>
+      `<button class="pick ${b&&b.par===k?'on':''}" onclick="barrer('${k}')">${c.n}</button>`).join("")}</div>
+    ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
+        <th>etapas</th><th>carga</th></tr>
+      ${b.filas.map(f=>`<tr><td>${f.v}</td>
+        <td>${f.et.length?f.et.map(([n,x])=>n.split(" ")[0].toLowerCase()+" "+x).join(", "):"—"}</td>
+        <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
+      </table>`:""}
+  </div></div>`;
+}
+
 export function renderBanco(){
   const av=preAnalisis(), filas=proyectar();
   const regs=Object.entries(G.partes).filter(([k,d])=>d>0&&["regulador","inhibidor","andamio"].includes(CAT[k].mec));
@@ -217,7 +261,7 @@ export function renderBanco(){
       `<button class="pick ${G.via===k?'on':''}" onclick="G.via='${k}';renderBanco()">${v.n}</button>`).join("")}</div>
     <div class="leyenda" style="margin-top:6px">${esc(EXPL_VIA[G.via])}</div>
     <p class="lbl" style="margin-top:12px">${g("guia","Guía de expresión")}
-      <span class="val">${G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
+      <span class="val">${G.sandbox?"sin costo":G.usaGuia?fmt(COSTO_GUIA):"no contratada"}</span></p>
     <div class="row">
       <button class="pick ${!G.usaGuia?'on':''}" onclick="G.usaGuia=false;renderBanco()">Sin guía</button>
       <button class="pick ${G.usaGuia?'on':''}" onclick="G.usaGuia=true;G.guia=G.guia||'cartilago/distal';renderBanco()">Con guía</button></div>
@@ -253,15 +297,21 @@ export function renderBanco(){
       Comparalo con los umbrales del expediente, que están en la misma unidad.</div>
   </div></div>
 
+  ${G.sandbox?tarjetaBarrido():""}
+
   <div class="card"><h3>Probar</h3><div>
     <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
-    <div class="leyenda" style="margin:7px 0 12px">${g("seco","Cultivo de tejido")}: te da la corrida
+    <div class="leyenda" style="margin:7px 0 12px">${tiene("cultivos")&&G.sujetoSel
+      ? "Con el técnico de cultivos, el ensayo corre sobre tejido de "+G.sujetoSel+
+        ", así que predice mucho mejor lo que va a pasar. "
+      : ""}${g("seco","Cultivo de tejido")}: te da la corrida
       completa sin gastar un sujeto. No muestra síntomas y usa tejido estándar, así que el sujeto real
       se va a desviar. Probá acá todas las veces que quieras.</div>
     <button class="go" onclick="ejecutar(false)"
-      ${(costo()>G.caja||!G.sujetoSel)?"disabled":""}>
-      ${!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
+      ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
+      ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")
+        :!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
         :costo()>G.caja?"Caja insuficiente":"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · 30 días"}</button>
     <button class="gh" onclick="guardarFormula()">Guardar esta fórmula</button>
   </div></div>`;

@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nuevoSujeto } from '../src/engine/subject.js';
 import { tratar } from '../src/engine/simulate.js';
-import { CONTRATOS } from '../src/game/contracts.js';
+import { CONTRATOS, generarContrato } from '../src/game/contracts.js';
+import { pedidoDe } from '../src/game/clauses.js';
 
 /** A plausible protocol per contract, as a competent player would build it. */
 const SOLUTIONS = {
@@ -53,4 +54,33 @@ test('difficulty rises with the number of clauses, not their strangeness', () =>
   const counts = CONTRATOS.map((c) => c.cl.length);
   assert.deepEqual(counts, [...counts].sort((a, b) => a - b), 'clauses accumulate');
   assert.ok(CONTRATOS.at(-1).pago > CONTRATOS[0].pago * 3, 'and so does the pay');
+});
+
+test('generated contracts are well formed at every tier', () => {
+  for (let tier = 1; tier <= 4; tier++) {
+    for (let i = 0; i < 40; i++) {
+      const contract = generarContrato(tier);
+      assert.ok(contract.pago > 0, 'a contract has to pay something');
+      assert.ok(contract.cl.length >= 1 && contract.cl.length <= 6);
+      assert.ok(pedidoDe(contract), `tier ${tier} contract asks for no trait`);
+      // the first clause is always the ask, and it has to be checkable
+      const subject = nuevoSujeto('T', 30, true);
+      for (const clause of contract.cl) {
+        const [ok, why] = clause.chk(subject, []);
+        assert.equal(typeof why, 'string');
+        assert.ok(ok === 0 || ok === 1 || ok === true || ok === false);
+      }
+    }
+  }
+});
+
+test('a harder tier never pays less on average than an easier one', () => {
+  const media = (tier) => {
+    let total = 0;
+    for (let i = 0; i < 200; i++) total += generarContrato(tier).pago;
+    return total / 200;
+  };
+  const pagos = [1, 2, 3, 4].map(media);
+  for (let i = 1; i < pagos.length; i++)
+    assert.ok(pagos[i] > pagos[i - 1], `tier ${i + 1} pays ${pagos[i]} vs ${pagos[i - 1]}`);
 });

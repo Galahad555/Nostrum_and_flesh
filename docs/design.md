@@ -115,3 +115,28 @@ visual lives in `src/ui/styles.css` as CSS variables (`:root`) plus one theme
 block at the end, so re-skinning does not touch game code.
 
 Saves from the first prototype (which started in 1987) are shifted to 2030 on load.
+
+## What shipped beyond the first stage
+
+Everything in this document is now in the game, with three deliberate
+departures from the plan above.
+
+**Seventeen compartments, not fourteen.** Two traits cannot share a
+compartment and a mechanism: that pair is the address the engine reads, so a
+duplicate would make them indistinguishable. Skeletal muscle therefore splits
+into section, fast motor unit, slow motor unit and myocardium, and the dermis
+into skin and pigment layer. A test enforces the rule.
+
+**Eighteen traits, not nineteen.** Accelerated healing had nowhere to live
+that was not a forced compartment, so it was dropped rather than faked.
+
+**The altitude contract was retuned.** Erythrocytosis needs iron now, and iron
+accumulates with a 55-hour half-life, so the old integrity cap of 55 was
+unreachable by any protocol. It is 65, and the deadline moved from 20 days to
+22.
+
+The engine is resumable: `tratar(..., opc)` carries hour, concentrations and
+circulating protector between calls and stops after `opc.hasta`. A test runs
+the same protocol whole and day by day and asserts the two are identical to
+within 1e-9, because that equivalence is the only thing making mid-treatment
+decisions safe.
