@@ -490,3 +490,71 @@ table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)
 #monitor{min-height:62vh}
 .card.cultivo>h3{background:#5b6372}
 .card.cultivo{border-color:#5b6372}
+
+/* ===== el aparato: barra de estado, escritorio, dock ===== */
+#barra{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;
+  background:#1a2b4d;color:#c8d4ea;border-bottom:2px solid var(--edge);
+  padding:3px 9px;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+#barra .sig{color:#8ea2c4}
+#barra #b-fecha{margin-left:auto;letter-spacing:.08em}
+#barra .bat{width:17px;height:9px;border:2px solid #8ea2c4;position:relative;flex:none}
+#barra .bat:after{content:"";position:absolute;right:-4px;top:1px;width:2px;height:3px;background:#8ea2c4}
+#barra .bat i{display:block;height:100%;width:62%;background:#9fd3b4}
+
+.escritorio{padding:2px 0 0}
+.reloj{text-align:center;margin:10px 0 16px}
+.reloj b{display:block;font-size:17px;color:var(--navy);letter-spacing:.02em}
+.reloj span{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+.rejilla{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 4px}
+button.app{position:relative;background:transparent;border:0;padding:4px 0 2px;
+  color:var(--navy);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+button.app svg.ico{width:34px;height:34px;padding:5px;background:var(--panel);
+  border:2px solid;border-color:#fffdf5 #6f6a58 #6f6a58 #fffdf5;box-shadow:2px 2px 0 rgba(0,0,0,.14)}
+button.app:active svg.ico{border-color:#6f6a58 #fffdf5 #fffdf5 #6f6a58;box-shadow:none;transform:translate(1px,1px)}
+button.app b{font-family:"Pixelify",var(--mono);font-size:10px;font-weight:400;
+  letter-spacing:.02em;line-height:1.1;text-align:center}
+button.app s{position:absolute;top:0;right:6px;min-width:15px;padding:1px 3px;
+  background:var(--blood);color:#fff;font-size:9px;text-decoration:none;
+  border:2px solid #fffdf5;line-height:1}
+.tiempo{margin-top:18px;padding-top:12px;border-top:2px solid var(--line2)}
+
+nav#dock{display:flex;align-items:center;gap:8px;padding:0 8px;min-height:40px}
+nav#dock button.casa{flex:none;width:auto;padding:5px 11px;font-size:10px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--navy);display:flex;align-items:center;gap:6px}
+nav#dock button.casa svg{width:15px;height:15px}
+nav#dock button.casa span{letter-spacing:.14em}
+nav#dock .appnom{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+nav#dock button.alerta{flex:none;width:auto;margin-left:auto;padding:5px 10px;font-size:10px;
+  background:var(--blood);color:#fff;border-color:#e0776f #6d1710 #6d1710 #e0776f}
+
+/* ===== correo ===== */
+.msg{cursor:pointer}
+.msg .de{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.msg.nuevo h3{background:var(--navy)}
+.msg.nuevo h3:before{content:"● "}
+.card.t-bueno h3{background:#1f6f4a}
+.card.t-malo h3{background:var(--blood)}
+
+/* ===== transferencias ===== */
+.saldo{font-size:25px;color:var(--navy);letter-spacing:.01em;margin:2px 0 9px}
+.saldo.rojo{color:var(--blood)}
+td.up{color:var(--blood)} td.dn{color:var(--phos)}
+
+/* ===== corridas ===== */
+.run{border:2px solid var(--line2);background:var(--panel2);padding:8px;margin-bottom:8px;cursor:pointer}
+.run.espera{border-color:var(--blood);background:#fbf0ee}
+.run .baja{color:var(--blood)}
+
+
+/* el fondo de pantalla por defecto: papel cuadriculado y un sello de la empresa */
+#s-inicio{
+  background-color:#e6e1d1;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(36,70,127,.07) 0 1px,transparent 1px 16px),
+    repeating-linear-gradient(90deg,rgba(36,70,127,.07) 0 1px,transparent 1px 16px),
+    repeating-linear-gradient(0deg,rgba(36,70,127,.11) 0 1px,transparent 1px 80px),
+    repeating-linear-gradient(90deg,rgba(36,70,127,.11) 0 1px,transparent 1px 80px);
+  min-height:calc(100vh - 118px)}
+.sello{margin-top:26px;text-align:center;font-size:9px;letter-spacing:.2em;
+  text-transform:uppercase;color:rgba(36,70,127,.33);line-height:1.9}
+.sello b{display:block;font-size:11px;letter-spacing:.26em;color:rgba(36,70,127,.42)}

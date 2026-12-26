@@ -6,7 +6,10 @@
  */
 
 const G = {
-  fecha:{d:4,m:3,a:2030}, caja:2000000, hechos:0,
+  fecha:{d:4,m:3,a:2030}, caja:0, hechos:0,
+  app:"s-inicio", correo:[], movs:[],
+  corridas:[], verCorrida:null, ultimoFin:null,
+  bancadas:2, camillas:1,
   prestigio:0, expediente:0,
   formulas:[], plantel:[], historial:[], candidatos:[], sujetos:[],
   ofertas:[], usados:[], activo:null, vence:null,
@@ -16,8 +19,8 @@ const G = {
   ph:7.2, via:"local", guia:"dedosmano:i", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
   buscar:"", tejido:null, fam:{tamano:1, andamio:1},
-  sujeto:null, log:null, res:null, dia:0, tab:"cue", seco:false, barrido:null, comparar:null,
-  enCurso:null, evento:null, sandbox:false
+  sujeto:null, log:null, res:null, resContrato:null, dia:0, tab:"cue",
+  seco:false, barrido:null, comparar:null, sandbox:false
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
 
@@ -38,6 +41,10 @@ export const costoSeco = () => G.sandbox ? 0
   : Math.max(400, Math.round((costoMat()+(G.usaGuia?COSTO_GUIA:0))*COSTO_SECO));
 export const diasDosis = () => Array.from({length:G.tomas},(_,i)=>i*G.cada);
 export const duracion = () => 30;
+
+/** More bench space and more tables: the two things worth buying with money. */
+export const PRECIO_BANCADA = n => 140000 + n*90000;
+export const PRECIO_CAMILLA = n => 320000 + n*210000;
 
 /** Reputation opens better work; the file is the price of getting it. */
 export const subirPrestigio = n => G.prestigio = Math.max(0, Math.min(100, G.prestigio+n));

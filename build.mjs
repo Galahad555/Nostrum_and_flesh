@@ -34,11 +34,14 @@ export const ORDER = [
   'src/game/events.js',
   'src/ui/common.js',
   'src/game/calendar.js',
+  'src/game/mail.js',
   'src/game/staff.js',
   'src/game/subjects.js',
   'src/game/storage.js',
   'src/game/state.js',
   'src/game/formulas.js',
+  'src/game/runs.js',
+  'src/ui/home.js',
   'src/ui/case.js',
   'src/ui/bench.js',
   'src/ui/monitor.js',
@@ -65,9 +68,17 @@ function styles() {
 export function bundle() {
   const body = ORDER.map((f) => `/* ${'='.repeat(6)} ${f} ${'='.repeat(6)} */\n` +
     stripModuleSyntax(read(f))).join('\n\n');
-  const boot = '\n\ncargar();\nwhile (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());\n' +
-    'reponerOfertas();\nif (G.activo && !G.vence) G.vence = sumarDias(G.fecha, 52);\n' +
-    'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();\n';
+  const boot = [
+    '', '', 'cargar();',
+    'while (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());',
+    'reponerOfertas();',
+    'if (G.activo && !G.vence) G.vence = sumarDias(G.fecha, 52);',
+    // the handset is handed over once, with the opening transfer in it
+    'if (!G.arrancado) { G.arrancado = 1; primerCorreo(); guardar(); }',
+    'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();',
+    'renderCorreo(); renderPlata(); renderCorridas();',
+    'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', ''
+  ].join('\n');
   // the replacements are functions on purpose: a plain string would let the
   // code's own $$ and $1 be read as replacement patterns and silently mangle it
   return read('src/ui/shell.html')

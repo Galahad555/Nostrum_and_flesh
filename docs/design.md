@@ -157,3 +157,60 @@ exactly the risks that make committing a real subject a decision.
 A cultures technician sets up a perfused chip with miniature organ modules,
 which restores the load estimate. That is the clearest thing any of the six
 staff roles buys, and the reason to hire one early.
+
+## The handset, and time that runs for everyone
+
+Until now a protocol swallowed thirty days whole: you pressed a button and the
+calendar jumped a month with nothing else possible inside it. That is not what a
+laboratory looks like, and it made the bench a queue of one.
+
+**Time advances one day at a time.** `avanzarDia()` moves the calendar a single
+day and steps every run in flight inside it. `avanzarHasta()` keeps going until
+something wants the player: a decision, a finished run, a month's rent.
+
+**A run is a record, not a call stack.** `G.corridas` holds every protocol in
+flight — `{id, tipo, s, partes, ph, via, dias, dosis, guia, sel, total, opc,
+contrato}`. The resumable engine already supported this: `tratar` takes
+`opc.estado` and `opc.hasta` and advances exactly one day, so a run can be
+stepped, saved, reloaded and stepped again. `tests/runs.test.js` pins that a
+stepped run lands where a whole run lands, and that two runs stepped alternately
+do not leak into each other.
+
+**A dish runs accelerated; a person does not.** A culture advances
+`CICLOS_DIA` (15) cycles per calendar day, so its thirty **cycles** fit inside
+the two calendar days the assay always claimed. The report says *cycle*, never
+*day*, because a cycle is about an hour and a half in the reactor. A person
+advances one day per day.
+
+**Capacity is the real limit.** `G.bancadas` (2 at the start) and `G.camillas`
+(1) decide how much can run at once, and both are bought in the office. A
+subject already on a table cannot start a second protocol.
+
+**Decisions stop one run, not the clock's owner.** When an event fires, that run
+holds and the day cannot advance until the player answers it — everything else
+stays where it is. The badge on Corridas is the only thing that nags.
+
+### The PDA
+
+The interface is a company handset. The home screen is a desktop of app icons
+over default graph-paper wallpaper; each screen of the game is an app, and the
+dock holds a home button and nothing else.
+
+The fiction is load-bearing. The outfit is a black-market one, so the handset is
+issued *instead* of a trail: no signal, no messaging, no going to the lab. It has
+exactly two services of its own — **Correo**, which carries the welcome, the
+results and the inspections, and **Transferencias**, which carries the opening
+capital and every movement since. The first message you ever read hands you
+$250.000 and tells you it is capital, not salary.
+
+### The opening economy
+
+| | antes | ahora |
+|---|---|---|
+| capital inicial | 2.000.000 | 250.000 |
+| alquiler | 120.000/mes | 60.000/mes |
+
+A level I contract pays 180.000–250.000 against a 14.000 formula and a
+28.000–95.000 subject, so the first delivery is the first real money. Four
+salaries come to 182.000 a month against a 250.000 runway, which is why nothing
+else had to be done to stop the player hiring everyone on day one.

@@ -5,14 +5,6 @@
  * code, comments and documentation are English.
  */
 
-export function hud(){
-  $("#h-fecha").textContent=G.sandbox?"LABORATORIO LIBRE":fCorta(G.fecha);
-  $("#h-caja").textContent=G.sandbox?"":fmt(G.caja);
-  $("#h-prest").textContent=G.prestigio;
-  $("#h-exp").textContent=G.expediente;
-  $("#h-rep").style.display=G.sandbox?"none":"";
-  $("#h-exp").style.color=G.expediente>=40?"#ffb4ae":"";
-}
 
 /* ---------- expediente y tablero ---------- */
 export function renderExp(){
@@ -54,7 +46,7 @@ export function renderExp(){
   </div></div>`:""}
   ${pedido?fichaRasgo(pedido):""}
   ${escalaEtapas()}`;
-  hud();
+  pintarBarra();
 }
 
 export function renderTablero(){
@@ -80,7 +72,7 @@ export function renderTablero(){
     </div>`).join("")}
   </div></div>
   ${escalaEtapas()}`;
-  hud();
+  pintarBarra();
 }
 
 export function renderLibre(){
@@ -103,7 +95,7 @@ export function renderLibre(){
   </div></div>
   ${comparador()}
   ${escalaEtapas()}`;
-  hud();
+  pintarBarra();
 }
 
 /** Two runs side by side, with the difference on every number. */

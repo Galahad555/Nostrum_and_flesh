@@ -64,9 +64,12 @@ export function mapa(h){
 }
 
 /* ---------- pestañas ---------- */
+/** A dish counts cycles; a person counts days. */
+export const uDia = s => (s&&s.cultivo) ? "ciclo" : "día";
+
 export function tabCuerpo(s,h){
   const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
-  return `<div class="card"><h3>Mapa corporal <span>día ${h.dia}</span></h3><div>
+  return `<div class="card"><h3>Mapa corporal <span>${uDia(s)} ${h.dia}</span></h3><div>
     ${mapa(h)}
     <div class="leyenda">${s.cultivo
       ? "El resto del cuerpo aparece en cero porque no estaba en el plato, no porque no le pase nada."
@@ -115,7 +118,7 @@ export function tabPropiedades(s,h,p){
 export function tabCualidades(s,h){
   const falso={etapa:h.etapa};
   const c=cualidades(falso);
-  return `<div class="card"><h3>Lectura de cuerpo entero <span>día ${h.dia}</span></h3><div>
+  return `<div class="card"><h3>Lectura de cuerpo entero <span>${uDia(s)} ${h.dia}</span></h3><div>
     ${CUALIDADES.map(q=>{const v=c[q.k];
       const ancho=Math.min(100,Math.abs(v)/4*100);
       return `<div style="margin-bottom:11px">
@@ -151,7 +154,7 @@ export function tabVitales(s,h,p){
 }
 
 export function tabCompuesto(s,h){
-  return `<div class="card"><h3>Qué hay circulando <span>día ${h.dia}</span></h3><div>
+  return `<div class="card"><h3>Qué hay circulando <span>${uDia(s)} ${h.dia}</span></h3><div>
     ${h.rx.length?h.rx.map(k=>`<div class="kv"><span>${CAT[k]?CAT[k].n:k}</span>
       <b>${CAT[k]&&CAT[k].ejes?CAT[k].ejes.map(([p,d])=>(d>0?"↑":"↓")+PROP[p].n.toLowerCase()).join(" "):CAT[k]?CAT[k].mec:""}</b></div>`).join("")
     :`<div class="empty" style="padding:12px">Nada por encima del umbral de detección.</div>`}
@@ -164,9 +167,9 @@ export function tabCompuesto(s,h){
 
 export function tabRegistro(s,h){
   const hasta=(s.log||[]).filter(l=>l.d<=h.dia);
-  return `<div class="card"><h3>Registro <span>hasta el día ${h.dia}</span></h3><div>
+  return `<div class="card"><h3>Registro <span>hasta el ${uDia(s)} ${h.dia}</span></h3><div>
     ${hasta.length?hasta.slice().reverse().map(l=>`<div class="l-${l.tipo}">
-      <span class="d">día ${l.d}</span><span class="t">${esc(l.t)}</span></div>`).join("")
+      <span class="d">${uDia(s)} ${l.d}</span><span class="t">${esc(l.t)}</span></div>`).join("")
     :`<div class="empty" style="padding:12px">Sin novedades.</div>`}
   </div></div>`;
 }
@@ -185,7 +188,7 @@ export function renderInf(){
     <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
         <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
-        <div class="sd"><b>día ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
+        <div class="sd"><b>${uDia(s)} ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
         <button onclick="irDia(G.dia+1)" ${G.dia>=ult?"disabled":""}>▶</button>
         <button onclick="auto()">${reloj?"❚❚":"▶▶"}</button>
       </div>
@@ -222,9 +225,13 @@ export function pintar(){
   const tabs=tabsDe(s);
   document.querySelectorAll("#s-inf .tb").forEach((b,i)=>
     b.classList.toggle("on", tabs[i][0]===G.tab));
-  $$("#post").innerHTML = G.enCurso
-    ? `<div class="leyenda">El tratamiento está detenido en el día ${G.enCurso.dia}.
+  const cv = corridaVista();
+  $$("#post").innerHTML = cv && cv.evento
+    ? `<div class="leyenda">El tratamiento está detenido en el día ${cv.dia}.
         Resolvé la tarjeta de arriba para que siga.</div>`
+    : cv
+    ? `<div class="leyenda">Esta corrida sigue. Va por el ${uDia(s)} ${Math.floor(cv.opc.estado.hora/24)}
+        de ${cv.total}: dejá pasar los días desde Inicio o desde Corridas.</div>`
     : G.dia>=ult ? dictamen()
     : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
 }
@@ -232,10 +239,12 @@ export function pintar(){
 /** Says plainly what a culture run is, and what it is not. */
 export function avisoCultivo(s){
   if(!s.cultivo) return "";
-  return `<div class="card cultivo"><h3>Ensayo en cultivo <span>${DIAS_SECO} días de laboratorio</span></h3><div>
-    <p style="margin:0 0 8px;font-size:12.5px">El biorreactor corre <b>acelerado</b>: los 30 días de
-    tejido que ves acá pasaron en ${DIAS_SECO} de calendario. Por eso sale casi nada y lo podés
-    repetir todas las veces que quieras.</p>
+  return `<div class="card cultivo"><h3>Ensayo en cultivo <span>${DIAS_SECO} días de calendario</span></h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">El biorreactor corre <b>acelerado</b>: hace
+    ${CICLOS_DIA} <b>ciclos</b> por cada día de calendario, así que los ${duracion()} ciclos de tejido
+    que ves acá pasan en ${DIAS_SECO} días. Un ciclo no es un día: es lo que el plato envejece
+    en poco más de una hora y media. Por eso sale casi nada y lo podés repetir todas las veces
+    que quieras.</p>
     <div class="kv"><span>En el plato hay</span><b>${esc(nombreSlot(s.cultivo))}, y nada más</b></div>
     <div class="kv"><span>Órganos</span><b>${s.chip
       ? "chip perfundido: la carga es una estimación"
@@ -246,9 +255,11 @@ export function avisoCultivo(s){
   </div></div>`;
 }
 
-export function tarjetaEvento(){
-  const e=G.evento; if(!e) return "";
-  return `<div class="card ev ${e.grave?'grave':''}"><h3>${esc(e.t)} <span>día ${G.enCurso.dia}</span></h3><div>
+export const tarjetaEvento = () => { const c=corridaVista(); return c?tarjetaEventoDe(c):""; };
+export function tarjetaEventoDe(c){
+  const e=c.evento; if(!e) return "";
+  return `<div class="card ev ${e.grave?'grave':''}"><h3>${esc(e.t)}
+    <span>${esc(c.s.cod)} · día ${c.dia}</span></h3><div>
     <p style="margin:0 0 10px;font-size:12.5px">${esc(e.d)}</p>
     ${e.op.map(o=>`<button class="go ${o.k==="seguir"?"seco":""}" style="margin-bottom:6px"
       onclick="decidir('${o.k}')" ${o.costo&&o.costo>G.caja?"disabled":""}>
@@ -257,14 +268,16 @@ export function tarjetaEvento(){
   </div></div>`;
 }
 
+const CTM = () => G.resContrato||G.activo;
 export function dictamen(){
   const s=G.sujeto;
   if(!s.vivo) return `<div class="card"><h3>Dictamen</h3><div>
     <div class="stamp">El sujeto murió</div>
     <p style="font-size:12px;color:var(--dim);margin:8px 0 0">No hay nada que entregar.</p>
-    ${G.activo?`<button class="gh" onclick="reintentar()">Volver a intentar</button>
+    ${CTM()?`<button class="gh" onclick="reintentar()">Volver a intentar</button>
       <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`:""}
   </div></div>`;
+  const CT = G.resContrato||G.activo;
   if(!G.res||!G.res.length) return G.seco
     ? `<div class="card"><h3>Fin del ensayo</h3><div>
         <div class="leyenda" style="margin-top:0">Era tejido de cultivo: no hay cláusulas que
@@ -273,11 +286,11 @@ export function dictamen(){
   return `<div class="card"><h3>Dictamen</h3><div>
     ${G.res.map(([v,t])=>`<div class="cl-r ${v?'ok':'no'}">
       <span>${v?"✔":"✕"}</span><span>${esc(t)}</span></div>`).join("")}
-    ${ok?`<div class="stamp ok">Aceptado · ${fmt(contrato().pago)}</div>
+    ${ok?`<div class="stamp ok">Aceptado · ${fmt(CT.pago)}</div>
          <button class="gh" onclick="entregar()">Cobrar y volver al tablero</button>`
        :`<div class="stamp">Rechazado</div>
-         ${contrato().pagaFallo?`<button class="gh" onclick="cobrarDatos()">Cobrar el informe ·
-           ${fmt(Math.round(contrato().pago*0.35/5000)*5000)}</button>`:""}
+         ${CT.pagaFallo?`<button class="gh" onclick="cobrarDatos()">Cobrar el informe ·
+           ${fmt(Math.round(CT.pago*0.35/5000)*5000)}</button>`:""}
          <button class="gh" onclick="reintentar()">Volver a intentar</button>
          <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`}
   </div></div>`;

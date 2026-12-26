@@ -14,6 +14,9 @@ function guardar(){
     activo:G.activo?G.activo.cod:null, vence:G.vence,
     historial:G.historial.map(h=>({...h, hist:null})),
     candidatos:G.candidatos, sujetos:G.sujetos,
+    correo:G.correo, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
+    arrancado:1, app:G.app,
+    corridas:G.corridas.map(c=>({...c, contrato:undefined, conContrato:!!c.contrato})),
     mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
             usaGuia:G.usaGuia, tomas:G.tomas, cada:G.cada, dosis:G.dosis}
   })); }catch(e){}
@@ -34,7 +37,10 @@ export function cargar(){
       prestigio:d.prestigio||0, expediente:d.expediente||0,
       purificado:d.purificado||{}, usados:d.usados||[], sandbox:!!d.sandbox,
       vence:d.vence||null,
-      historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[]});
+      historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[],
+      correo:d.correo||[], movs:d.movs||[],
+      bancadas:d.bancadas||2, camillas:d.camillas||1,
+      corridas:d.corridas||[], arrancado:!!d.arrancado});
     // contracts carry functions, so only the code is stored: rebuild from it
     if(d.activo){
       G.activo = CONTRATOS.find(c=>c.cod===d.activo) ||
@@ -45,6 +51,8 @@ export function cargar(){
     G.sujetos.forEach(s=>{ if(!s.reservaOrig) s.reservaOrig={...s.reserva};
       if(s.firmados===undefined) s.firmados=1;
       if(s.gastado) s.usos=Math.max(s.usos||0,s.firmados); });
+    // a run in flight points at the contract it was launched under
+    G.corridas.forEach(c=>{ if(c.conContrato) c.contrato=G.activo; delete c.conContrato; });
     contadorSJ=d.contadorSJ||7100;
     if(d.mezcla) Object.assign(G,d.mezcla);
     return true;

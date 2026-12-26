@@ -200,7 +200,7 @@ export function renderBanco(){
   ${G.sandbox?tarjetaBarrido():""}
 
   <div class="card"><h3>Probar</h3><div>
-    <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
+    <button class="go seco" onclick="lanzar(true)" ${costoSeco()>G.caja||libreBancada()<=0?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
     <div class="leyenda" style="margin:7px 0 12px">${g("seco","Un cultivo")} de
       <b>${esc(cortoSlot(G.guia).toLowerCase())}</b> corriendo acelerado: ves los 30 días completos
@@ -208,11 +208,18 @@ export function renderBanco(){
       ? "Tu técnico de cultivos usa un chip perfundido, así que también estima la carga de órganos"+
         (G.sujetoSel?" y lo corre sobre tejido de "+G.sujetoSel:"")+"."
       : "Un plato no tiene órganos ni el resto del cuerpo, así que no te va a decir qué cuesta ni qué más toca."}</div>
-    <button class="go" onclick="ejecutar(false)"
-      ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
+    <button class="go" onclick="lanzar(false)"
+      ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel||libreCamilla()<=0||ocupado(G.sujetoSel)))?"disabled":""}>
       ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")
         :!G.sujetoSel?"Elegí un sujeto en la pestaña Sujetos"
-        :costo()>G.caja?"Caja insuficiente":"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · 30 días"}</button>
+        :ocupado(G.sujetoSel)?G.sujetoSel+" ya está en tratamiento"
+        :libreCamilla()<=0?"No hay camilla libre"
+        :costo()>G.caja?"Caja insuficiente"
+        :"Aplicar en "+G.sujetoSel+" · "+fmt(costo())+" · "+duracion()+" días"}</button>
+    ${G.sandbox?"":`<div class="leyenda" style="margin:7px 0 0">Ocupa una camilla durante
+      ${duracion()} días de calendario, y el tiempo lo pasás vos desde Inicio. Mientras tanto
+      podés formular otra cosa: quedan ${libreBancada()} ${libreBancada()===1?"bancada":"bancadas"}
+      y ${libreCamilla()} ${libreCamilla()===1?"camilla":"camillas"}.</div>`}
   </div></div>`;
   fijaBanco();
 }

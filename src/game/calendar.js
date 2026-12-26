@@ -10,7 +10,11 @@ export const ESCALA_PRECIO = 25;          // antes 100: materiales cuatro veces 
 export const COSTO_GUIA    = 25000;
 export const COSTO_SECO    = 0.08;        // el ensayo en tejido cuesta una fracción
 export const DIAS_SECO     = 2;
-export const ALQUILER      = 120000;      // por mes, caiga quien caiga
+/** A bioreactor runs accelerated: this many culture cycles per calendar day. */
+export const CICLOS_DIA    = 15;
+export const ALQUILER      = 60000;       // por mes, caiga quien caiga
+/** Capital on day one. Small on purpose: the first contract has to matter. */
+export const SEMILLA       = 250000;
 export const MES = ["enero","febrero","marzo","abril","mayo","junio","julio",
              "agosto","septiembre","octubre","noviembre","diciembre"];
 export const DIAS_MES = m => [31,28,31,30,31,30,31,31,30,31,30,31][m-1];

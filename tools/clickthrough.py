@@ -25,16 +25,69 @@ def check(nombre):
     return deco
 
 
-@check("las cinco pestañas abren")
+def drenar(p):
+    """Let every run in flight finish, so the report has a full history."""
+    p.evaluate("""() => { for (let i = 0; i < 80 && G.corridas.length; i++) {
+        if (pendientes().length) break; avanzarHasta(); } }""")
+    p.wait_for_timeout(300)
+
+
+def abrir(p, sid):
+    """Go home, then tap the app's icon, the way a player reaches a screen."""
+    p.click("nav#dock button.casa"); p.wait_for_timeout(120)
+    p.click(f'#s-inicio button.app[onclick*="{sid}"]'); p.wait_for_timeout(160)
+
+
+@check("el escritorio abre las ocho aplicaciones")
 def _(p):
-    for sid in ["s-banco", "s-suj", "s-inf", "s-ofi", "s-exp"]:
-        p.click(f'nav button[data-go="{sid}"]'); p.wait_for_timeout(140)
+    assert p.is_visible("#s-inicio"), "el aparato no arrancó en el escritorio"
+    assert p.locator("#s-inicio button.app").count() == 8, "faltan iconos"
+    for sid in ["s-correo", "s-exp", "s-banco", "s-suj",
+                "s-corridas", "s-inf", "s-ofi", "s-plata"]:
+        abrir(p, sid)
         assert p.is_visible("#" + sid), f"{sid} no se mostró"
+    p.click("nav#dock button.casa"); p.wait_for_timeout(120)
+    assert p.is_visible("#s-inicio"), "el botón de inicio no vuelve"
+
+
+@check("el primer correo trae el alta y la transferencia")
+def _(p):
+    abrir(p, "s-correo")
+    assert p.locator("#s-correo .msg").count() >= 1, "la bandeja llegó vacía"
+    assert "bienvenido" in p.inner_text("#s-correo").lower(), "falta el correo de alta"
+    p.locator("#s-correo .msg").first.click(); p.wait_for_timeout(200)
+    assert "terminal de datos" in p.inner_text("#s-correo").lower(), "el mensaje no se abrió"
+    abrir(p, "s-plata")
+    assert "250.000" in p.inner_text("#s-plata .saldo"), "el saldo no es el de alta"
+    assert "transferencia de alta" in p.inner_text("#s-plata").lower(), "falta el movimiento"
+
+
+@check("una corrida arranca, ocupa bancada y avanza por ciclos")
+def _(p):
+    abrir(p, "s-banco")
+    p.locator('#s-banco button.go.seco').first.click(); p.wait_for_timeout(400)
+    assert p.is_visible("#s-inf"), "no saltó al informe"
+    abrir(p, "s-corridas")
+    assert p.locator("#s-corridas .run").count() == 1, "la corrida no figura"
+    assert "1 de 2 ocupadas" in p.inner_text("#s-corridas").lower(), "no tomó la bancada"
+    antes = p.inner_text("#b-fecha")
+    p.locator('#s-corridas button.go').first.click(); p.wait_for_timeout(400)
+    assert p.inner_text("#b-fecha") != antes, "el calendario no avanzó"
+    assert "ciclo" in p.inner_text("#s-corridas .run").lower(), "el cultivo cuenta en días"
+
+
+@check("dejar correr termina el ensayo y avisa por correo")
+def _(p):
+    abrir(p, "s-corridas")
+    p.locator('#s-corridas button.go.seco').first.click(); p.wait_for_timeout(900)
+    assert p.locator("#s-corridas .run").count() == 0, "la corrida no terminó"
+    abrir(p, "s-correo")
+    assert "ensayo terminado" in p.inner_text("#s-correo").lower(), "no avisó el fin"
 
 
 @check("el vademécum abre, baja dos niveles y vuelve")
 def _(p):
-    p.click('nav button[data-go="s-banco"]'); p.wait_for_timeout(150)
+    abrir(p, "s-banco"); p.wait_for_timeout(50)
     p.click("#s-banco button.gh"); p.wait_for_timeout(200)
     assert p.is_visible("#sheet.on"), "la hoja no abrió"
     assert "vadem" in p.inner_text("#sh-t").lower(), "título equivocado"
@@ -182,7 +235,9 @@ def _(p):
 
 @check("el scrubber mueve el día")
 def _(p):
-    p.evaluate("() => irDia(0)"); p.wait_for_timeout(200)
+    drenar(p)
+    abrir(p, "s-inf")
+    p.evaluate("() => irDia(0)"); p.wait_for_timeout(250)
     p.locator("#s-inf .scrub button").nth(1).click(); p.wait_for_timeout(300)   # ▶
     assert p.evaluate("G.dia") == 1, "el día no avanzó"
     p.locator("#s-inf .scrub button").nth(0).click(); p.wait_for_timeout(300)   # ◀
@@ -196,17 +251,17 @@ def _(p):
 
 @check("tomar un contrato activa el expediente")
 def _(p):
-    p.click('nav button[data-go="s-exp"]'); p.wait_for_timeout(200)
+    abrir(p, "s-exp"); p.wait_for_timeout(200)
     p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(300)
     assert "expediente activo" in p.inner_text("#s-exp").lower(), "no se activó el expediente"
 
 
 @check("se contrata un sujeto y un empleado")
 def _(p):
-    p.click('nav button[data-go="s-suj"]'); p.wait_for_timeout(200)
+    abrir(p, "s-suj"); p.wait_for_timeout(200)
     p.locator("#s-suj .suj button.gh").first.click(); p.wait_for_timeout(300)
     assert p.evaluate("G.sujetos.length"), "no se contrató el sujeto"
-    p.click('nav button[data-go="s-ofi"]'); p.wait_for_timeout(200)
+    abrir(p, "s-ofi"); p.wait_for_timeout(200)
     p.locator("#s-ofi .emp button.mas").first.click(); p.wait_for_timeout(300)
     assert p.evaluate("G.plantel.length"), "no se contrató el empleado"
 
@@ -217,28 +272,32 @@ def _(p):
       G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
       Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
       Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});
-      ejecutar(false); }""")
-    p.wait_for_timeout(1400)
+      G.caja = 4000000; G.camillas = 2;
+      lanzar(false); }""")
+    p.wait_for_timeout(900)
+    assert p.evaluate("G.corridas.length") == 1, "el tratamiento no arrancó"
     vueltas = 0
-    while p.evaluate("!!G.evento"):
+    while p.evaluate("G.corridas.length"):
         vueltas += 1
-        assert vueltas <= 10, "los eventos no terminan nunca"
-        assert p.locator("#s-inf .card.ev button.go").count(), "la tarjeta no trae opciones"
-        p.locator("#s-inf .card.ev button.go").last.click(); p.wait_for_timeout(700)
-    assert not p.evaluate("!!G.enCurso"), "el tratamiento quedó colgado"
-    assert p.evaluate("(G.res||[]).length"), "no hubo dictamen"
+        assert vueltas <= 60, "la corrida no termina nunca"
+        p.evaluate("() => avanzarHasta()"); p.wait_for_timeout(350)
+        if p.evaluate("pendientes().length"):
+            abrir(p, "s-corridas")
+            assert p.locator("#s-corridas .card.ev button.go").count(), "la tarjeta no trae opciones"
+            p.locator("#s-corridas .card.ev button.go").last.click(); p.wait_for_timeout(400)
+    assert p.evaluate("(G.res||[]).length") or not p.evaluate("G.sujeto.vivo"), "no hubo dictamen"
 
 
 @check("el laboratorio libre entra, barre y vuelve")
 def _(p):
-    p.click('nav button[data-go="s-ofi"]'); p.wait_for_timeout(200)
+    abrir(p, "s-ofi"); p.wait_for_timeout(200)
     p.locator("#s-ofi button.gh", has_text="Laboratorio libre").first.click(); p.wait_for_timeout(350)
     assert p.evaluate("G.sandbox"), "no entró al modo libre"
-    p.click('nav button[data-go="s-banco"]'); p.wait_for_timeout(250)
+    abrir(p, "s-banco"); p.wait_for_timeout(250)
     p.locator("#s-banco .card", has_text="Barrido").locator(".pick").first.click()
     p.wait_for_timeout(2200)
     assert p.locator("#s-banco table.cmp tr").count(), "el barrido no dio tabla"
-    p.click('nav button[data-go="s-ofi"]'); p.wait_for_timeout(250)
+    abrir(p, "s-ofi"); p.wait_for_timeout(250)
     p.locator("#s-ofi button.gh", has_text="Volver a la clínica").first.click(); p.wait_for_timeout(350)
     assert not p.evaluate("G.sandbox"), "no salió del modo libre"
 
@@ -249,10 +308,10 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: consola.append("uncaught " + str(e)[:200]))
     page.on("console", lambda m: m.type == "error" and consola.append(m.text[:200]))
     page.goto(URL)
-    page.wait_for_selector("#s-exp .card", timeout=20000)
+    page.wait_for_selector("#s-inicio button.app", timeout=20000)
     page.evaluate("() => localStorage.clear()")
     page.reload()
-    page.wait_for_selector("#s-exp .card", timeout=20000)
+    page.wait_for_selector("#s-inicio button.app", timeout=20000)
 
     for nombre, fn in pruebas:
         try:
