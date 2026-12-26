@@ -366,3 +366,37 @@ which already had a unit (capillaries per mm²).
 The balance opens with before, after and difference; the ladder says what each
 stage is worth; the log, the list of tests, the body tab, the vademecum and the
 contract that asks for a size all carry it.
+
+## No ceiling, and no stages that are not there
+
+Written before the code. The owner: "who decides how much a tongue can measure
+at most? If there is a hard-coded maximum, the model is wrong again. There
+should be no maximum and no minimum hard-coded — maybe stages are not well
+thought out either and should have decimals, or maybe instead of stages it
+should just be the measurements."
+
+He is right, and the ceiling was never a physical statement. `UMBRAL` was four
+numbers in an array and `-4..+4` was the range those four numbers happened to
+describe; nothing in the body said why a tongue stops at +24%.
+
+- **The threshold is a curve, not a list.** `UMBRAL(e) = U1 · e^EXP_ET`, with
+  `U1` 55 UR and `EXP_ET` 1.45, which reproduces the four old thresholds
+  (55 · 1^1.45 = 55, 2 → 150, 3 → 270, 4 → 410) and keeps going. Growth gets
+  dearer the further it goes, which is the honest shape, instead of stopping.
+- **Magnitude is continuous.** `etapaDe` inverts that curve, so a part sits at
+  +2.4 or −0.7, not at an integer. Nothing clamps it. The old integers are
+  still what the curve returns at whole numbers, so every quoted figure
+  survives.
+- **The measurement leads.** Everything the player reads is the real
+  measurement; the magnitude is the technical number beside it, with one
+  decimal. "Etapa 4" was never the point, +24% was.
+- **What stops growth is the body.** Material, blood, the bone that carries it,
+  and now what it costs to hold: a part kept away from its normal size burns
+  the organs every day it stays there (`MANTENER`, proportional to magnitude ^
+  `MANT_EXP`). Pushing a tongue to +60% is not forbidden, it is a protocol that
+  needs scaffold, capillary bed, bone and a great deal of protector, and it
+  will kill a subject who cannot carry it. That is the trade-off he asked for.
+- **Measurable, not visible.** With a continuous magnitude every part gets some
+  small number, so a question that used to be "is it non-zero" is now "is it
+  measurable": `MEDIBLE` (0.5, around 3% of a part) is what a clinic can read,
+  and that is what clauses, side-effect lists and conspicuousness count.
