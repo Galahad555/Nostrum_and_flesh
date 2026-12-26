@@ -42,6 +42,10 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   const setDias=new Set(dias);
   let picoDia=st.picoDia;
 
+  // who delivered each UR: the only way a report can say why something moved
+  s.fuente = s.fuente || {};
+  const anotar = (key,rx,v) => { const f=s.fuente[key]=s.fuente[key]||{}; f[rx]=(f[rx]||0)+v; };
+
   // how much of what lands on a slot can move each property: constant, so once
   const eje={};
   for(const [clave,o] of Object.entries(ef)){
@@ -80,13 +84,15 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       const r=ef[clave].r, c=conc[key];
       if(c<.01){conc[key]=0;continue}
       if(r.mec==="activo"){
-        for(const [prop,coef] of (eje[clave][id]||[]))
+        for(const [prop,coef] of (eje[clave][id]||[])){
           s.auc[id+"|"+prop]=(s.auc[id+"|"+prop]||0)+c/24*coef;
+          anotar(id+"|"+prop, clave, c/24*coef);
+        }
       } else if(r.mec==="potenciador")
         s.auc[id+"|pot"]=(s.auc[id+"|pot"]||0)+c/24;
       else if(r.mec==="andamio")
         // se convierte aca, para que material y senal se comparen directo
-        s.auc[id+"|and"]=(s.auc[id+"|and"]||0)+c/24*0.15;
+        s.auc[id+"|and"]=(s.auc[id+"|and"]||0)+c/24*0.15, anotar(id+"|and", clave, c/24*0.15);
       picoDia[key]=Math.max(picoDia[key]||0,c);
       conc[key]=c*Math.exp(-Math.LN2/(r.vm*dil));
     }
@@ -139,6 +145,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           const dir = a<0 ? -1 : 1;
           // crecer y endurecer necesitan material; achicar y ablandar no
           let falto=false;
+          const pide=a;                 // what the signal asks for, before material caps it
           if(NECESITA_ANDAMIO(pr.k,dir) && Math.abs(a)>material){
             falto = Math.abs(a) > material*1.08; a = dir*material;
           }
@@ -153,7 +160,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
               if(et > dur+HOLGURA){ et = dur+HOLGURA; tope="hueso"; }
             }
           }
-          s.detalle[key]={senal:a, material, et, mult, tope};
+          s.detalle[key]={senal:a, pide, material, et, mult, tope};
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,

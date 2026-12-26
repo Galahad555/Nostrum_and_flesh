@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 import { nuevoSujeto } from '../src/engine/subject.js';
 import { tratar } from '../src/engine/simulate.js';
-import { relato } from '../src/game/report.js';
+import { relato, balance, ajustar } from '../src/game/report.js';
 import { nombreSlot } from '../src/data/body.js';
 import { CICLOS_DIA, DIAS_SECO } from '../src/game/calendar.js';
 
@@ -96,4 +96,28 @@ test('the report tells the story in a few lines, about the part being treated', 
     const names = r.filter((l) => l.tipo === 'vis').every((l) => l.t.startsWith(nombreSlot(plan.guia)));
     assert.ok(names, 'a change listed on its own has to be on the treated part');
   }
+});
+
+test('the physiologist is right: the adjusted formula reaches the next stage on that subject', () => {
+  let checked = 0;
+  for (const base of [{ retinoico: 1, hidroxiapatita: 1.4, salina: 1 }, { retinoico: 1, hidroxiapatita: 4 }, { retinoico: 2, hidroxiapatita: 0.4 }]) {
+    for (const dosis of [0.3, 0.6, 1, 1.6]) for (const sel of [0, 0.9]) {
+      const f = { partes: base, ph: 7.2, via: 'local', guia: 'dedosmano:i', usaGuia: sel > 0, tomas: 4, cada: 2, dosis };
+      const proto = nuevoSujeto('T', 30, false);
+      const run = (g) => {
+        // same person: same response, and organs that will not cut it short
+        const s = nuevoSujeto('T', 30, true);
+        Object.assign(s, { sens: proto.sens, nutricion: proto.nutricion });
+        for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;
+        tratar(s, g.partes, g.ph, g.via, Array.from({ length: g.tomas }, (_, i) => i * g.cada), g.dosis, g.guia, sel, TOTAL);
+        return s;
+      };
+      const key = 'dedosmano:i|tamano';
+      const antes = run(f), b = balance(key, antes.detalle[key], antes.etapa[key]), g = ajustar(f, b);
+      if (!g || b.sig > 2) continue;          // above +2 blood is the limit, not the formula
+      assert.ok(run(g).etapa[key] >= b.sig, `${JSON.stringify(base)} at ${dosis}: promised ${b.sig}, got ${run(g).etapa[key]}`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 6, `only ${checked} cases exercised`);
 });

@@ -285,3 +285,44 @@ It is saved from the bench or from the report of any test, loaded back into
 the bench, and replaced by saving under the same name. One that needs a reagent
 the lab cannot get says which, and cannot be loaded. Formulas worked out in the
 free laboratory come back with you.
+
+## The report has the numbers
+
+Written before the code. The owner: "it says scaffold is missing, but how do I
+know how much? I have no idea how much I am even giving."
+
+The engine already compared signal and material in the same unit (UR) and then
+threw the comparison away. Now it is on screen, for a dish and for a person
+alike — a lab with someone wired up would have it, and hiding it would only
+make the player guess.
+
+- **Medidas** opens with a balance per property pushed on the treated part:
+  signal received, scaffold received, how much of the signal it covers, the
+  four thresholds, and what is missing for the next stage. Everything else the
+  dose reached is a table below, including what moved nothing.
+- **Registro** says it in one line, and only when the shortage cost a stage.
+- **Mesa › Probar** shows the same two totals before paying, for an average
+  subject. It gives amounts, never the stage: dosimetry is shown, outcomes are
+  not.
+- **The physiologist** turns the gap into a formula: which dose and how much
+  scaffold reach the next stage on that same subject. The numbers are free;
+  the arithmetic done for you is what you hire.
+
+## Readings that make sense
+
+Dexterity used to fall when a finger got longer *or* shorter. Longer fingers
+now add and shorter ones take away: that is what every client with short
+fingers is paying for. An oversized hand still gets in the way. In the same
+spirit, a bigger muscle adds some strength and a smaller one takes it, and a
+shortened limb costs mobility.
+
+### Every change has a cause you can open
+
+The owner, about a finger treatment that also strengthened the tongue: "I don't
+understand why, and specifically why the tongue." The engine now keeps which
+reagent delivered each UR. Any changed part, on the map, in the list or in the
+table, opens a sheet that answers three things: which reagents did it and how
+much each, what this part is made of that they look for, and why *this* part
+moved when others did not (a small part needs fewer UR per stage). It closes
+with what would have avoided it. All of it is read off the model; there is no
+text about tongues anywhere.

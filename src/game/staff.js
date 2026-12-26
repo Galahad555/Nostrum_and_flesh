@@ -15,7 +15,7 @@ const ROLES = {
     abre:"Purificar un lote, y tres reactivos que no se consiguen de otra forma."},
   fisiologo:{n:"Fisióloga", sueldo:42000,
     detalle:"Lee la historia clínica y sabe mirar un análisis.",
-    abre:"Estudio completo de un sujeto, y números exactos en el monitor."},
+    abre:"Estudio completo de un sujeto, y en cada informe te calcula qué cambiar para llegar a la etapa siguiente."},
   medico:{n:"Médico de guardia", sueldo:46000,
     detalle:"Sostiene al sujeto mientras dura el protocolo.",
     abre:"Intervenir en una crisis, una vez por tratamiento."},

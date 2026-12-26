@@ -4,8 +4,8 @@ Fecha: 2026-12-26. Vale para el árbol tal como quedó en el commit que trae est
 
 ## npm test
 ```
-# tests 36
-# pass 36
+# tests 39
+# pass 39
 # fail 0
 # skipped 0
 ```
@@ -30,11 +30,15 @@ Fecha: 2026-12-26. Vale para el árbol tal como quedó en el commit que trae est
   ok    cada decisión se aplica a su propia prueba
   ok    un tratamiento termina con resultado y el encargo se cobra una sola vez
   ok    el informe abre en Registro y llena todas sus pestañas sin cortes
+  ok    Medidas dice cuánta señal y cuánto andamio hubo, y cuánto falta
+  ok    cada cambio explica qué reactivo fue y por qué llegó ahí
+  ok    el fisiólogo calcula el ajuste y lo lleva a la Mesa
+  ok    Capacidades: dedos más largos suman destreza
   ok    el día se elige con botones, arrastrando y con reproducción
   ok    tratar de nuevo al mismo sujeto no cambia el informe anterior
   ok    recargar conserva encargo, ofertas, pruebas y numeración
   ok    el laboratorio libre da el resultado al instante y devuelve la clínica intacta
   ok    empezar de nuevo pide confirmación y borra
 
-23/23 pasaron
+27/27 pasaron
 ```

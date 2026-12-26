@@ -73,7 +73,7 @@ export function lanzar(seco){
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
 
-  s.pauta = {tomas:G.tomas, cada:G.cada, dosis:G.dosis, via:VIAS[G.via].n.toLowerCase(),
+  s.pauta = {pieza:G.guia, tomas:G.tomas, cada:G.cada, dosis:G.dosis, via:VIAS[G.via].n.toLowerCase(),
     buscadas:!seco && G.activo ? [...new Set(pedidos(G.activo).map(p=>p[0]))] : []};
   const run = {id:proximoId++, formula:mezclaActual(), tipo:seco?"cultivo":"real", s,
     partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
@@ -203,6 +203,11 @@ export function terminarCorrida(c){
   // the report keeps its own copy: the person goes on living and may be treated again
   const copia = JSON.parse(JSON.stringify({...s, auc:undefined, deficit:undefined}));
   aligerar(copia);
+  // what never amounted to a unit explains nothing
+  for(const [k,f] of Object.entries(copia.fuente||{})){
+    for(const r of Object.keys(f)) if(Math.abs(f[r])<1) delete f[r]; else f[r]=Math.round(f[r]*10)/10;
+    if(!Object.keys(f).length) delete copia.fuente[k];
+  }
   G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:c.seco?"seco":"real", ok,
     pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
@@ -239,11 +244,17 @@ export function terminarCorrida(c){
 
 /** Drop from a finished record what no screen reads: it is most of its weight. */
 export function aligerar(s){
+  const r2 = o => { for(const k in o) o[k]=Math.round(o[k]*100)/100; };
+  const hoy = s.historia[s.historia.length-1];
   for(const h of s.historia){
+    [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
     delete h.pico; delete h.medidas;
     for(const [k,d] of Object.entries(h.detalle||{})){
-      if(!h.etapa[k]) delete h.detalle[k];
-      else h.detalle[k] = {senal:Math.round(d.senal*10)/10, tope:d.tope||undefined};
+      const mia = k.split("|")[0]===(s.pauta||{}).pieza;
+      // parts that got signal and did not move are kept for the latest day only
+      if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
+      else h.detalle[k] = {senal:Math.round(d.senal), pide:d.pide===undefined ? undefined : Math.round(d.pide),
+        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined};
     }
     for(const k of Object.keys(h.etapa)) if(!h.etapa[k]) delete h.etapa[k];
   }

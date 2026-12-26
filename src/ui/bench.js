@@ -126,6 +126,34 @@ export function proyectar(){
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
 }
 
+/**
+ * Signal and scaffold this protocol delivers to the chosen part, on an
+ * average subject. It runs the engine, so it cannot disagree with the report.
+ * Amounts only: which stage that reaches is for the player to work out.
+ */
+export function dosimetria(){
+  const s=nuevoSujeto("CALCULO",30,true);
+  // an average subject who cannot die halfway through the sum
+  for(const o of ORGANOS) s.reserva[o]=1e9;
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
+  tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,guia,G.usaGuia?0.9:0,duracion(),{pureza:G.purificado});
+  return Object.keys(s.detalle).filter(k=>k.split("|")[0]===G.guia && Math.abs(s.detalle[k].pide)>=1)
+    .map(k=>balance(k,s.detalle[k],0)).sort((a,b)=>b.pide-a.pide);
+}
+export function tarjetaDosimetria(){
+  const bs=dosimetria();
+  return `<div class="card" id="dosimetria"><h3>Cuánto le llega <span>${esc(cortoSlot(G.guia))}</span></h3><div>
+    ${bs.length?bs.map(b=>`<div class="kv"><span>${g("senal","Señal")} de ${PROP[b.prop].n.toLowerCase()} ${b.dir>0?"↑":"↓"}</span>
+        <b class="n-senal">${b.pide.toFixed(0)}<span class="u">UR</span></b></div>
+      ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
+        <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
+          b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}`).join("")
+      :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
+    <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
+      <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
+  </div></div>`;
+}
+
 export function tarjetaProyeccion(){
   const p=proyectar();
   if(!p) return `<div class="card"><h3>Hacia dónde apunta</h3><div>
@@ -134,13 +162,13 @@ export function tarjetaProyeccion(){
   const tope=Math.abs(p[0][1]);
   return `<div class="card"><h3>Hacia dónde apunta <span>reparto relativo</span></h3><div>
     <div class="leyenda" style="margin:0 0 5px">A dónde va la dosis y en qué sentido empuja, no cuánto va a lograr.</div>
-    ${p.slice(0,6).map(([k,v])=>{const [id,prop]=k.split("|");
+    ${p.slice(0,4).map(([k,v])=>{const [id,prop]=k.split("|");
       return `<div class="pr">
         <span class="pr-n">${esc(cortoSlot(id))}</span>
         <span class="pr-p ${v>0?'sube':'baja'}">${v>0?"↑":"↓"} ${PROP[prop].n.toLowerCase()}</span>
         <span class="pr-b"><i class="${v>0?'sube':'baja'}"
           style="width:${Math.round(Math.abs(v)/tope*100)}%"></i></span></div>`}).join("")}
-    ${p.length>6?`<div class="leyenda">y ${p.length-6} más, todos por debajo de eso.</div>`:""}
+    ${p.length>4?`<div class="leyenda">y ${p.length-4} más, todos por debajo de eso.</div>`:""}
   </div></div>`;
 }
 
@@ -221,7 +249,8 @@ function pasoProbar(){
     : costo()>G.caja ? "No te alcanza la plata" : "";
   const trabaC = G.sandbox ? "" : libreBancada()<=0 ? "No hay bancada libre"
     : costoSeco()>G.caja ? "No te alcanza la plata" : "";
-  return `${tarjetaProyeccion()}
+  return `${tarjetaDosimetria()}
+  ${tarjetaProyeccion()}
   <div class="suelto">${botonesFormula()}</div>
   ${G.sandbox?tarjetaBarrido():""}
   <div class="card"><h3>En cultivo <span>${G.sandbox?"":`${libreBancada()} de ${G.bancadas} libres`}</span></h3><div>

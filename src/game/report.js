@@ -9,9 +9,80 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, cortoSlot, PROP } from '../data/body.js';
+import { nombreSlot, cortoSlot, PROP, SLOT, etapaDe, umbralDe, alcance, NECESITA_ANDAMIO } from '../data/body.js';
+import { CAT } from '../data/reagents.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
 
+/**
+ * Signal against scaffold for one property of one part, all in UR.
+ *
+ * @param key  "slot|property"
+ * @param d    the day's record: {senal, pide, material, tope}
+ * @param et   the stage it stands at
+ * @returns null for reports saved before the engine kept these numbers
+ */
+export function balance(key, d, et){
+  if(!d || d.pide===undefined) return null;
+  const [id,prop]=key.split("|"), dir=d.pide<0?-1:1, pide=Math.abs(d.pide);
+  const usa=NECESITA_ANDAMIO(prop,dir), material=usa?d.material:null;
+  const llega=usa?Math.min(pide,material):pide;
+  const sig=(Math.abs(et)<4) ? (Math.abs(et)+1)*dir : null;
+  const meta=sig ? umbralDe(id,prop,sig) : null;
+  return {id, prop, dir, et, pide, usa, material, tope:d.tope||null, llega,
+    cubre: usa&&pide>0 ? Math.min(1,material/pide) : 1,
+    falta: usa ? Math.max(0,pide-material) : 0,
+    // the stage the signal alone was enough for
+    conTodo: etapaDe(dir*pide,id,prop),
+    sig, meta,
+    faltaSenal:   meta ? Math.max(0,meta-pide) : 0,
+    faltaAndamio: meta&&usa ? Math.max(0,meta-material) : 0,
+    escala: [1,2,3,4].map(n=>[n*dir, umbralDe(id,prop,n*dir)])};
+}
+
+/**
+ * Which reagents delivered the signal of a property, strongest first, in the
+ * same UR the report shows: the subject's own response is shared out evenly.
+ */
+export function causas(s, key, d){
+  const f=(s.fuente||{})[key]; if(!f || !d) return [];
+  const total=Object.values(f).reduce((a,b)=>a+b,0), pide=d.pide===undefined?d.senal:d.pide;
+  const k=Math.abs(total)>0.01 ? pide/total : 1;
+  return Object.entries(f).map(([rx,v])=>[rx,v*k]).filter(([,v])=>Math.abs(v)>=0.5)
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+}
+/** The same for the scaffold that reached a part. */
+export function origenAndamio(s, id){
+  return Object.entries((s.fuente||{})[id+"|and"]||{}).map(([rx,v])=>[rx,v*(s.nutricion||1)])
+    .filter(([,v])=>v>=0.5).sort((a,b)=>b[1]-a[1]);
+}
+
+/** The scaffolds of a formula that actually reach a part. */
+export const andamiosEn = (partes, id) => Object.keys(partes)
+  .filter(k=>partes[k]>0 && CAT[k] && CAT[k].mec==="andamio" && alcance(CAT[k].af,id)>0);
+
+/**
+ * What to change in a formula so the same subject reaches the next stage.
+ * Dose scales signal and scaffold together; the scaffold covers what is left.
+ * Both are linear in the engine, so this is arithmetic and not a guess.
+ */
+export function ajustar(f, b){
+  if(!f || !b || !b.sig || b.tope || b.pide<=0) return null;
+  const out={...f, partes:{...f.partes}}, M=1.03;      // a hair over the line
+  const arriba=(x,p)=>Math.ceil(x/p-1e-9)*p, red=x=>Math.round(x*100)/100;
+  let k=Math.max(1, b.meta*M/b.pide);
+  if(k>1){
+    if(f.dosis*k<=5){ out.dosis=red(arriba(f.dosis*k,0.05)); k=out.dosis/f.dosis; }
+    else { const n=Math.ceil(f.tomas*k);
+      if(n>20 || (n-1)*f.cada>20) return null;
+      out.tomas=n; k=n/f.tomas; }
+  }
+  if(b.usa && b.material*k < b.meta*M){
+    const ks=andamiosEn(f.partes,b.id); if(!ks.length || b.material<=0) return null;
+    const m=b.meta*M/(b.material*k);
+    for(const x of ks){ out.partes[x]=red(arriba(f.partes[x]*m,0.1)); if(out.partes[x]>12) return null; }
+  }
+  return out;
+}
 const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
 const signo = v => (v>0?"+":"")+v;
 
@@ -52,8 +123,16 @@ export function relato(s, pieza, termino){
     const id=l.falta||l.freno, k=(l.falta?"a":"t")+id;
     if(!id || !mias.has(id) || freno.has(k)) continue;
     freno.add(k);
-    va(l.d,"hallazgo", l.falta ? `Falta andamio en ${nombreSlot(id).toLowerCase()}: crece menos de lo que podría.` : l.t);
+    if(l.freno) va(l.d,"hallazgo",l.t);
   }
+  /* a shortage is told with its numbers, and only if it cost a stage */
+  const det=H.length ? H[H.length-1].detalle||{} : {};
+  const cuentas=Object.keys(det).filter(k=>mias.has(k.split("|")[0]))
+    .map(k=>balance(k,det[k],etapas[k]||0)).filter(Boolean);
+  const cortos=cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et));
+  for(const b of cortos)
+    va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
+      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${signo(b.conTodo)}.`);
 
   /* organs: when each one starts to complain, and the worst it got */
   const org={};
@@ -71,7 +150,9 @@ export function relato(s, pieza, termino){
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
   if(otras.length) va(ult,"colateral","También cambió: "+otras.slice(0,3).map(([k,v])=>{
       const [id,prop]=k.split("|");
-      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}`; }).join(", ")+
+      const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
+      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}${
+        c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`; }).join(", ")+
     (otras.length>3?` y ${otras.length-3} más`:"")+".");
 
   if(termino && s.vivo!==false){
@@ -80,7 +161,9 @@ export function relato(s, pieza, termino){
         return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v); });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
-        (freno.size ? "Algo la frenó: mirá el aviso." : "La señal no alcanzó: hace falta más dosis o más tomas."));
+        (cortos.length || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
+          : cuentas.length ? `La señal llegó a ${cuentas[0].pide.toFixed(0)} de los ${cuentas[0].meta.toFixed(0)} UR que hacen falta.`
+          : "La señal no alcanzó: hace falta más dosis o más tomas."));
   }
   const orden={inicio:0,hallazgo:1,vis:2,sintoma:3,crisis:4,decision:5,muerte:6,colateral:7,final:8};
   return out.sort((a,b)=>a.d-b.d || orden[a.tipo]-orden[b.tipo]);

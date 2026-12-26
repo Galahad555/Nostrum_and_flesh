@@ -82,7 +82,7 @@ export function desgastar(s){
 /** Clear last time's readings so a new protocol starts from a clean chart. */
 export function preparar(s){
   for(const o of ORGANOS){ s.carga[o]=0; s.cargaPico[o]=0; }
-  s.crisis = []; s.dano = null; s.sint = {}; s.deficit = {};
+  s.crisis = []; s.dano = null; s.sint = {}; s.deficit = {}; s.fuente = {};
   s.frenoAvisado = {}; s.topeAvisado = {}; s.historia = []; s.log = null;
   s.quietoAvisado = 0; s.medAnt = 0;
 }
@@ -120,6 +120,8 @@ export function recortarCultivo(s){
     if(k.split("|")[0] !== s.cultivo) delete s.etapa[k];
   for(const k of Object.keys(s.detalle||{}))
     if(k.split("|")[0] !== s.cultivo) delete s.detalle[k];
+  for(const k of Object.keys(s.fuente||{}))
+    if(k.split("|")[0] !== s.cultivo) delete s.fuente[k];
   for(const h of s.historia){
     for(const k of Object.keys(h.etapa))
       if(k.split("|")[0] !== s.cultivo) delete h.etapa[k];

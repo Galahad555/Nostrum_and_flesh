@@ -112,7 +112,7 @@ src/
   game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
              calendar.js · state.js · contracts.js · clauses.js · events.js
              staff.js · subjects.js · qualities.js · formulas.js · storage.js
-             report.js (the log as a story)
+             report.js (the log as a story, signal/scaffold balance, causes)
   ui/        shell.html · styles.css · common.js · home.js (PDA, correo, cuenta,
              pruebas) · case.js · bench.js · monitor.js · office.js
 tests/       engine.test.js · campaign.test.js · runs.test.js
@@ -131,10 +131,10 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 36 model tests
+npm test                                      # 39 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
-python3 tools/clickthrough.py                 # 23 real-tap checks, at 375 px
+python3 tools/clickthrough.py                 # 27 real-tap checks, at 375 px
 python3 tools/screens.py                      # refresh dev/screens/
 ```
 
@@ -200,6 +200,8 @@ EOF
   `revivir()`; a new clause type needs to be in `CL` and nothing else.
 - **The Registro is `relato()`, not the log.** New engine messages go to the log;
   they reach the player's first screen only if they pass its rules.
+- **Anything that adds to `s.auc` must also call `anotar()`**, or the report
+  cannot say which reagent did it. A test checks the sums match.
 - **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
   Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.

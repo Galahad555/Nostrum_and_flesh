@@ -205,6 +205,23 @@ dexterity, mobility, endurance and conspicuousness. They cannot be set
 directly. They are what a client reads, and what tells the player whether a
 treatment added capability or took it away.
 
+- **Dexterity**: finger length ×0.7 per stage (longer adds, shorter takes),
+  mobility ×0.6 and sensitivity ×0.4 of hands and fingers, minus 0.4 per stage
+  of hand size in either direction. The sum is halved.
+- **Strength**: `fuerza` plus 0.35 of `tamano`, weighted by how much of each
+  part is muscle.
+- **Mobility**: limb mobility, minus bulk past +1 (×0.5), shortening (×0.35)
+  and soft bone (×0.4).
+
+## What the report keeps
+
+For every part and property: the signal after the subject's own response and
+any potentiator (`pide`), the scaffold after nutrition (`material`), and which
+reagent delivered each UR (`s.fuente`). A stage is `min(pide, material)` against
+the thresholds when the change needs scaffold, and `pide` alone when it does
+not. Both totals are linear in dose, and scaffold is linear in its share of the
+mix, which is what lets the physiologist compute an adjustment (`ajustar()`).
+
 
 ## What the catalogue quotes
 

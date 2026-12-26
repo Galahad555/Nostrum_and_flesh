@@ -730,6 +730,18 @@ table.cmp th:nth-child(2):not(:last-child){text-align:left}
 .r-inicio .rg-t,.r-decision .rg-t{background:#e6edf8;color:var(--navy)}
 .r-final .rg-t{background:var(--navy);color:#fff} .r-colateral .rg-t{background:#f6e8c8;color:#6e4700}
 .r-sintoma .rg-t{background:#fbe3d6;color:#7a2f10}
+
+/* the balance: signal against scaffold */
+.medidor{position:relative;height:12px;margin:1px 0 6px;overflow:hidden}
+.medidor i{height:100%;display:block} .medidor i.baja{background:var(--blood)}
+.medidor s{position:absolute;top:0;bottom:0;width:2px;margin-left:-2px;background:var(--edge)}
+.escalera{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:7px 0}
+.escalera div{border:1px solid var(--line2);background:#fff;text-align:center;font-size:11.5px;color:var(--dim);padding:2px 0}
+.escalera b{display:block;font-size:13px} .escalera .on{background:#dff0e6;color:#135034;border-color:#135034}
+.falta{color:var(--blood)}
+.consejo{margin-top:7px;border:2px solid var(--navy);background:#e6edf8;padding:7px 9px;font-size:12.5px}
+table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
+.card table.alcance td:last-child,table.alcance td:not(:first-child),table.alcance th:not(:first-child){text-align:right;padding-left:4px}
 </style>
 </head>
 <body>
@@ -910,6 +922,10 @@ const COSTO_BAJA = {tamano:.60, dureza:.50, fuerza:.45,
 /** Only growth and hardening need material. */
 const NECESITA_ANDAMIO = (prop,dir) =>
   dir>0 && (prop==="tamano" || prop==="dureza");
+
+/** UR needed for a stage on this part. The sign of the stage is the direction. */
+const umbralDe = (id, prop, etapa) => UMBRAL[Math.abs(etapa)-1]
+  * PIEZA[SLOT[id].k].esc * (etapa<0 ? COSTO_BAJA[prop] : 1);
 
 /** Stage a signed exposure reaches on a given slot and property. */
 function etapaDe(valor, id, prop){
@@ -1238,7 +1254,8 @@ const GLOS = {
  pauta:["Pauta","Cómo repartís el tratamiento en el tiempo: cuántas tomas y cada cuántos días. La misma cantidad total repartida en más tomas da casi la misma exposición con mucho menos daño."],
  regulador:["Regulador","Enciende programas que el cuerpo ya sabe ejecutar. Es el único mecanismo que produce cambios morfológicos de verdad. Sin un regulador no pasa nada."],
  inhibidor:["Inhibidor","Frena una vía. Sirve para apagar lo que no querés que crezca y para contener un proceso que se fue de control."],
- andamio:["Andamio","Aporta material físico. Un regulador sin andamio enciende la orden y el cuerpo no tiene con qué construir: el cambio se frena en etapa 1 y empieza a desarmar al sujeto para sacar material."],
+ senal:["Señal","La orden de cambiar que los reactivos activos le dan a una pieza, sumada a lo largo del tratamiento. Se mide en UR. Ya incluye lo que responde este sujeto y lo que amplifican los potenciadores."],
+ andamio:["Andamio","Aporta material físico. La señal da la orden de crecer, pero hace falta con qué construir: 1 UR de andamio sostiene 1 UR de señal, y lo que la señal pide de más se pierde. Solo hace falta para agrandar y para endurecer; achicar y ablandar no lo piden."],
  vehiculo:["Vehículo","No hace nada por sí mismo. Lleva a los demás y define qué barreras cruzan."],
  protector:["Protector","Absorbe daño orgánico. Es lo que te deja subir la potencia sin matar al sujeto."],
  pieza:["Pieza","Una parte del cuerpo: la nariz, la mano izquierda, los dedos del pie derecho. Cada una está hecha de una mezcla de tejidos, y eso decide qué reactivos la alcanzan y qué propiedades tiene."],
@@ -1530,6 +1547,10 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   const setDias=new Set(dias);
   let picoDia=st.picoDia;
 
+  // who delivered each UR: the only way a report can say why something moved
+  s.fuente = s.fuente || {};
+  const anotar = (key,rx,v) => { const f=s.fuente[key]=s.fuente[key]||{}; f[rx]=(f[rx]||0)+v; };
+
   // how much of what lands on a slot can move each property: constant, so once
   const eje={};
   for(const [clave,o] of Object.entries(ef)){
@@ -1568,13 +1589,15 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       const r=ef[clave].r, c=conc[key];
       if(c<.01){conc[key]=0;continue}
       if(r.mec==="activo"){
-        for(const [prop,coef] of (eje[clave][id]||[]))
+        for(const [prop,coef] of (eje[clave][id]||[])){
           s.auc[id+"|"+prop]=(s.auc[id+"|"+prop]||0)+c/24*coef;
+          anotar(id+"|"+prop, clave, c/24*coef);
+        }
       } else if(r.mec==="potenciador")
         s.auc[id+"|pot"]=(s.auc[id+"|pot"]||0)+c/24;
       else if(r.mec==="andamio")
         // se convierte aca, para que material y senal se comparen directo
-        s.auc[id+"|and"]=(s.auc[id+"|and"]||0)+c/24*0.15;
+        s.auc[id+"|and"]=(s.auc[id+"|and"]||0)+c/24*0.15, anotar(id+"|and", clave, c/24*0.15);
       picoDia[key]=Math.max(picoDia[key]||0,c);
       conc[key]=c*Math.exp(-Math.LN2/(r.vm*dil));
     }
@@ -1627,6 +1650,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           const dir = a<0 ? -1 : 1;
           // crecer y endurecer necesitan material; achicar y ablandar no
           let falto=false;
+          const pide=a;                 // what the signal asks for, before material caps it
           if(NECESITA_ANDAMIO(pr.k,dir) && Math.abs(a)>material){
             falto = Math.abs(a) > material*1.08; a = dir*material;
           }
@@ -1641,7 +1665,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
               if(et > dur+HOLGURA){ et = dur+HOLGURA; tope="hueso"; }
             }
           }
-          s.detalle[key]={senal:a, material, et, mult, tope};
+          s.detalle[key]={senal:a, pide, material, et, mult, tope};
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,
@@ -1751,12 +1775,13 @@ const etQ = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
 /** How much of a part is muscle, bone, nerve — the weight it carries in a sum. */
 const tejQ = (id,t) => PIEZA[SLOT[id].k].tej[t]||0;
 const esMano = id => ["mano","dedosmano"].includes(SLOT[id].k);
+const esDedoMano = id => SLOT[id].k==="dedosmano";
 const esMiembro = id => ["brazo","antebrazo","mano","dedosmano","muslo","pantorrilla","pie","dedospie"]
   .includes(SLOT[id].k);
 const CUALIDADES = [
- {k:"fuerza", n:"Fuerza", d:"Tensión que el cuerpo entero puede generar, pesada por la masa muscular de cada pieza."},
- {k:"destreza", n:"Destreza", d:"Lo que las manos pueden hacer: movilidad y sensibilidad, castigadas por el tamaño que se les fue de escala."},
- {k:"movilidad", n:"Movilidad", d:"Cuánto se mueve en general. El volumen de más y el hueso blando la bajan."},
+ {k:"fuerza", n:"Fuerza", d:"Tensión que el cuerpo entero puede generar, pesada por la masa muscular de cada pieza. Un músculo más grande suma, uno más chico resta."},
+ {k:"destreza", n:"Destreza", d:"Lo que las manos pueden hacer: dedos más largos, móviles y sensibles suman; dedos cortos o duros de mover restan. Una mano fuera de escala estorba."},
+ {k:"movilidad", n:"Movilidad", d:"Cuánto se mueve en general. La bajan el volumen de más, un miembro acortado y el hueso blando."},
  {k:"resistencia", n:"Resistencia", d:"Cuánto aguanta: riego, médula y corazón."},
  {k:"notoriedad", n:"Notoriedad", d:"Cuánto se le nota encima. Sube con cada desvío, según lo visible que sea la pieza."}
 ];
@@ -1765,15 +1790,16 @@ function cualidades(s){
   let pesoF=0, pesoM=0;
   for(const sl of SLOTS){
     const id=sl.id, m=tejQ(id,"muscular");
-    if(m>0){ fuerza += etQ(s,id,"fuerza")*m; pesoF += m; }
+    if(m>0){ fuerza += (etQ(s,id,"fuerza") + etQ(s,id,"tamano")*0.35)*m; pesoF += m; }
     const mv = etQ(s,id,"movilidad"), tm = etQ(s,id,"tamano"), du = etQ(s,id,"dureza");
     if(esMiembro(id)){
-      // el volumen de mas estorba, y un hueso blando no deja moverse
-      movilidad += mv - Math.max(0,tm-1)*0.5 + Math.min(0,du)*0.4;
+      // el volumen de mas estorba, lo que falta tambien, y un hueso blando no deja moverse
+      movilidad += mv - Math.max(0,tm-1)*0.5 + Math.min(0,tm)*0.35 + Math.min(0,du)*0.4;
       pesoM += 1;
     }
     if(esMano(id))
-      destreza += mv*0.6 + etQ(s,id,"sensibilidad")*0.4 - Math.abs(tm)*0.5;
+      // largo de dedos suma y dedos cortos restan; la mano fuera de escala estorba
+      destreza += mv*0.6 + etQ(s,id,"sensibilidad")*0.4 + (esDedoMano(id) ? tm*0.7 : -Math.abs(tm)*0.4);
     notoriedad += Math.abs(etQ(s,id,"tamano"))*PIEZA[sl.k].vis*PROP.tamano.vis
                 + Math.abs(du)*PIEZA[sl.k].vis*PROP.dureza.vis
                 + Math.abs(etQ(s,id,"irrigacion"))*PIEZA[sl.k].vis*PROP.irrigacion.vis
@@ -1781,7 +1807,8 @@ function cualidades(s){
   }
   resistencia = etQ(s,"vasos","irrigacion")*1.2 + etQ(s,"medula","irrigacion")*1.0
               + etQ(s,"corazon","fuerza")*0.8 - Math.abs(etQ(s,"corazon","tamano"))*0.6;
-  const r = x => Math.round(x*10)/10;
+  // away from zero on both sides, or losing would read smaller than gaining
+  const r = x => Math.sign(x)*Math.round(Math.abs(x)*10+1e-9)/10 || 0;
   return {
     fuerza:      r(pesoF?fuerza/pesoF*2.2:0),
     destreza:    r(destreza/2),
@@ -2285,7 +2312,7 @@ const ROLES = {
     abre:"Purificar un lote, y tres reactivos que no se consiguen de otra forma."},
   fisiologo:{n:"Fisióloga", sueldo:42000,
     detalle:"Lee la historia clínica y sabe mirar un análisis.",
-    abre:"Estudio completo de un sujeto, y números exactos en el monitor."},
+    abre:"Estudio completo de un sujeto, y en cada informe te calcula qué cambiar para llegar a la etapa siguiente."},
   medico:{n:"Médico de guardia", sueldo:46000,
     detalle:"Sostiene al sujeto mientras dura el protocolo.",
     abre:"Intervenir en una crisis, una vez por tratamiento."},
@@ -2443,7 +2470,7 @@ function desgastar(s){
 /** Clear last time's readings so a new protocol starts from a clean chart. */
 function preparar(s){
   for(const o of ORGANOS){ s.carga[o]=0; s.cargaPico[o]=0; }
-  s.crisis = []; s.dano = null; s.sint = {}; s.deficit = {};
+  s.crisis = []; s.dano = null; s.sint = {}; s.deficit = {}; s.fuente = {};
   s.frenoAvisado = {}; s.topeAvisado = {}; s.historia = []; s.log = null;
   s.quietoAvisado = 0; s.medAnt = 0;
 }
@@ -2480,6 +2507,8 @@ function recortarCultivo(s){
     if(k.split("|")[0] !== s.cultivo) delete s.etapa[k];
   for(const k of Object.keys(s.detalle||{}))
     if(k.split("|")[0] !== s.cultivo) delete s.detalle[k];
+  for(const k of Object.keys(s.fuente||{}))
+    if(k.split("|")[0] !== s.cultivo) delete s.fuente[k];
   for(const h of s.historia){
     for(const k of Object.keys(h.etapa))
       if(k.split("|")[0] !== s.cultivo) delete h.etapa[k];
@@ -2755,6 +2784,77 @@ const botonesFormula = () => `<div class="par">
  */
 
 
+
+/**
+ * Signal against scaffold for one property of one part, all in UR.
+ *
+ * @param key  "slot|property"
+ * @param d    the day's record: {senal, pide, material, tope}
+ * @param et   the stage it stands at
+ * @returns null for reports saved before the engine kept these numbers
+ */
+function balance(key, d, et){
+  if(!d || d.pide===undefined) return null;
+  const [id,prop]=key.split("|"), dir=d.pide<0?-1:1, pide=Math.abs(d.pide);
+  const usa=NECESITA_ANDAMIO(prop,dir), material=usa?d.material:null;
+  const llega=usa?Math.min(pide,material):pide;
+  const sig=(Math.abs(et)<4) ? (Math.abs(et)+1)*dir : null;
+  const meta=sig ? umbralDe(id,prop,sig) : null;
+  return {id, prop, dir, et, pide, usa, material, tope:d.tope||null, llega,
+    cubre: usa&&pide>0 ? Math.min(1,material/pide) : 1,
+    falta: usa ? Math.max(0,pide-material) : 0,
+    // the stage the signal alone was enough for
+    conTodo: etapaDe(dir*pide,id,prop),
+    sig, meta,
+    faltaSenal:   meta ? Math.max(0,meta-pide) : 0,
+    faltaAndamio: meta&&usa ? Math.max(0,meta-material) : 0,
+    escala: [1,2,3,4].map(n=>[n*dir, umbralDe(id,prop,n*dir)])};
+}
+
+/**
+ * Which reagents delivered the signal of a property, strongest first, in the
+ * same UR the report shows: the subject's own response is shared out evenly.
+ */
+function causas(s, key, d){
+  const f=(s.fuente||{})[key]; if(!f || !d) return [];
+  const total=Object.values(f).reduce((a,b)=>a+b,0), pide=d.pide===undefined?d.senal:d.pide;
+  const k=Math.abs(total)>0.01 ? pide/total : 1;
+  return Object.entries(f).map(([rx,v])=>[rx,v*k]).filter(([,v])=>Math.abs(v)>=0.5)
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+}
+/** The same for the scaffold that reached a part. */
+function origenAndamio(s, id){
+  return Object.entries((s.fuente||{})[id+"|and"]||{}).map(([rx,v])=>[rx,v*(s.nutricion||1)])
+    .filter(([,v])=>v>=0.5).sort((a,b)=>b[1]-a[1]);
+}
+
+/** The scaffolds of a formula that actually reach a part. */
+const andamiosEn = (partes, id) => Object.keys(partes)
+  .filter(k=>partes[k]>0 && CAT[k] && CAT[k].mec==="andamio" && alcance(CAT[k].af,id)>0);
+
+/**
+ * What to change in a formula so the same subject reaches the next stage.
+ * Dose scales signal and scaffold together; the scaffold covers what is left.
+ * Both are linear in the engine, so this is arithmetic and not a guess.
+ */
+function ajustar(f, b){
+  if(!f || !b || !b.sig || b.tope || b.pide<=0) return null;
+  const out={...f, partes:{...f.partes}}, M=1.03;      // a hair over the line
+  const arriba=(x,p)=>Math.ceil(x/p-1e-9)*p, red=x=>Math.round(x*100)/100;
+  let k=Math.max(1, b.meta*M/b.pide);
+  if(k>1){
+    if(f.dosis*k<=5){ out.dosis=red(arriba(f.dosis*k,0.05)); k=out.dosis/f.dosis; }
+    else { const n=Math.ceil(f.tomas*k);
+      if(n>20 || (n-1)*f.cada>20) return null;
+      out.tomas=n; k=n/f.tomas; }
+  }
+  if(b.usa && b.material*k < b.meta*M){
+    const ks=andamiosEn(f.partes,b.id); if(!ks.length || b.material<=0) return null;
+    const m=b.meta*M/(b.material*k);
+    for(const x of ks){ out.partes[x]=red(arriba(f.partes[x]*m,0.1)); if(out.partes[x]>12) return null; }
+  }
+  return out;
+}
 const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
 const signo = v => (v>0?"+":"")+v;
 
@@ -2795,8 +2895,16 @@ function relato(s, pieza, termino){
     const id=l.falta||l.freno, k=(l.falta?"a":"t")+id;
     if(!id || !mias.has(id) || freno.has(k)) continue;
     freno.add(k);
-    va(l.d,"hallazgo", l.falta ? `Falta andamio en ${nombreSlot(id).toLowerCase()}: crece menos de lo que podría.` : l.t);
+    if(l.freno) va(l.d,"hallazgo",l.t);
   }
+  /* a shortage is told with its numbers, and only if it cost a stage */
+  const det=H.length ? H[H.length-1].detalle||{} : {};
+  const cuentas=Object.keys(det).filter(k=>mias.has(k.split("|")[0]))
+    .map(k=>balance(k,det[k],etapas[k]||0)).filter(Boolean);
+  const cortos=cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et));
+  for(const b of cortos)
+    va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
+      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${signo(b.conTodo)}.`);
 
   /* organs: when each one starts to complain, and the worst it got */
   const org={};
@@ -2814,7 +2922,9 @@ function relato(s, pieza, termino){
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
   if(otras.length) va(ult,"colateral","También cambió: "+otras.slice(0,3).map(([k,v])=>{
       const [id,prop]=k.split("|");
-      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}`; }).join(", ")+
+      const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
+      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}${
+        c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`; }).join(", ")+
     (otras.length>3?` y ${otras.length-3} más`:"")+".");
 
   if(termino && s.vivo!==false){
@@ -2823,7 +2933,9 @@ function relato(s, pieza, termino){
         return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v); });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
-        (freno.size ? "Algo la frenó: mirá el aviso." : "La señal no alcanzó: hace falta más dosis o más tomas."));
+        (cortos.length || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
+          : cuentas.length ? `La señal llegó a ${cuentas[0].pide.toFixed(0)} de los ${cuentas[0].meta.toFixed(0)} UR que hacen falta.`
+          : "La señal no alcanzó: hace falta más dosis o más tomas."));
   }
   const orden={inicio:0,hallazgo:1,vis:2,sintoma:3,crisis:4,decision:5,muerte:6,colateral:7,final:8};
   return out.sort((a,b)=>a.d-b.d || orden[a.tipo]-orden[b.tipo]);
@@ -2904,7 +3016,7 @@ function lanzar(seco){
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
 
-  s.pauta = {tomas:G.tomas, cada:G.cada, dosis:G.dosis, via:VIAS[G.via].n.toLowerCase(),
+  s.pauta = {pieza:G.guia, tomas:G.tomas, cada:G.cada, dosis:G.dosis, via:VIAS[G.via].n.toLowerCase(),
     buscadas:!seco && G.activo ? [...new Set(pedidos(G.activo).map(p=>p[0]))] : []};
   const run = {id:proximoId++, formula:mezclaActual(), tipo:seco?"cultivo":"real", s,
     partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
@@ -3034,6 +3146,11 @@ function terminarCorrida(c){
   // the report keeps its own copy: the person goes on living and may be treated again
   const copia = JSON.parse(JSON.stringify({...s, auc:undefined, deficit:undefined}));
   aligerar(copia);
+  // what never amounted to a unit explains nothing
+  for(const [k,f] of Object.entries(copia.fuente||{})){
+    for(const r of Object.keys(f)) if(Math.abs(f[r])<1) delete f[r]; else f[r]=Math.round(f[r]*10)/10;
+    if(!Object.keys(f).length) delete copia.fuente[k];
+  }
   G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:c.seco?"seco":"real", ok,
     pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
@@ -3070,11 +3187,17 @@ function terminarCorrida(c){
 
 /** Drop from a finished record what no screen reads: it is most of its weight. */
 function aligerar(s){
+  const r2 = o => { for(const k in o) o[k]=Math.round(o[k]*100)/100; };
+  const hoy = s.historia[s.historia.length-1];
   for(const h of s.historia){
+    [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
     delete h.pico; delete h.medidas;
     for(const [k,d] of Object.entries(h.detalle||{})){
-      if(!h.etapa[k]) delete h.detalle[k];
-      else h.detalle[k] = {senal:Math.round(d.senal*10)/10, tope:d.tope||undefined};
+      const mia = k.split("|")[0]===(s.pauta||{}).pieza;
+      // parts that got signal and did not move are kept for the latest day only
+      if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
+      else h.detalle[k] = {senal:Math.round(d.senal), pide:d.pide===undefined ? undefined : Math.round(d.pide),
+        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined};
     }
     for(const k of Object.keys(h.etapa)) if(!h.etapa[k]) delete h.etapa[k];
   }
@@ -3547,6 +3670,34 @@ function proyectar(){
   return Object.entries(por).filter(([,v])=>Math.abs(v)>0.02)
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
 }
+
+/**
+ * Signal and scaffold this protocol delivers to the chosen part, on an
+ * average subject. It runs the engine, so it cannot disagree with the report.
+ * Amounts only: which stage that reaches is for the player to work out.
+ */
+function dosimetria(){
+  const s=nuevoSujeto("CALCULO",30,true);
+  // an average subject who cannot die halfway through the sum
+  for(const o of ORGANOS) s.reserva[o]=1e9;
+  const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
+  tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,guia,G.usaGuia?0.9:0,duracion(),{pureza:G.purificado});
+  return Object.keys(s.detalle).filter(k=>k.split("|")[0]===G.guia && Math.abs(s.detalle[k].pide)>=1)
+    .map(k=>balance(k,s.detalle[k],0)).sort((a,b)=>b.pide-a.pide);
+}
+function tarjetaDosimetria(){
+  const bs=dosimetria();
+  return `<div class="card" id="dosimetria"><h3>Cuánto le llega <span>${esc(cortoSlot(G.guia))}</span></h3><div>
+    ${bs.length?bs.map(b=>`<div class="kv"><span>${g("senal","Señal")} de ${PROP[b.prop].n.toLowerCase()} ${b.dir>0?"↑":"↓"}</span>
+        <b class="n-senal">${b.pide.toFixed(0)}<span class="u">UR</span></b></div>
+      ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
+        <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
+          b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}`).join("")
+      :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
+    <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
+      <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
+  </div></div>`;
+}
 function tarjetaProyeccion(){
   const p=proyectar();
   if(!p) return `<div class="card"><h3>Hacia dónde apunta</h3><div>
@@ -3555,13 +3706,13 @@ function tarjetaProyeccion(){
   const tope=Math.abs(p[0][1]);
   return `<div class="card"><h3>Hacia dónde apunta <span>reparto relativo</span></h3><div>
     <div class="leyenda" style="margin:0 0 5px">A dónde va la dosis y en qué sentido empuja, no cuánto va a lograr.</div>
-    ${p.slice(0,6).map(([k,v])=>{const [id,prop]=k.split("|");
+    ${p.slice(0,4).map(([k,v])=>{const [id,prop]=k.split("|");
       return `<div class="pr">
         <span class="pr-n">${esc(cortoSlot(id))}</span>
         <span class="pr-p ${v>0?'sube':'baja'}">${v>0?"↑":"↓"} ${PROP[prop].n.toLowerCase()}</span>
         <span class="pr-b"><i class="${v>0?'sube':'baja'}"
           style="width:${Math.round(Math.abs(v)/tope*100)}%"></i></span></div>`}).join("")}
-    ${p.length>6?`<div class="leyenda">y ${p.length-6} más, todos por debajo de eso.</div>`:""}
+    ${p.length>4?`<div class="leyenda">y ${p.length-4} más, todos por debajo de eso.</div>`:""}
   </div></div>`;
 }
 
@@ -3642,7 +3793,8 @@ function pasoProbar(){
     : costo()>G.caja ? "No te alcanza la plata" : "";
   const trabaC = G.sandbox ? "" : libreBancada()<=0 ? "No hay bancada libre"
     : costoSeco()>G.caja ? "No te alcanza la plata" : "";
-  return `${tarjetaProyeccion()}
+  return `${tarjetaDosimetria()}
+  ${tarjetaProyeccion()}
   <div class="suelto">${botonesFormula()}</div>
   ${G.sandbox?tarjetaBarrido():""}
   <div class="card"><h3>En cultivo <span>${G.sandbox?"":`${libreBancada()} de ${G.bancadas} libres`}</span></h3><div>
@@ -3899,14 +4051,14 @@ const colorEtapa = v => v===0 ? "#d9d4c4"
 function mapa(h){
   const cuerpo = Object.entries(MAPA).map(([id,[x,y,w,ht,r]])=>{
     const v=picoSlot(h,id);
-    return `<g style="cursor:pointer" onclick="verPieza('${id}')">
+    return `<g style="cursor:pointer" onclick="verEnInforme('${id}')">
       <title>${nombreSlot(id)}${v?" · "+(v>0?"+":"")+v:""}</title>
       <rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${r}"
         fill="${colorEtapa(v)}" stroke="#2b2f3a" stroke-width="1"/></g>`;
   }).join("");
   const sis = SLOTS.filter(s=>PIEZA[s.k].sis).map(s=>{
     const v=picoSlot(h,s.id);
-    return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verPieza('${s.id}')">
+    return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verEnInforme('${s.id}')">
       ${esc(cortoSlot(s.id))}${v?`<b>${v>0?"+":""}${v}</b>`:""}</button>`;
   }).join("");
   return `<div class="figura"><svg viewBox="58 6 104 264">${cuerpo}</svg>
@@ -3922,45 +4074,160 @@ function tabCuerpo(s,h){
     ${mapa(h)}
     <div class="leyenda">${s.cultivo
       ? "El resto del cuerpo aparece en cero porque no estaba en el plato, no porque no le pase nada."
-      : "Verde es por encima de lo normal, rojo por debajo."} Tocá una pieza para ver sus
-      propiedades y con qué se mueven.</div>
+      : "Verde es por encima de lo normal, rojo por debajo."} Tocá una pieza para ver
+      qué le pasó y por qué.</div>
   </div></div>
   <div class="card"><h3>Qué cambió <span>${des.length}</span></h3><div>
     ${des.length?des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
-      return `<div class="kv"><span>${esc(nombreSlot(id))} · ${PROP[prop].n.toLowerCase()}</span>
+      return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
         <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${vis?' <span class="u">se ve</span>':""}</b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
 }
-function tabPropiedades(s,h,p){
-  const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
-  if(!des.length) return `<div class="card"><h3>Medidas</h3><div>
-    <div class="empty" style="padding:14px">Nada medible todavía.</div></div></div>`;
-  return `<div class="card"><h3>Medidas <span>100 = sin tratar</span></h3><div>
-    <table class="izq"><tr><th>Pieza</th><th>Propiedad</th><th>Etapa</th><th>Medida</th></tr>
-    ${des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
-      const [id,prop]=k.split("|");
-      const ant=p?((p.etapa||{})[k]||0):0;
-      return `<tr><td>${esc(cortoSlot(id))}</td><td>${PROP[prop].n.toLowerCase()}</td>
-        <td class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${v!==ant?" ●":""}</td>
-        <td>${medida(prop,v).toFixed(0)}<span class="u">${PROP[prop].u}</span></td></tr>`;
-    }).join("")}</table>
-    <div class="leyenda">El punto marca lo que se movió hoy. La medida es el índice clínico:
-      100 es lo que tenía antes de empezar.</div>
-  </div></div>
-  <div class="card"><h3>Señal acumulada <span>UR, con signo</span></h3><div>
-    ${des.map(([k])=>{const d=(h.detalle||{})[k]; if(!d) return "";
-      const [id,prop]=k.split("|");
-      return `<div class="kv"><span>${esc(cortoSlot(id))} · ${PROP[prop].n.toLowerCase()}</span>
-        <b>${d.senal>0?"+":""}${d.senal.toFixed(0)}${d.tope?' <span class="u">'+
-        (d.tope==="riego"?"frenado por riego":"frenado por hueso")+'</span>':""}</b></div>`;
-    }).join("")}
-    <div class="leyenda">Positivo empuja hacia arriba, negativo hacia abajo. Bajar una propiedad
-      cuesta menos señal que subirla: deshacer siempre es más rápido.</div>
+
+/* ---------- medidas: el balance ---------- */
+const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
+const et = v => (v>0?"+":"")+v;
+
+/** Two bars on one scale, and what they add up to. */
+function tarjetaBalance(b){
+  const max=Math.max(b.pide, b.meta||0, 1), w=v=>Math.min(100,v/max*100).toFixed(1);
+  const barra=(v,cls)=>`<div class="bar medidor"><i class="${cls}" style="width:${w(v)}%"></i>${
+    b.escala.filter(([,u])=>u<=max*1.001).map(([,u])=>`<s style="left:${w(u)}%"></s>`).join("")}</div>`;
+  const nom=PROP[b.prop].n.toLowerCase();
+  const falta=[b.faltaSenal>0?`${b.faltaSenal.toFixed(0)} UR de señal`:"",
+               b.faltaAndamio>0?`${b.faltaAndamio.toFixed(0)} UR de andamio`:""].filter(Boolean).join(" y ");
+  const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más. Hace falta subir la irrigación."
+    : b.tope==="hueso" ? "Frenada por hueso: no acompaña el tamaño. Hace falta subir la dureza."
+    : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
+    : !b.sig ? "Está en el máximo." : "";
+  return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
+    <div class="kv"><span>${g("senal","Señal recibida")}</span><b class="n-senal">${ur(b.pide)}</b></div>
+    ${barra(b.pide,b.dir<0?"baja":"")}
+    ${b.usa?`<div class="kv"><span>${g("andamio","Andamio recibido")}</span><b class="n-andamio">${ur(b.material)}</b></div>
+      ${barra(b.material,b.cubre<0.93?"hi":"")}
+      <div class="kv"><span>Cubre de la señal</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
+        b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
+     :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
+    <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
+      <b>${et(n)}</b>${u.toFixed(0)} UR</div>`).join("")}</div>
+    ${dice?`<div class="warn bad">${dice}</div>`:""}
+    ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
+      onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
+    ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
+    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · 100 = sin tratar</span></b></div>
+    ${consejo(b)}
   </div></div>`;
+}
+
+/** What the physiologist adds: the same gap, turned into a formula. */
+function consejo(b){
+  const f=formulaVista();
+  if(corridaVista() || !f || !b.sig || b.tope) return "";
+  if(b.usa && !andamiosEn(f.partes,b.id).length){
+    const sirven=alcanzan(b.id,b.prop).mat.slice(0,3).map(([,r])=>r.n).join(", ");
+    return `<div class="leyenda">La mezcla no tenía ningún andamio que llegue acá. Sirven: ${esc(sirven)}.</div>`;
+  }
+  const e=quien("fisiologo");
+  if(!e && !G.sandbox) return `<div class="leyenda">Un fisiólogo en el plantel te calcula cuánto cambiar.</div>`;
+  const a=ajustar(f,b), quienDice=e?esc(e.nombre):"Cálculo";
+  if(!a) return `<div class="leyenda"><b>${quienDice}:</b> con esta mezcla no se llega a ${et(b.sig)}. Hace falta otra.</div>`;
+  const cambia=[a.dosis!==f.dosis?`dosis de ${f.dosis.toFixed(2)} a ${a.dosis.toFixed(2)} DP`:"",
+    a.tomas!==f.tomas?`tomas de ${f.tomas} a ${a.tomas}`:"",
+    ...Object.keys(a.partes).filter(k=>a.partes[k]!==f.partes[k])
+      .map(k=>`${CAT[k].n.toLowerCase()} de ${f.partes[k].toFixed(1)} a ${a.partes[k].toFixed(1)}`)].filter(Boolean);
+  return `<div class="consejo"><b>${quienDice}:</b> para llegar a ${et(b.sig)}, ${esc(cambia.join(" y "))}.
+      ${G.sujeto.cultivo?"":"Vale para este sujeto; otro puede responder distinto."}
+    <button class="gh" onclick="llevarAjuste('${b.id}|${b.prop}')">Llevar a la Mesa con el ajuste</button></div>`;
+}
+function llevarAjuste(key){
+  const h=G.sujeto.historia[G.dia];
+  ponerFormula(ajustar(formulaVista(), balance(key,h.detalle[key],h.etapa[key]||0)));
+}
+
+/** Which reagent put in how much, as bars. */
+const aportes = cs => { const m=Math.max(...cs.map(([,v])=>Math.abs(v)));
+  return cs.map(([rx,v])=>`<div class="kv"><span>${esc(CAT[rx]?CAT[rx].n:rx)}</span>
+    <b class="${v<0?"baja":"sube"}">${v>0?"+":"−"}${Math.abs(v).toFixed(0)}<span class="u">UR</span></b></div>
+    <div class="bar"><i class="${v<0?"max":""}" style="width:${Math.abs(v)/m*100}%"></i></div>`).join(""); };
+
+/** Why a part moved. Every sentence is read off the model. */
+function verCausa(key){
+  const s=G.sujeto, h=s.historia[G.dia], [id,prop]=key.split("|"), v=(h.etapa||{})[key]||0;
+  const d=(h.detalle||{})[key], nom=PROP[prop].n.toLowerCase(), p=PIEZA[SLOT[id].k];
+  // sources are kept as they stand now; the day on screen may be an earlier one
+  const cs=causas(s,key,d), and=origenAndamio(s,id), mia=buscadas(s,piezaVista()).has(id);
+  const titulo=`${nombreSlot(id)}: ${nom} ${et(v)}`;
+  if(!cs.length) return abrirHoja(titulo, `<p style="margin:0 0 8px">Esta prueba es anterior a que el informe anotara de dónde venía cada cambio.</p>
+    <button class="gh" onclick="verPieza('${id}')">Ver la pieza</button>`);
+  const [rx]=cs[0], r=CAT[rx];
+  const comun=Object.keys(p.tej).filter(t=>(r.af[t]||0)>0).sort((a,b)=>p.tej[b]*r.af[b]-p.tej[a]*r.af[a]);
+  const dir=d&&(d.pide===undefined?d.senal:d.pide)<0?-1:1, uno=umbralDe(id,prop,dir);
+  const todos=SLOTS.filter(x=>tieneProp(x.id,prop)).map(x=>[x.id,umbralDe(x.id,prop,dir)]).sort((a,b)=>a[1]-b[1]);
+  const medio=todos[Math.floor(todos.length/2)][1], grande=todos[todos.length-1];
+  const f=formulaVista();
+  abrirHoja(titulo, `
+    <p class="lbl" style="margin:0 0 3px">Qué lo movió</p>
+    ${aportes(cs)}
+    <p class="lbl" style="margin:11px 0 3px">Por qué llegó acá</p>
+    <p style="margin:0">${esc(r.n)} actúa sobre ${comun.map(t=>NOMBRE_TEJ[t]).join(" y ")}, y esta pieza es
+      ${comun.map(t=>`${Math.round(p.tej[t]*100)}% ${NOMBRE_TEJ[t]}`).join(" y ")}. Lo que ${mia?"le das":"se escapa de donde apuntaste"}
+      se reparte entre todo lo que esté hecho de lo mismo.</p>
+    <p class="lbl" style="margin:11px 0 3px">${v?"Por qué se movió":"Por qué no se movió"}</p>
+    <p style="margin:0">Acá la primera etapa pide ${uno.toFixed(0)} UR${d?` y recibió ${Math.abs(d.pide===undefined?d.senal:d.pide).toFixed(0)}`:""}.
+      ${uno<medio*0.9?`Es una pieza que cambia con poco: lo mismo en ${esc(nombreSlot(grande[0]).toLowerCase())} pide ${grande[1].toFixed(0)}.`
+       :uno>medio*1.1?"Es una pieza que pide más que la mayoría.":"Es lo que pide la mayoría de las piezas."}</p>
+    ${and.length&&NECESITA_ANDAMIO(prop,dir)?`<p class="lbl" style="margin:11px 0 3px">Andamio que recibió</p>${aportes(and)}`:""}
+    ${mia||!v?"":`<p class="lbl" style="margin:11px 0 3px">Cómo evitarlo</p>
+      <p style="margin:0">${[f&&!f.usaGuia?"Con guía de expresión, nueve de cada diez partes quedan en la pieza elegida.":"",
+        f&&f.via!=="local"?"Por vía local se escapa menos que por vía "+VIAS[f.via].n.toLowerCase()+".":"",
+        `También podés bajar ${esc(r.n.toLowerCase())} o cambiarlo por otro que no toque ${comun.map(t=>NOMBRE_TEJ[t]).join(" ni ")}.`].filter(Boolean).join(" ")}</p>`}
+    <button class="gh" style="margin-top:10px" onclick="verPieza('${id}')">Todo lo que mueve ${esc(nombreSlot(id).toLowerCase())}</button>`);
+}
+/** On the report's map a part explains what happened to it, if anything did. */
+function verEnInforme(id){
+  const h=G.sujeto.historia[G.dia];
+  const ks=Object.keys(h.detalle||{}).filter(k=>k.split("|")[0]===id)
+    .sort((a,b)=>Math.abs(h.etapa[b]||0)-Math.abs(h.etapa[a]||0)||Math.abs(h.detalle[b].senal)-Math.abs(h.detalle[a].senal));
+  if(!ks.length) return verPieza(id);
+  if(ks.length===1) return verCausa(ks[0]);
+  abrirHoja(nombreSlot(id), ks.map(k=>`<div class="vd" onclick="verCausa('${k}')">
+    <b>${PROP[k.split("|")[1]].n} ${et(h.etapa[k]||0)}</b><i>Tocá para ver qué pasó</i></div>`).join(""));
+}
+
+/** Everything else the dose reached, even where nothing moved. */
+const filasOtras = (h, ks) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
+  ${ks.map(k=>{ const [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
+    return `<tr onclick="verCausa('${k}')"><td><span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i></td>
+      <td>${(b?d.pide:d.senal).toFixed(0)}</td>
+      <td class="${b&&b.usa&&b.cubre<0.93?"baja":""}">${b?(b.usa?b.material.toFixed(0):"no usa"):"—"}</td>
+      <td class="${v>0?"sube":v<0?"baja":""}">${et(v)}</td></tr>`; }).join("")}</table>`;
+const clavesOtras = (s,h) => { const mias=buscadas(s,piezaVista());
+  return Object.keys(h.detalle||{}).filter(k=>!mias.has(k.split("|")[0]))
+    .sort((a,b)=>Math.abs(h.etapa[b]||0)-Math.abs(h.etapa[a]||0)
+      || Math.abs(h.detalle[b].senal)-Math.abs(h.detalle[a].senal)); };
+function verAlcance(){
+  const s=G.sujeto, h=s.historia[G.dia];
+  abrirHoja("Todo lo que alcanzó", filasOtras(h,clavesOtras(s,h)));
+}
+function tabPropiedades(s,h){
+  const mias=buscadas(s,piezaVista()), D=h.detalle||{};
+  const claves=Object.keys(D).filter(k=>mias.has(k.split("|")[0]) && Math.abs(D[k].pide===undefined?D[k].senal:D[k].pide)>=1)
+    .sort((a,b)=>Math.abs(D[b].senal)-Math.abs(D[a].senal));
+  const otras=clavesOtras(s,h);
+  return `${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
+      return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(k.split("|")[0]))} · ${PROP[k.split("|")[1]].n.toLowerCase()}
+        <span>etapa ${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
+        <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")
+    :`<div class="card"><h3>Medidas</h3><div><div class="nada">Todavía no le llegó señal a la pieza.</div></div></div>`}
+  ${s.cultivo?"":`<div class="card"><h3>Otras piezas alcanzadas <span>${otras.length} · en UR</span></h3><div>
+    ${otras.length?filasOtras(h,otras.slice(0,6)):`<div class="nada">Ninguna de forma medible.</div>`}
+    ${otras.length>6?`<button class="gh" onclick="verAlcance()">Ver las ${otras.length}</button>`:""}
+    <div class="leyenda">Tocá una para ver qué reactivo fue y por qué llegó ahí.</div>
+  </div></div>`}`;
 }
 function tabCualidades(s,h){
   const falso={etapa:h.etapa};

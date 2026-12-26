@@ -207,3 +207,24 @@ test('a pH error weakens a reagent and never invents a new one', () => {
   for (const ph of [4, 5.5, 9])
     assert.deepEqual(Object.keys(componer({ retinoico: 1, botulinica: 1 }, ph).ef), ['retinoico', 'botulinica']);
 });
+
+test('longer fingers are more dexterous, shorter ones less, and an oversized hand gets in the way', () => {
+  const con = (etapa) => cualidades({ etapa });
+  assert.ok(con({ 'dedosmano:i|tamano': 1 }).destreza > 0.3, 'one stage has to be readable');
+  assert.ok(con({ 'dedosmano:i|tamano': 3 }).destreza > con({ 'dedosmano:i|tamano': 1 }).destreza);
+  assert.ok(con({ 'dedosmano:i|tamano': -1 }).destreza < -0.3);
+  assert.ok(con({ 'mano:i|tamano': 3 }).destreza < 0);
+  assert.ok(con({ 'muslo:i|tamano': 3 }).fuerza > 0 && con({ 'muslo:i|tamano': -3 }).fuerza < 0);
+  assert.ok(con({ 'muslo:i|tamano': -3 }).movilidad < 0, 'a shortened leg walks worse');
+});
+
+test('every UR on the chart has a reagent behind it', () => {
+  const s = nuevoSujeto('K', 30, false);
+  tratar(s, { retinoico: 1, oxandrolona: 1.5, hidroxiapatita: 1.4, colageno: 1 }, 7.2, 'local', [0, 2, 4], 1.5, 'dedosmano:i', 0, 30);
+  for (const [key, total] of Object.entries(s.auc)) {
+    if (key.endsWith('|pot') || !total) continue;
+    const sum = Object.values(s.fuente[key] || {}).reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - total) < 1e-6, `${key}: ${sum} of ${total} accounted for`);
+  }
+  assert.deepEqual(Object.keys(s.fuente['lengua|fuerza']), ['oxandrolona']);
+});

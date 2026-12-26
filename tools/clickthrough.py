@@ -348,6 +348,62 @@ def _(p):
         sin_corte(p, f"pestaña {i}")
 
 
+@check("Medidas dice cuánta señal y cuánto andamio hubo, y cuánto falta")
+def _(p):
+    # a formula short of scaffold, that also spills onto muscle
+    p.evaluate("""() => { G.plantel = [];
+      G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
+      Object.assign(G.partes, {retinoico:1, hidroxiapatita:1, oxandrolona:1.5});
+      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:false, tomas:4, cada:2, dosis:1.6, ph:7.2});
+      const s = nuevoSujeto('SJ-0001', 30, true); Object.assign(s, {firmados:3, usos:0, info:1, origen:'voluntario'});
+      s.reserva = Object.fromEntries(ORGANOS.map(o => [o, 900])); s.reservaOrig = {...s.reserva};
+      G.sujetos.push(s); G.sujetoSel = s.cod; ir('s-banco'); irPaso('probar'); }""")
+    mesa = [p.inner_text("#dosimetria .n-senal >> nth=0"), p.inner_text("#dosimetria .n-andamio >> nth=0")]
+    p.evaluate("""() => { lanzar(false); for (let i=0;i<200&&G.corridas.length;i++)
+      pendientes().length ? decidir('seguir', pendientes()[0].id) : avanzarDia(); }""")
+    abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click()
+    p.locator("#s-inf .tb").first.click(); p.wait_for_timeout(80)
+    registro = p.inner_text("#s-inf .registro")
+    assert "lengua fuerza" in registro and "por oxandrolona" in registro, f"el registro no dice la causa: {registro}"
+    p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
+    sin_corte(p, "Medidas")
+    b = p.locator("#monitor .balance").first
+    assert [b.locator(".n-senal").inner_text(), b.locator(".n-andamio").inner_text()] == mesa, "la Mesa prometió otra cosa"
+    t = b.inner_text()
+    assert "faltan" in t and "%" in t, "no dice cuánto falta"
+    assert "Un fisiólogo" in t, "no dice quién puede calcularlo"
+
+
+@check("cada cambio explica qué reactivo fue y por qué llegó ahí")
+def _(p):
+    p.locator("#monitor table.alcance tr", has_text="Lengua").first.click(); p.wait_for_timeout(100)
+    t = p.inner_text("#sh-b")
+    assert "Oxandrolona" in t and "85% músculo" in t and "cambia con poco" in t, f"no explica la lengua: {t}"
+    p.click("#sheet .x")
+    p.locator("#s-inf .tb", has_text="Cuerpo").click()
+    p.locator("#monitor .kv", has_text="Lengua").first.click(); p.wait_for_timeout(100)
+    assert "Lengua" in p.inner_text("#sh-t"), "desde Cuerpo no se abre la causa"
+    p.click("#sheet .x")
+
+
+@check("el fisiólogo calcula el ajuste y lo lleva a la Mesa")
+def _(p):
+    p.evaluate("contratarEmp('fisiologo')")
+    p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
+    p.locator("#monitor .consejo button").first.click(); p.wait_for_timeout(120)
+    assert p.is_visible("#s-banco"), "no fue a la Mesa"
+    assert p.evaluate("G.partes.hidroxiapatita > 1 || G.dosis > 1.6"), "no cambió nada"
+    p.evaluate("() => { G.plantel = []; G.usaGuia = true; }")
+
+
+@check("Capacidades: dedos más largos suman destreza")
+def _(p):
+    abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click()
+    p.locator("#s-inf .tb", has_text="Capacidades").click(); p.wait_for_timeout(80)
+    assert p.evaluate("cualidades(G.sujeto.historia.at(-1)).destreza") > 0.3, "alargar los dedos no sumó"
+    assert "por encima" in p.locator("#monitor .kv", has_text="Destreza").inner_text(), "no se lee en pantalla"
+
+
 @check("el día se elige con botones, arrastrando y con reproducción")
 def _(p):
     p.locator("#s-inf .tb").nth(1).click(); p.evaluate("irDia(0)")

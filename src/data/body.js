@@ -134,6 +134,10 @@ export const COSTO_BAJA = {tamano:.60, dureza:.50, fuerza:.45,
 export const NECESITA_ANDAMIO = (prop,dir) =>
   dir>0 && (prop==="tamano" || prop==="dureza");
 
+/** UR needed for a stage on this part. The sign of the stage is the direction. */
+export const umbralDe = (id, prop, etapa) => UMBRAL[Math.abs(etapa)-1]
+  * PIEZA[SLOT[id].k].esc * (etapa<0 ? COSTO_BAJA[prop] : 1);
+
 /** Stage a signed exposure reaches on a given slot and property. */
 export function etapaDe(valor, id, prop){
   const dir = valor<0 ? -1 : 1, mag = Math.abs(valor);

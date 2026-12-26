@@ -50,14 +50,14 @@ const colorEtapa = v => v===0 ? "#d9d4c4"
 export function mapa(h){
   const cuerpo = Object.entries(MAPA).map(([id,[x,y,w,ht,r]])=>{
     const v=picoSlot(h,id);
-    return `<g style="cursor:pointer" onclick="verPieza('${id}')">
+    return `<g style="cursor:pointer" onclick="verEnInforme('${id}')">
       <title>${nombreSlot(id)}${v?" · "+(v>0?"+":"")+v:""}</title>
       <rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${r}"
         fill="${colorEtapa(v)}" stroke="#2b2f3a" stroke-width="1"/></g>`;
   }).join("");
   const sis = SLOTS.filter(s=>PIEZA[s.k].sis).map(s=>{
     const v=picoSlot(h,s.id);
-    return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verPieza('${s.id}')">
+    return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verEnInforme('${s.id}')">
       ${esc(cortoSlot(s.id))}${v?`<b>${v>0?"+":""}${v}</b>`:""}</button>`;
   }).join("");
   return `<div class="figura"><svg viewBox="58 6 104 264">${cuerpo}</svg>
@@ -74,46 +74,161 @@ export function tabCuerpo(s,h){
     ${mapa(h)}
     <div class="leyenda">${s.cultivo
       ? "El resto del cuerpo aparece en cero porque no estaba en el plato, no porque no le pase nada."
-      : "Verde es por encima de lo normal, rojo por debajo."} Tocá una pieza para ver sus
-      propiedades y con qué se mueven.</div>
+      : "Verde es por encima de lo normal, rojo por debajo."} Tocá una pieza para ver
+      qué le pasó y por qué.</div>
   </div></div>
   <div class="card"><h3>Qué cambió <span>${des.length}</span></h3><div>
     ${des.length?des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
-      return `<div class="kv"><span>${esc(nombreSlot(id))} · ${PROP[prop].n.toLowerCase()}</span>
+      return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
         <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${vis?' <span class="u">se ve</span>':""}</b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
 }
 
-export function tabPropiedades(s,h,p){
-  const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
-  if(!des.length) return `<div class="card"><h3>Medidas</h3><div>
-    <div class="empty" style="padding:14px">Nada medible todavía.</div></div></div>`;
-  return `<div class="card"><h3>Medidas <span>100 = sin tratar</span></h3><div>
-    <table class="izq"><tr><th>Pieza</th><th>Propiedad</th><th>Etapa</th><th>Medida</th></tr>
-    ${des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
-      const [id,prop]=k.split("|");
-      const ant=p?((p.etapa||{})[k]||0):0;
-      return `<tr><td>${esc(cortoSlot(id))}</td><td>${PROP[prop].n.toLowerCase()}</td>
-        <td class="${v>0?'sube':'baja'}">${v>0?"+":""}${v}${v!==ant?" ●":""}</td>
-        <td>${medida(prop,v).toFixed(0)}<span class="u">${PROP[prop].u}</span></td></tr>`;
-    }).join("")}</table>
-    <div class="leyenda">El punto marca lo que se movió hoy. La medida es el índice clínico:
-      100 es lo que tenía antes de empezar.</div>
-  </div></div>
-  <div class="card"><h3>Señal acumulada <span>UR, con signo</span></h3><div>
-    ${des.map(([k])=>{const d=(h.detalle||{})[k]; if(!d) return "";
-      const [id,prop]=k.split("|");
-      return `<div class="kv"><span>${esc(cortoSlot(id))} · ${PROP[prop].n.toLowerCase()}</span>
-        <b>${d.senal>0?"+":""}${d.senal.toFixed(0)}${d.tope?' <span class="u">'+
-        (d.tope==="riego"?"frenado por riego":"frenado por hueso")+'</span>':""}</b></div>`;
-    }).join("")}
-    <div class="leyenda">Positivo empuja hacia arriba, negativo hacia abajo. Bajar una propiedad
-      cuesta menos señal que subirla: deshacer siempre es más rápido.</div>
+/* ---------- medidas: el balance ---------- */
+const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
+const et = v => (v>0?"+":"")+v;
+
+/** Two bars on one scale, and what they add up to. */
+export function tarjetaBalance(b){
+  const max=Math.max(b.pide, b.meta||0, 1), w=v=>Math.min(100,v/max*100).toFixed(1);
+  const barra=(v,cls)=>`<div class="bar medidor"><i class="${cls}" style="width:${w(v)}%"></i>${
+    b.escala.filter(([,u])=>u<=max*1.001).map(([,u])=>`<s style="left:${w(u)}%"></s>`).join("")}</div>`;
+  const nom=PROP[b.prop].n.toLowerCase();
+  const falta=[b.faltaSenal>0?`${b.faltaSenal.toFixed(0)} UR de señal`:"",
+               b.faltaAndamio>0?`${b.faltaAndamio.toFixed(0)} UR de andamio`:""].filter(Boolean).join(" y ");
+  const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más. Hace falta subir la irrigación."
+    : b.tope==="hueso" ? "Frenada por hueso: no acompaña el tamaño. Hace falta subir la dureza."
+    : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
+    : !b.sig ? "Está en el máximo." : "";
+  return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
+    <div class="kv"><span>${g("senal","Señal recibida")}</span><b class="n-senal">${ur(b.pide)}</b></div>
+    ${barra(b.pide,b.dir<0?"baja":"")}
+    ${b.usa?`<div class="kv"><span>${g("andamio","Andamio recibido")}</span><b class="n-andamio">${ur(b.material)}</b></div>
+      ${barra(b.material,b.cubre<0.93?"hi":"")}
+      <div class="kv"><span>Cubre de la señal</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
+        b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
+     :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
+    <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
+      <b>${et(n)}</b>${u.toFixed(0)} UR</div>`).join("")}</div>
+    ${dice?`<div class="warn bad">${dice}</div>`:""}
+    ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
+      onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
+    ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
+    <div class="kv"><span>Medida clínica</span><b>${medida(b.prop,b.et).toFixed(0)}<span class="u">${PROP[b.prop].u} · 100 = sin tratar</span></b></div>
+    ${consejo(b)}
   </div></div>`;
+}
+
+/** What the physiologist adds: the same gap, turned into a formula. */
+function consejo(b){
+  const f=formulaVista();
+  if(corridaVista() || !f || !b.sig || b.tope) return "";
+  if(b.usa && !andamiosEn(f.partes,b.id).length){
+    const sirven=alcanzan(b.id,b.prop).mat.slice(0,3).map(([,r])=>r.n).join(", ");
+    return `<div class="leyenda">La mezcla no tenía ningún andamio que llegue acá. Sirven: ${esc(sirven)}.</div>`;
+  }
+  const e=quien("fisiologo");
+  if(!e && !G.sandbox) return `<div class="leyenda">Un fisiólogo en el plantel te calcula cuánto cambiar.</div>`;
+  const a=ajustar(f,b), quienDice=e?esc(e.nombre):"Cálculo";
+  if(!a) return `<div class="leyenda"><b>${quienDice}:</b> con esta mezcla no se llega a ${et(b.sig)}. Hace falta otra.</div>`;
+  const cambia=[a.dosis!==f.dosis?`dosis de ${f.dosis.toFixed(2)} a ${a.dosis.toFixed(2)} DP`:"",
+    a.tomas!==f.tomas?`tomas de ${f.tomas} a ${a.tomas}`:"",
+    ...Object.keys(a.partes).filter(k=>a.partes[k]!==f.partes[k])
+      .map(k=>`${CAT[k].n.toLowerCase()} de ${f.partes[k].toFixed(1)} a ${a.partes[k].toFixed(1)}`)].filter(Boolean);
+  return `<div class="consejo"><b>${quienDice}:</b> para llegar a ${et(b.sig)}, ${esc(cambia.join(" y "))}.
+      ${G.sujeto.cultivo?"":"Vale para este sujeto; otro puede responder distinto."}
+    <button class="gh" onclick="llevarAjuste('${b.id}|${b.prop}')">Llevar a la Mesa con el ajuste</button></div>`;
+}
+export function llevarAjuste(key){
+  const h=G.sujeto.historia[G.dia];
+  ponerFormula(ajustar(formulaVista(), balance(key,h.detalle[key],h.etapa[key]||0)));
+}
+
+/** Which reagent put in how much, as bars. */
+const aportes = cs => { const m=Math.max(...cs.map(([,v])=>Math.abs(v)));
+  return cs.map(([rx,v])=>`<div class="kv"><span>${esc(CAT[rx]?CAT[rx].n:rx)}</span>
+    <b class="${v<0?"baja":"sube"}">${v>0?"+":"−"}${Math.abs(v).toFixed(0)}<span class="u">UR</span></b></div>
+    <div class="bar"><i class="${v<0?"max":""}" style="width:${Math.abs(v)/m*100}%"></i></div>`).join(""); };
+
+/** Why a part moved. Every sentence is read off the model. */
+export function verCausa(key){
+  const s=G.sujeto, h=s.historia[G.dia], [id,prop]=key.split("|"), v=(h.etapa||{})[key]||0;
+  const d=(h.detalle||{})[key], nom=PROP[prop].n.toLowerCase(), p=PIEZA[SLOT[id].k];
+  // sources are kept as they stand now; the day on screen may be an earlier one
+  const cs=causas(s,key,d), and=origenAndamio(s,id), mia=buscadas(s,piezaVista()).has(id);
+  const titulo=`${nombreSlot(id)}: ${nom} ${et(v)}`;
+  if(!cs.length) return abrirHoja(titulo, `<p style="margin:0 0 8px">Esta prueba es anterior a que el informe anotara de dónde venía cada cambio.</p>
+    <button class="gh" onclick="verPieza('${id}')">Ver la pieza</button>`);
+  const [rx]=cs[0], r=CAT[rx];
+  const comun=Object.keys(p.tej).filter(t=>(r.af[t]||0)>0).sort((a,b)=>p.tej[b]*r.af[b]-p.tej[a]*r.af[a]);
+  const dir=d&&(d.pide===undefined?d.senal:d.pide)<0?-1:1, uno=umbralDe(id,prop,dir);
+  const todos=SLOTS.filter(x=>tieneProp(x.id,prop)).map(x=>[x.id,umbralDe(x.id,prop,dir)]).sort((a,b)=>a[1]-b[1]);
+  const medio=todos[Math.floor(todos.length/2)][1], grande=todos[todos.length-1];
+  const f=formulaVista();
+  abrirHoja(titulo, `
+    <p class="lbl" style="margin:0 0 3px">Qué lo movió</p>
+    ${aportes(cs)}
+    <p class="lbl" style="margin:11px 0 3px">Por qué llegó acá</p>
+    <p style="margin:0">${esc(r.n)} actúa sobre ${comun.map(t=>NOMBRE_TEJ[t]).join(" y ")}, y esta pieza es
+      ${comun.map(t=>`${Math.round(p.tej[t]*100)}% ${NOMBRE_TEJ[t]}`).join(" y ")}. Lo que ${mia?"le das":"se escapa de donde apuntaste"}
+      se reparte entre todo lo que esté hecho de lo mismo.</p>
+    <p class="lbl" style="margin:11px 0 3px">${v?"Por qué se movió":"Por qué no se movió"}</p>
+    <p style="margin:0">Acá la primera etapa pide ${uno.toFixed(0)} UR${d?` y recibió ${Math.abs(d.pide===undefined?d.senal:d.pide).toFixed(0)}`:""}.
+      ${uno<medio*0.9?`Es una pieza que cambia con poco: lo mismo en ${esc(nombreSlot(grande[0]).toLowerCase())} pide ${grande[1].toFixed(0)}.`
+       :uno>medio*1.1?"Es una pieza que pide más que la mayoría.":"Es lo que pide la mayoría de las piezas."}</p>
+    ${and.length&&NECESITA_ANDAMIO(prop,dir)?`<p class="lbl" style="margin:11px 0 3px">Andamio que recibió</p>${aportes(and)}`:""}
+    ${mia||!v?"":`<p class="lbl" style="margin:11px 0 3px">Cómo evitarlo</p>
+      <p style="margin:0">${[f&&!f.usaGuia?"Con guía de expresión, nueve de cada diez partes quedan en la pieza elegida.":"",
+        f&&f.via!=="local"?"Por vía local se escapa menos que por vía "+VIAS[f.via].n.toLowerCase()+".":"",
+        `También podés bajar ${esc(r.n.toLowerCase())} o cambiarlo por otro que no toque ${comun.map(t=>NOMBRE_TEJ[t]).join(" ni ")}.`].filter(Boolean).join(" ")}</p>`}
+    <button class="gh" style="margin-top:10px" onclick="verPieza('${id}')">Todo lo que mueve ${esc(nombreSlot(id).toLowerCase())}</button>`);
+}
+/** On the report's map a part explains what happened to it, if anything did. */
+export function verEnInforme(id){
+  const h=G.sujeto.historia[G.dia];
+  const ks=Object.keys(h.detalle||{}).filter(k=>k.split("|")[0]===id)
+    .sort((a,b)=>Math.abs(h.etapa[b]||0)-Math.abs(h.etapa[a]||0)||Math.abs(h.detalle[b].senal)-Math.abs(h.detalle[a].senal));
+  if(!ks.length) return verPieza(id);
+  if(ks.length===1) return verCausa(ks[0]);
+  abrirHoja(nombreSlot(id), ks.map(k=>`<div class="vd" onclick="verCausa('${k}')">
+    <b>${PROP[k.split("|")[1]].n} ${et(h.etapa[k]||0)}</b><i>Tocá para ver qué pasó</i></div>`).join(""));
+}
+
+/** Everything else the dose reached, even where nothing moved. */
+const filasOtras = (h, ks) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
+  ${ks.map(k=>{ const [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
+    return `<tr onclick="verCausa('${k}')"><td><span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i></td>
+      <td>${(b?d.pide:d.senal).toFixed(0)}</td>
+      <td class="${b&&b.usa&&b.cubre<0.93?"baja":""}">${b?(b.usa?b.material.toFixed(0):"no usa"):"—"}</td>
+      <td class="${v>0?"sube":v<0?"baja":""}">${et(v)}</td></tr>`; }).join("")}</table>`;
+const clavesOtras = (s,h) => { const mias=buscadas(s,piezaVista());
+  return Object.keys(h.detalle||{}).filter(k=>!mias.has(k.split("|")[0]))
+    .sort((a,b)=>Math.abs(h.etapa[b]||0)-Math.abs(h.etapa[a]||0)
+      || Math.abs(h.detalle[b].senal)-Math.abs(h.detalle[a].senal)); };
+export function verAlcance(){
+  const s=G.sujeto, h=s.historia[G.dia];
+  abrirHoja("Todo lo que alcanzó", filasOtras(h,clavesOtras(s,h)));
+}
+
+export function tabPropiedades(s,h){
+  const mias=buscadas(s,piezaVista()), D=h.detalle||{};
+  const claves=Object.keys(D).filter(k=>mias.has(k.split("|")[0]) && Math.abs(D[k].pide===undefined?D[k].senal:D[k].pide)>=1)
+    .sort((a,b)=>Math.abs(D[b].senal)-Math.abs(D[a].senal));
+  const otras=clavesOtras(s,h);
+  return `${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
+      return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(k.split("|")[0]))} · ${PROP[k.split("|")[1]].n.toLowerCase()}
+        <span>etapa ${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
+        <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")
+    :`<div class="card"><h3>Medidas</h3><div><div class="nada">Todavía no le llegó señal a la pieza.</div></div></div>`}
+  ${s.cultivo?"":`<div class="card"><h3>Otras piezas alcanzadas <span>${otras.length} · en UR</span></h3><div>
+    ${otras.length?filasOtras(h,otras.slice(0,6)):`<div class="nada">Ninguna de forma medible.</div>`}
+    ${otras.length>6?`<button class="gh" onclick="verAlcance()">Ver las ${otras.length}</button>`:""}
+    <div class="leyenda">Tocá una para ver qué reactivo fue y por qué llegó ahí.</div>
+  </div></div>`}`;
 }
 
 export function tabCualidades(s,h){

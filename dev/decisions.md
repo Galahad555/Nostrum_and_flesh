@@ -144,3 +144,10 @@ The owner chose to drop them. A pH error costs potency and money, nothing else.
 
 `main` is what nostrum.qrpirane.com serves, so work that sits on a branch does
 not exist for the owner. Verified work is pushed straight to `main`.
+
+### The report hides nothing
+
+Signal, scaffold, thresholds and which reagent delivered each UR are shown for
+dishes and people, free. The owner could not tell whether a shortage was large
+or small, nor why a finger treatment moved the tongue. What stays for sale is
+the arithmetic: the physiologist turns the gap into an adjusted formula.

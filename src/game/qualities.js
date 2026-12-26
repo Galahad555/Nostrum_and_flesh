@@ -16,13 +16,14 @@ const etQ = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
 /** How much of a part is muscle, bone, nerve — the weight it carries in a sum. */
 const tejQ = (id,t) => PIEZA[SLOT[id].k].tej[t]||0;
 const esMano = id => ["mano","dedosmano"].includes(SLOT[id].k);
+const esDedoMano = id => SLOT[id].k==="dedosmano";
 const esMiembro = id => ["brazo","antebrazo","mano","dedosmano","muslo","pantorrilla","pie","dedospie"]
   .includes(SLOT[id].k);
 
 export const CUALIDADES = [
- {k:"fuerza", n:"Fuerza", d:"Tensión que el cuerpo entero puede generar, pesada por la masa muscular de cada pieza."},
- {k:"destreza", n:"Destreza", d:"Lo que las manos pueden hacer: movilidad y sensibilidad, castigadas por el tamaño que se les fue de escala."},
- {k:"movilidad", n:"Movilidad", d:"Cuánto se mueve en general. El volumen de más y el hueso blando la bajan."},
+ {k:"fuerza", n:"Fuerza", d:"Tensión que el cuerpo entero puede generar, pesada por la masa muscular de cada pieza. Un músculo más grande suma, uno más chico resta."},
+ {k:"destreza", n:"Destreza", d:"Lo que las manos pueden hacer: dedos más largos, móviles y sensibles suman; dedos cortos o duros de mover restan. Una mano fuera de escala estorba."},
+ {k:"movilidad", n:"Movilidad", d:"Cuánto se mueve en general. La bajan el volumen de más, un miembro acortado y el hueso blando."},
  {k:"resistencia", n:"Resistencia", d:"Cuánto aguanta: riego, médula y corazón."},
  {k:"notoriedad", n:"Notoriedad", d:"Cuánto se le nota encima. Sube con cada desvío, según lo visible que sea la pieza."}
 ];
@@ -32,15 +33,16 @@ export function cualidades(s){
   let pesoF=0, pesoM=0;
   for(const sl of SLOTS){
     const id=sl.id, m=tejQ(id,"muscular");
-    if(m>0){ fuerza += etQ(s,id,"fuerza")*m; pesoF += m; }
+    if(m>0){ fuerza += (etQ(s,id,"fuerza") + etQ(s,id,"tamano")*0.35)*m; pesoF += m; }
     const mv = etQ(s,id,"movilidad"), tm = etQ(s,id,"tamano"), du = etQ(s,id,"dureza");
     if(esMiembro(id)){
-      // el volumen de mas estorba, y un hueso blando no deja moverse
-      movilidad += mv - Math.max(0,tm-1)*0.5 + Math.min(0,du)*0.4;
+      // el volumen de mas estorba, lo que falta tambien, y un hueso blando no deja moverse
+      movilidad += mv - Math.max(0,tm-1)*0.5 + Math.min(0,tm)*0.35 + Math.min(0,du)*0.4;
       pesoM += 1;
     }
     if(esMano(id))
-      destreza += mv*0.6 + etQ(s,id,"sensibilidad")*0.4 - Math.abs(tm)*0.5;
+      // largo de dedos suma y dedos cortos restan; la mano fuera de escala estorba
+      destreza += mv*0.6 + etQ(s,id,"sensibilidad")*0.4 + (esDedoMano(id) ? tm*0.7 : -Math.abs(tm)*0.4);
     notoriedad += Math.abs(etQ(s,id,"tamano"))*PIEZA[sl.k].vis*PROP.tamano.vis
                 + Math.abs(du)*PIEZA[sl.k].vis*PROP.dureza.vis
                 + Math.abs(etQ(s,id,"irrigacion"))*PIEZA[sl.k].vis*PROP.irrigacion.vis
@@ -48,7 +50,8 @@ export function cualidades(s){
   }
   resistencia = etQ(s,"vasos","irrigacion")*1.2 + etQ(s,"medula","irrigacion")*1.0
               + etQ(s,"corazon","fuerza")*0.8 - Math.abs(etQ(s,"corazon","tamano"))*0.6;
-  const r = x => Math.round(x*10)/10;
+  // away from zero on both sides, or losing would read smaller than gaining
+  const r = x => Math.sign(x)*Math.round(Math.abs(x)*10+1e-9)/10 || 0;
   return {
     fuerza:      r(pesoF?fuerza/pesoF*2.2:0),
     destreza:    r(destreza/2),
