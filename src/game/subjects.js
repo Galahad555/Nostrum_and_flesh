@@ -11,7 +11,7 @@
  */
 
 import { nuevoSujeto } from '../engine/subject.js';
-import { ORGANOS } from '../data/tissues.js';
+import { ORGANOS, cero } from '../data/tissues.js';
 import { PROP, nombreSlot } from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 
@@ -107,4 +107,36 @@ export function fichaSujeto(s, mio){
       <b class="pago">+${Math.round((bonoEntrega(s)-1)*100)}% por vascularización</b></div>`:""}
     ${rs.length?`<div class="kv"><span>Ya instalado</span><b>${rs.join(" · ")}</b></div>`:""}
   </div>`;
+}
+
+/**
+ * A culture is a sample of one part in a bioreactor, run accelerated. Thirty
+ * days of tissue time pass in two of calendar time, which is the whole point
+ * of it — but a dish is not a body. It has no liver to poison and no second
+ * part for the dose to spill into, so it cannot report either.
+ *
+ * A perfused chip, which is what a cultures technician sets up, carries
+ * miniature organ modules, so that one can report load.
+ */
+export function recortarCultivo(s){
+  for(const k of Object.keys(s.etapa))
+    if(k.split("|")[0] !== s.cultivo) delete s.etapa[k];
+  for(const k of Object.keys(s.detalle||{}))
+    if(k.split("|")[0] !== s.cultivo) delete s.detalle[k];
+  for(const h of s.historia){
+    for(const k of Object.keys(h.etapa))
+      if(k.split("|")[0] !== s.cultivo) delete h.etapa[k];
+    for(const k of Object.keys(h.medidas||{}))
+      if(k.split("|")[0] !== s.cultivo) delete h.medidas[k];
+    h.slots = (h.slots||[]).filter(id=>id===s.cultivo);
+    if(!s.chip){
+      h.carga = cero(); h.dano = cero(); h.crisis = [];
+      h.sumado = cero(); h.recuperado = cero(); h.prot = 0;
+    }
+  }
+  if(!s.chip){
+    s.carga = cero(); s.cargaPico = cero(); s.dano = cero(); s.crisis = []; s.sint = {};
+    s.log = (s.log||[]).filter(l=>!["sintoma","crisis","muerte"].includes(l.tipo));
+  }
+  s.vivo = true;
 }

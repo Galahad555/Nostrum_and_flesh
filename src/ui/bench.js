@@ -202,10 +202,12 @@ export function renderBanco(){
   <div class="card"><h3>Probar</h3><div>
     <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
-    <div class="leyenda" style="margin:7px 0 12px">${tiene("cultivos")&&G.sujetoSel
-      ? "Con el técnico de cultivos el ensayo corre sobre tejido de "+G.sujetoSel+". "
-      : ""}${g("seco","Cultivo de tejido")}: te da la corrida completa sin gastar un sujeto.
-      Probá acá todas las veces que quieras.</div>
+    <div class="leyenda" style="margin:7px 0 12px">${g("seco","Un cultivo")} de
+      <b>${esc(cortoSlot(G.guia).toLowerCase())}</b> corriendo acelerado: ves los 30 días completos
+      y en el calendario pasan ${DIAS_SECO}. ${tiene("cultivos")
+      ? "Tu técnico de cultivos usa un chip perfundido, así que también estima la carga de órganos"+
+        (G.sujetoSel?" y lo corre sobre tejido de "+G.sujetoSel:"")+"."
+      : "Un plato no tiene órganos ni el resto del cuerpo, así que no te va a decir qué cuesta ni qué más toca."}</div>
     <button class="go" onclick="ejecutar(false)"
       ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
       ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")

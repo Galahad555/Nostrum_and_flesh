@@ -140,3 +140,20 @@ circulating protector between calls and stops after `opc.hasta`. A test runs
 the same protocol whole and day by day and asserts the two are identical to
 within 1e-9, because that equivalence is the only thing making mid-treatment
 decisions safe.
+
+## The tissue assay
+
+It costs two days of calendar and reports thirty days of tissue, which reads
+as a bug until the game says why: the bioreactor runs accelerated. That is
+the whole reason the assay is worth having, so it is stated at the top of
+every assay report rather than left for the player to rationalise.
+
+What stops it being a free oracle is what a dish honestly cannot know. The
+culture holds one part — whichever the protocol was aimed at — so it reports
+nothing about what the dose does to the rest of the body. And it has no
+organs, so it reports no load, no crises and no symptoms. Both of those are
+exactly the risks that make committing a real subject a decision.
+
+A cultures technician sets up a perfused chip with miniature organ modules,
+which restores the load estimate. That is the clearest thing any of the six
+staff roles buys, and the reason to hire one early.

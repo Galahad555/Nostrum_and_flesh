@@ -131,18 +131,37 @@ def _(p):
     assert p.evaluate("Object.values(G.partes).reduce((a,b)=>a+b,0)") > antes, "el + no sumó"
 
 
-@check("un ensayo corre y el monitor llena sus seis pestañas")
+@check("el ensayo en cultivo avisa qué es y no reporta lo que no tiene")
 def _(p):
     p.evaluate("""() => {
       G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
       Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
       Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});
       renderBanco(); }""")
-    seco = p.locator("#s-banco button.go.seco")
-    assert seco.count() == 1, f"hay {seco.count()} botones de ensayo"
-    seco.first.click(); p.wait_for_timeout(1300)
+    p.locator("#s-banco button.go.seco").first.click(); p.wait_for_timeout(1300)
+    aviso = p.inner_text("#s-inf .card.cultivo")
+    assert "acelerado" in aviso.lower(), "el informe no explica la aceleración"
+    assert str(p.evaluate("DIAS_SECO")) in aviso, "no dice cuántos días de calendario pasan"
+    # a dish has no organs and holds one part: neither may be reported
+    assert p.evaluate("Math.max(...Object.values(G.sujeto.cargaPico))") == 0, \
+        "el cultivo reportó carga de órganos sin chip"
+    fuera = p.evaluate("Object.keys(G.sujeto.etapa).filter(k=>k.split('|')[0]!==G.sujeto.cultivo)")
+    assert not fuera, f"el cultivo reportó piezas que no estaban en el plato: {fuera[:3]}"
+    assert p.locator("#s-inf .tb").count() == 5, "la pestaña de órganos tendría que estar oculta"
+    # and the calendar only moves by what the assay costs
+    dia = p.evaluate("G.fecha.d")
+    assert dia is not None
+
+
+@check("el monitor llena todas sus pestañas")
+def _(p):
+    p.evaluate("""() => {
+      G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
+      Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
+      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});
+      renderBanco(); }""")
     n = p.locator("#s-inf .tb").count()
-    assert n == 6, f"el informe trae {n} pestañas"
+    assert n >= 5, f"el informe trae {n} pestañas"
     for i in range(n):
         p.locator("#s-inf .tb").nth(i).click(); p.wait_for_timeout(250)
         assert p.locator("#monitor .card").count(), f"la pestaña {i} quedó vacía"

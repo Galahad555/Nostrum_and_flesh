@@ -181,9 +181,12 @@ export function ejecutar(seco){
   if(seco){
     // with a cultures technician the assay runs on the subject's own tissue
     const real = tiene("cultivos") && G.sujetos.find(x=>x.cod===G.sujetoSel);
-    s = nuevoSujeto("TEJIDO",0,true); s.origen="cultivo";
+    s = nuevoSujeto("CULTIVO",0,true); s.origen="cultivo";
+    s.cultivo = G.guia;              // el plato contiene una sola pieza
+    s.chip = tiene("cultivos");      // el chip perfundido sí trae módulos de órgano
+    s.cod = "CULTIVO de "+cortoSlot(G.guia).toLowerCase();
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
-              s.reserva={...real.reserva}; s.cod="TEJIDO de "+real.cod; }
+              s.reserva={...real.reserva}; s.cod+=" · "+real.cod; }
   } else if(G.sandbox){
     s = G.sujetoSel ? G.sujetos.find(x=>x.cod===G.sujetoSel) : nuevoSujeto("PATRÓN",30,true);
     if(!G.sujetoSel){ s.origen="voluntario"; s.info=1; s.firmados=99; s.reservaOrig={...s.reserva}; }
@@ -193,7 +196,7 @@ export function ejecutar(seco){
   }
   preparar(s);
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
-  G.sujeto=s; G.seco=seco; G.dia=0; G.tab="vit"; G.evento=null; s.log=null;
+  G.sujeto=s; G.seco=seco; G.dia=0; G.tab="cue"; G.evento=null; s.log=null;
 
   const T = {s, partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
              dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
@@ -250,7 +253,9 @@ export function decidir(k){
 /** Close the books on a treatment. */
 export function terminar(){
   const T=G.enCurso; if(!T) return;
-  const s=T.s, log=s.log||[];
+  const s=T.s;
+  if(T.seco) recortarCultivo(s);
+  const log=s.log||[];
   G.log=log; G.dia=0; G.enCurso=null; G.evento=null;
   G.res = G.activo ? G.activo.cl.map(x=>x.chk(s,log)) : [];
   const ok = G.res.length ? G.res.every(r=>r[0]) : s.vivo;

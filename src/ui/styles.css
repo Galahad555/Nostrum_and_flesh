@@ -488,3 +488,5 @@ table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)
 
 /* a floor under the monitor, so switching tab does not make the page jump */
 #monitor{min-height:62vh}
+.card.cultivo>h3{background:#5b6372}
+.card.cultivo{border-color:#5b6372}

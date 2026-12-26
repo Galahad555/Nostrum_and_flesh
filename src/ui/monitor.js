@@ -11,6 +11,8 @@ let reloj = null;
 
 const TABS = [["cue","Cuerpo"],["pro","Medidas"],["cua","Lectura"],
               ["vit","Órganos"],["cmp","Mezcla"],["reg","Registro"]];
+/** A dish with no organ modules has nothing to show on the organ tab. */
+const tabsDe = s => TABS.filter(([k])=>!(k==="vit" && s.cultivo && !s.chip));
 
 /** Where each part sits on the figure. Systemic parts are listed below it. */
 const MAPA = {
@@ -66,8 +68,10 @@ export function tabCuerpo(s,h){
   const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
   return `<div class="card"><h3>Mapa corporal <span>día ${h.dia}</span></h3><div>
     ${mapa(h)}
-    <div class="leyenda">Verde es por encima de lo normal, rojo por debajo. Tocá una pieza
-      para ver sus propiedades y con qué se mueven.</div>
+    <div class="leyenda">${s.cultivo
+      ? "El resto del cuerpo aparece en cero porque no estaba en el plato, no porque no le pase nada."
+      : "Verde es por encima de lo normal, rojo por debajo."} Tocá una pieza para ver sus
+      propiedades y con qué se mueven.</div>
   </div></div>
   <div class="card"><h3>Qué cambió <span>${des.length}</span></h3><div>
     ${des.length?des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
@@ -176,6 +180,7 @@ export function renderInf(){
   const s=G.sujeto, H=s.historia, ult=H.length-1;
   if(G.dia===undefined||G.dia>ult) G.dia=0;
   $$("#s-inf").innerHTML=`
+    ${avisoCultivo(s)}
     ${tarjetaEvento()}
     <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
@@ -185,7 +190,7 @@ export function renderInf(){
         <button onclick="auto()">${reloj?"❚❚":"▶▶"}</button>
       </div>
       <input type="range" min="0" max="${ult}" value="${G.dia}" oninput="irDia(+this.value)">
-      <div class="rowtab">${TABS.map(([k,n])=>
+      <div class="rowtab">${tabsDe(s).map(([k,n])=>
         `<button class="tb ${G.tab===k?'on':''}" onclick="G.tab='${k}';pintar()">${n}</button>`).join("")}</div>
     </div></div>
     <div id="monitor"></div><div id="post"></div>`;
@@ -210,16 +215,35 @@ export function auto(){
 }
 export function pintar(){
   const s=G.sujeto, H=s.historia, h=H[G.dia], p=G.dia>0?H[G.dia-1]:null, ult=H.length-1;
+  if(!tabsDe(s).some(([k])=>k===G.tab)) G.tab="cue";
   const f={cue:tabCuerpo, pro:tabPropiedades, cua:tabCualidades,
            vit:tabVitales, cmp:tabCompuesto, reg:tabRegistro}[G.tab]||tabCuerpo;
   $$("#monitor").innerHTML=f(s,h,p);
+  const tabs=tabsDe(s);
   document.querySelectorAll("#s-inf .tb").forEach((b,i)=>
-    b.classList.toggle("on", TABS[i][0]===G.tab));
+    b.classList.toggle("on", tabs[i][0]===G.tab));
   $$("#post").innerHTML = G.enCurso
     ? `<div class="leyenda">El tratamiento está detenido en el día ${G.enCurso.dia}.
         Resolvé la tarjeta de arriba para que siga.</div>`
     : G.dia>=ult ? dictamen()
     : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
+}
+
+/** Says plainly what a culture run is, and what it is not. */
+export function avisoCultivo(s){
+  if(!s.cultivo) return "";
+  return `<div class="card cultivo"><h3>Ensayo en cultivo <span>${DIAS_SECO} días de laboratorio</span></h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">El biorreactor corre <b>acelerado</b>: los 30 días de
+    tejido que ves acá pasaron en ${DIAS_SECO} de calendario. Por eso sale casi nada y lo podés
+    repetir todas las veces que quieras.</p>
+    <div class="kv"><span>En el plato hay</span><b>${esc(nombreSlot(s.cultivo))}, y nada más</b></div>
+    <div class="kv"><span>Órganos</span><b>${s.chip
+      ? "chip perfundido: la carga es una estimación"
+      : "ninguno — un plato no tiene hígado"}</b></div>
+    <div class="leyenda">Lo que no está en el plato, el ensayo no lo puede ver: ni lo que la dosis
+      le hace al resto del cuerpo${s.chip?"":", ni lo que le cuesta a los órganos"}. Eso se averigua
+      en una persona${s.chip?"":", o contratando un técnico de cultivos"}.</div>
+  </div></div>`;
 }
 
 export function tarjetaEvento(){

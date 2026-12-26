@@ -495,6 +495,8 @@ table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)
 
 /* a floor under the monitor, so switching tab does not make the page jump */
 #monitor{min-height:62vh}
+.card.cultivo>h3{background:#5b6372}
+.card.cultivo{border-color:#5b6372}
 </style>
 </head>
 <body>
@@ -980,7 +982,7 @@ const GLOS = {
  UTX:["UTX · unidad de toxicidad","La unidad en que se mide el castigo a cada órgano. La reserva de cada sujeto también está en UTX: si la carga supera a la reserva, ese órgano falla. Un sujeto estándar arranca con unas 100 UTX de reserva por órgano, pero cada persona trae la suya."],
  ugml:["µg/mL · concentración","Cuánto compuesto hay circulando en ese tejido en ese momento. Sube de golpe con cada toma y después baja sola según la vida media. El pico de µg/mL de cada día es lo que determina el daño; el acumulado a lo largo del tiempo es lo que determina el efecto."],
  DP:["DP · dosis patrón","La unidad de cantidad administrada. 1 DP es la dosis de referencia del laboratorio para un reactivo. Cuando ponés un reactivo en 1,2 estás poniendo 1,2 dosis patrón de ese reactivo, y el multiplicador de la pauta escala todo el conjunto."],
- seco:["Ensayo en tejido","Una corrida completa sobre cultivo de tejido estándar en vez de una persona. Cuesta una fracción y solo dos días, no consume ningún sujeto y te devuelve la misma simulación de 30 días. Lo que no te da son los síntomas ni la variación del sujeto real: el tejido no es nadie en particular, así que una persona con sensibilidad alta o reserva baja se va a desviar de lo que viste acá."],
+ seco:["Ensayo en cultivo","Una muestra de una sola pieza en un biorreactor que corre acelerado: los 30 días de tejido que ves pasan en 2 de calendario, y por eso sale una fracción de lo que cuesta tratar a una persona. Repetilo todas las veces que quieras. Lo que no te puede decir es lo que no está en el plato: ni qué le hace la dosis al resto del cuerpo, ni qué le cuesta a los órganos, porque un cultivo no tiene hígado. Un técnico de cultivos monta un chip perfundido con módulos de órgano en miniatura, y ahí sí estima la carga. Y el tejido no es nadie en particular: una persona con sensibilidad alta o reserva baja se va a desviar de lo que viste acá."],
  banco:["Banco de síntesis","La pantalla donde armás el compuesto: elegís reactivos y sus cantidades, el pH al que los mezclás, por dónde se administra y cómo se reparte en el tiempo."],
  etapa:["Etapa","Cuánto avanzó un cambio en el cuerpo, de 0 a 4. <b>0</b> nada · <b>1</b> solo se ve en una radiografía · <b>2</b> un médico lo mide pero nadie lo nota mirando · <b>3</b> se nota si prestás atención · <b>4</b> se ve de lejos. Los contratos piden etapas concretas, y pasarse suele ser tan malo como no llegar."],
  exposicion:["Exposición acumulada","La cantidad total de señal que recibió una región del cuerpo a lo largo del tratamiento. Es lo que hace avanzar las etapas. Se acumula: diez dosis chicas suman casi lo mismo que una grande."],
@@ -2163,6 +2165,38 @@ function fichaSujeto(s, mio){
   </div>`;
 }
 
+/**
+ * A culture is a sample of one part in a bioreactor, run accelerated. Thirty
+ * days of tissue time pass in two of calendar time, which is the whole point
+ * of it — but a dish is not a body. It has no liver to poison and no second
+ * part for the dose to spill into, so it cannot report either.
+ *
+ * A perfused chip, which is what a cultures technician sets up, carries
+ * miniature organ modules, so that one can report load.
+ */
+function recortarCultivo(s){
+  for(const k of Object.keys(s.etapa))
+    if(k.split("|")[0] !== s.cultivo) delete s.etapa[k];
+  for(const k of Object.keys(s.detalle||{}))
+    if(k.split("|")[0] !== s.cultivo) delete s.detalle[k];
+  for(const h of s.historia){
+    for(const k of Object.keys(h.etapa))
+      if(k.split("|")[0] !== s.cultivo) delete h.etapa[k];
+    for(const k of Object.keys(h.medidas||{}))
+      if(k.split("|")[0] !== s.cultivo) delete h.medidas[k];
+    h.slots = (h.slots||[]).filter(id=>id===s.cultivo);
+    if(!s.chip){
+      h.carga = cero(); h.dano = cero(); h.crisis = [];
+      h.sumado = cero(); h.recuperado = cero(); h.prot = 0;
+    }
+  }
+  if(!s.chip){
+    s.carga = cero(); s.cargaPico = cero(); s.dano = cero(); s.crisis = []; s.sint = {};
+    s.log = (s.log||[]).filter(l=>!["sintoma","crisis","muerte"].includes(l.tipo));
+  }
+  s.vivo = true;
+}
+
 /* ====== src/game/storage.js ====== */
 /**
  * Save game. One slot in localStorage, best effort: a failure to persist
@@ -2681,10 +2715,12 @@ function renderBanco(){
   <div class="card"><h3>Probar</h3><div>
     <button class="go seco" onclick="ejecutar(true)" ${costoSeco()>G.caja?"disabled":""}>
       Ensayo en tejido · ${fmt(costoSeco())} · ${DIAS_SECO} días</button>
-    <div class="leyenda" style="margin:7px 0 12px">${tiene("cultivos")&&G.sujetoSel
-      ? "Con el técnico de cultivos el ensayo corre sobre tejido de "+G.sujetoSel+". "
-      : ""}${g("seco","Cultivo de tejido")}: te da la corrida completa sin gastar un sujeto.
-      Probá acá todas las veces que quieras.</div>
+    <div class="leyenda" style="margin:7px 0 12px">${g("seco","Un cultivo")} de
+      <b>${esc(cortoSlot(G.guia).toLowerCase())}</b> corriendo acelerado: ves los 30 días completos
+      y en el calendario pasan ${DIAS_SECO}. ${tiene("cultivos")
+      ? "Tu técnico de cultivos usa un chip perfundido, así que también estima la carga de órganos"+
+        (G.sujetoSel?" y lo corre sobre tejido de "+G.sujetoSel:"")+"."
+      : "Un plato no tiene órganos ni el resto del cuerpo, así que no te va a decir qué cuesta ni qué más toca."}</div>
     <button class="go" onclick="ejecutar(false)"
       ${(!G.sandbox&&(costo()>G.caja||!G.sujetoSel))?"disabled":""}>
       ${G.sandbox?"Correr sobre "+(G.sujetoSel||"el sujeto patrón")
@@ -2886,6 +2922,8 @@ let reloj = null;
 
 const TABS = [["cue","Cuerpo"],["pro","Medidas"],["cua","Lectura"],
               ["vit","Órganos"],["cmp","Mezcla"],["reg","Registro"]];
+/** A dish with no organ modules has nothing to show on the organ tab. */
+const tabsDe = s => TABS.filter(([k])=>!(k==="vit" && s.cultivo && !s.chip));
 
 /** Where each part sits on the figure. Systemic parts are listed below it. */
 const MAPA = {
@@ -2940,8 +2978,10 @@ function tabCuerpo(s,h){
   const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
   return `<div class="card"><h3>Mapa corporal <span>día ${h.dia}</span></h3><div>
     ${mapa(h)}
-    <div class="leyenda">Verde es por encima de lo normal, rojo por debajo. Tocá una pieza
-      para ver sus propiedades y con qué se mueven.</div>
+    <div class="leyenda">${s.cultivo
+      ? "El resto del cuerpo aparece en cero porque no estaba en el plato, no porque no le pase nada."
+      : "Verde es por encima de lo normal, rojo por debajo."} Tocá una pieza para ver sus
+      propiedades y con qué se mueven.</div>
   </div></div>
   <div class="card"><h3>Qué cambió <span>${des.length}</span></h3><div>
     ${des.length?des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
@@ -3045,6 +3085,7 @@ function renderInf(){
   const s=G.sujeto, H=s.historia, ult=H.length-1;
   if(G.dia===undefined||G.dia>ult) G.dia=0;
   $$("#s-inf").innerHTML=`
+    ${avisoCultivo(s)}
     ${tarjetaEvento()}
     <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
       <div class="scrub">
@@ -3054,7 +3095,7 @@ function renderInf(){
         <button onclick="auto()">${reloj?"❚❚":"▶▶"}</button>
       </div>
       <input type="range" min="0" max="${ult}" value="${G.dia}" oninput="irDia(+this.value)">
-      <div class="rowtab">${TABS.map(([k,n])=>
+      <div class="rowtab">${tabsDe(s).map(([k,n])=>
         `<button class="tb ${G.tab===k?'on':''}" onclick="G.tab='${k}';pintar()">${n}</button>`).join("")}</div>
     </div></div>
     <div id="monitor"></div><div id="post"></div>`;
@@ -3079,16 +3120,35 @@ function auto(){
 }
 function pintar(){
   const s=G.sujeto, H=s.historia, h=H[G.dia], p=G.dia>0?H[G.dia-1]:null, ult=H.length-1;
+  if(!tabsDe(s).some(([k])=>k===G.tab)) G.tab="cue";
   const f={cue:tabCuerpo, pro:tabPropiedades, cua:tabCualidades,
            vit:tabVitales, cmp:tabCompuesto, reg:tabRegistro}[G.tab]||tabCuerpo;
   $$("#monitor").innerHTML=f(s,h,p);
+  const tabs=tabsDe(s);
   document.querySelectorAll("#s-inf .tb").forEach((b,i)=>
-    b.classList.toggle("on", TABS[i][0]===G.tab));
+    b.classList.toggle("on", tabs[i][0]===G.tab));
   $$("#post").innerHTML = G.enCurso
     ? `<div class="leyenda">El tratamiento está detenido en el día ${G.enCurso.dia}.
         Resolvé la tarjeta de arriba para que siga.</div>`
     : G.dia>=ult ? dictamen()
     : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
+}
+
+/** Says plainly what a culture run is, and what it is not. */
+function avisoCultivo(s){
+  if(!s.cultivo) return "";
+  return `<div class="card cultivo"><h3>Ensayo en cultivo <span>${DIAS_SECO} días de laboratorio</span></h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">El biorreactor corre <b>acelerado</b>: los 30 días de
+    tejido que ves acá pasaron en ${DIAS_SECO} de calendario. Por eso sale casi nada y lo podés
+    repetir todas las veces que quieras.</p>
+    <div class="kv"><span>En el plato hay</span><b>${esc(nombreSlot(s.cultivo))}, y nada más</b></div>
+    <div class="kv"><span>Órganos</span><b>${s.chip
+      ? "chip perfundido: la carga es una estimación"
+      : "ninguno — un plato no tiene hígado"}</b></div>
+    <div class="leyenda">Lo que no está en el plato, el ensayo no lo puede ver: ni lo que la dosis
+      le hace al resto del cuerpo${s.chip?"":", ni lo que le cuesta a los órganos"}. Eso se averigua
+      en una persona${s.chip?"":", o contratando un técnico de cultivos"}.</div>
+  </div></div>`;
 }
 function tarjetaEvento(){
   const e=G.evento; if(!e) return "";
@@ -3312,9 +3372,12 @@ function ejecutar(seco){
   if(seco){
     // with a cultures technician the assay runs on the subject's own tissue
     const real = tiene("cultivos") && G.sujetos.find(x=>x.cod===G.sujetoSel);
-    s = nuevoSujeto("TEJIDO",0,true); s.origen="cultivo";
+    s = nuevoSujeto("CULTIVO",0,true); s.origen="cultivo";
+    s.cultivo = G.guia;              // el plato contiene una sola pieza
+    s.chip = tiene("cultivos");      // el chip perfundido sí trae módulos de órgano
+    s.cod = "CULTIVO de "+cortoSlot(G.guia).toLowerCase();
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
-              s.reserva={...real.reserva}; s.cod="TEJIDO de "+real.cod; }
+              s.reserva={...real.reserva}; s.cod+=" · "+real.cod; }
   } else if(G.sandbox){
     s = G.sujetoSel ? G.sujetos.find(x=>x.cod===G.sujetoSel) : nuevoSujeto("PATRÓN",30,true);
     if(!G.sujetoSel){ s.origen="voluntario"; s.info=1; s.firmados=99; s.reservaOrig={...s.reserva}; }
@@ -3324,7 +3387,7 @@ function ejecutar(seco){
   }
   preparar(s);
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
-  G.sujeto=s; G.seco=seco; G.dia=0; G.tab="vit"; G.evento=null; s.log=null;
+  G.sujeto=s; G.seco=seco; G.dia=0; G.tab="cue"; G.evento=null; s.log=null;
 
   const T = {s, partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
              dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
@@ -3381,7 +3444,9 @@ function decidir(k){
 /** Close the books on a treatment. */
 function terminar(){
   const T=G.enCurso; if(!T) return;
-  const s=T.s, log=s.log||[];
+  const s=T.s;
+  if(T.seco) recortarCultivo(s);
+  const log=s.log||[];
   G.log=log; G.dia=0; G.enCurso=null; G.evento=null;
   G.res = G.activo ? G.activo.cl.map(x=>x.chk(s,log)) : [];
   const ok = G.res.length ? G.res.every(r=>r[0]) : s.vivo;
