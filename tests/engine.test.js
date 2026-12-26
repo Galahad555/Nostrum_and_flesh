@@ -159,3 +159,46 @@ test('what shows to the eye depends on the part, not only the stage', () => {
   assert.ok(visibleDesde('nariz', 'tamano') < visibleDesde('columna', 'tamano'));
   assert.equal(visibleDesde('cerebro', 'movilidad'), 9);
 });
+
+test('what the catalogue quotes is what the engine delivers', () => {
+  // the vademecum used to print the axis direction times a normalised share,
+  // which came out as a flat +-1.00 for almost everything and quietly threw
+  // the per-axis weight away. The figure has to be a real quantity in UR.
+  const rinde = (clave, id, prop) => {
+    const r = CAT[clave];
+    const s = nuevoSujeto('CALCULO', 30, true);
+    tratar(s, { [clave]: 1 }, (r.ph[0] + r.ph[1]) / 2, 'local', [0], 1, id, 0.9, 30, {});
+    return s.auc[`${id}|${prop}`] || 0;
+  };
+
+  const activos = Object.entries(CAT)
+    .filter(([, r]) => r.mec === 'activo' && r.ejes.some(([p]) => p === 'tamano'))
+    .map(([k]) => [k, rinde(k, 'dedosmano:i', 'tamano')])
+    .filter(([, v]) => Math.abs(v) > 0.05);
+
+  assert.ok(activos.length >= 5, 'too few reagents reach a finger to compare');
+  const magnitudes = new Set(activos.map(([, v]) => Math.abs(v).toFixed(2)));
+  assert.ok(magnitudes.size > 2,
+    `every reagent yields the same figure (${[...magnitudes]}) — that is a readout bug, not a model`);
+  assert.ok(activos.some(([, v]) => v > 0) && activos.some(([, v]) => v < 0),
+    'both directions have to be represented');
+
+  // the figure has to track the declared axis weight, which the old one ignored
+  const dos = CAT.clenbuterol.ejes.find(([p]) => p === 'tamano');
+  assert.equal(dos[1], -1);
+  assert.ok(dos[2] < 1, 'clenbuterol moves size as a secondary axis');
+  assert.ok(rinde('clenbuterol', 'muslo:i', 'tamano') < 0);
+});
+
+test('a longer half-life delivers more exposure from the same dose', () => {
+  // same tissue, same axis, same direction: only vm and potency differ
+  const uno = (clave) => {
+    const r = CAT[clave];
+    const s = nuevoSujeto('X', 30, true);
+    tratar(s, { [clave]: 1 }, (r.ph[0] + r.ph[1]) / 2, 'local', [0], 1, 'oseo' in CAT[clave].af ? 'craneo' : 'craneo', 0.9, 30, {});
+    return Math.abs(s.auc['craneo|dureza'] || 0);
+  };
+  // alendronate (vm 96) against calcitriol (vm 30), both hardening bone
+  assert.ok(uno('alendronato') > uno('calcitriol'),
+    'the long-acting one should accumulate more from a single dose');
+});

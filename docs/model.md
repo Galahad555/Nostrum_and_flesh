@@ -206,3 +206,15 @@ Five figures are derived from the parts and stored nowhere: strength,
 dexterity, mobility, endurance and conspicuousness. They cannot be set
 directly. They are what a client reads, and what tells the player whether a
 treatment added capability or took it away.
+
+
+## What the catalogue quotes
+
+The vademecum reports, for each reagent on each part and property, how much
+one standard dose delivers, in UR. That figure is produced by running the
+engine — one dose of the reagent alone, guided into that part, at the middle
+of its own pH window — and not by a formula written alongside it. The two
+cannot drift apart, and a test asserts that the figures differ across
+reagents, which is what caught the readout bug this replaced: it printed the
+axis direction multiplied by a normalised share, so almost everything came out
+as a flat 1.00 and the per-axis weight was silently discarded.

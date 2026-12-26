@@ -117,6 +117,9 @@ export const tieneProp = (id,prop) =>
 /** Signal needed per stage, before the part's own scale. */
 export const UMBRAL = [55, 135, 250, 410];
 
+/** The reference protocol the catalogue quotes against: four standard doses. */
+export const ETAPA_REF = 4;
+
 /**
  * Destroying is cheaper than building, and the model should say so.
  * Multiplies the thresholds when a property is pushed the negative way.

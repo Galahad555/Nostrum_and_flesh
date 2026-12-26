@@ -470,6 +470,10 @@ table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
 table.izq th{text-align:left;color:var(--faint);font-weight:400;font-size:10px;padding:3px 4px}
 table.izq{width:100%;border-collapse:collapse;font-size:11px}
 table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)}
+.rend{display:flex;align-items:baseline;gap:6px;font-size:11px;padding:2px 0;color:var(--dim)}
+.rend span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rend b{color:var(--bone);white-space:nowrap}
+.rend i{flex:0 0 auto;font-style:normal;font-size:9.5px;color:var(--faint);min-width:64px;text-align:right}
 </style>
 </head>
 <body>
@@ -632,6 +636,9 @@ const tieneProp = (id,prop) =>
 
 /** Signal needed per stage, before the part's own scale. */
 const UMBRAL = [55, 135, 250, 410];
+
+/** The reference protocol the catalogue quotes against: four standard doses. */
+const ETAPA_REF = 4;
 
 /**
  * Destroying is cheaper than building, and the model should say so.
@@ -2495,8 +2502,17 @@ function fichaRx(k){
   const tej=Object.entries(r.af).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   return `<div class="det">
     ${r.ejes?`<div class="kv"><span>Mueve</span><b>${r.ejes.map(([p,d,w])=>
-      `${PROP[p].n.toLowerCase()} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>`
-    :`<div class="kv"><span>Función</span><b>${r.mec}</b></div>`}
+      `${PROP[p].n.toLowerCase()} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>
+      ${r.ejes.filter(([p])=>tieneProp(G.guia,p)).map(([p])=>{
+        const v=rendimiento(k,G.guia,p);
+        return `<div class="kv"><span>En ${esc(cortoSlot(G.guia).toLowerCase())}, ${PROP[p].n.toLowerCase()}</span>
+          <b class="${v<0?'baja':'sube'}">${v>0?"+":"−"}${Math.abs(v).toFixed(1)}<span class="u">UR por DP</span></b></div>`}).join("")}`
+    :r.mec==="andamio"||r.mec==="potenciador"
+      ? `<div class="kv"><span>Función</span><b>${r.mec}</b></div>
+         <div class="kv"><span>En ${esc(cortoSlot(G.guia).toLowerCase())}</span><b>${
+         r.mec==="potenciador" ? "×"+multDe(rendimiento(k,G.guia)).toFixed(2)
+         : rendimiento(k,G.guia).toFixed(1)+' <span class="u">UR de material por DP</span>'}</b></div>`
+      : `<div class="kv"><span>Función</span><b>${r.mec}</b></div>`}
     ${tej.length?`<div class="kv"><span>Llega a</span><b>${tej.map(([t,v])=>
       `${NOMBRE_TEJ[t]} ${v.toFixed(2)}`).join(" · ")}</b></div>`:""}
     <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}</b></div>
@@ -2707,14 +2723,45 @@ function tarjetaBarrido(){
 }
 
 /* ---------- vademécum ---------- */
+/**
+ * What one standard dose of a reagent actually delivers to one property of
+ * one part, in UR.
+ *
+ * This is not a formula written beside the engine: it runs the engine. One
+ * dose of the reagent alone, injected into that part with the guide on, at
+ * the middle of its own pH window so degradation does not distort the
+ * comparison. Whatever comes out is what the catalogue reports, so the
+ * figure cannot drift away from what the game does.
+ */
+const CACHE_REND = new Map();
+function rendimiento(k, id, prop){
+  const clave = k+"|"+id+"|"+(prop||"");
+  if(CACHE_REND.has(clave)) return CACHE_REND.get(clave);
+  const r = CAT[k];
+  const s = nuevoSujeto("CALCULO", 30, true);
+  tratar(s, {[k]:1}, (r.ph[0]+r.ph[1])/2, "local", [0], 1, id, 0.9, 30, {});
+  const v = r.mec==="andamio"     ? (s.auc[id+"|and"]||0)
+          : r.mec==="potenciador" ? (s.auc[id+"|pot"]||0)
+          : (s.auc[id+"|"+prop]||0);
+  CACHE_REND.set(clave, v);
+  return v;
+}
+/** The multiplier a potentiator reaches at that exposure. */
+const multDe = auc => 1 + POT_MAX*(1-Math.exp(-auc/POT_ESCALA));
 function alcanzan(id, prop){
   const out={act:[],mat:[],amp:[]};
   for(const [k,r] of Object.entries(CAT)){
-    const f=fraccion(r.af,id,prop), a=alcance(r.af,id);
-    if(r.mec==="activo" && f>0 && r.ejes.some(e=>e[0]===prop))
-      out.act.push([k,r,f*r.ejes.find(e=>e[0]===prop)[1]]);
-    else if(r.mec==="andamio" && a>0) out.mat.push([k,r,a]);
-    else if(r.mec==="potenciador" && a>0) out.amp.push([k,r,a]);
+    if(r.mec==="activo"){
+      if(!r.ejes.some(e=>e[0]===prop)) continue;
+      const v=rendimiento(k,id,prop);
+      if(Math.abs(v)>0.05) out.act.push([k,r,v]);
+    } else if(r.mec==="andamio" && NECESITA_ANDAMIO(prop,1)){
+      const v=rendimiento(k,id);
+      if(v>0.05) out.mat.push([k,r,v]);
+    } else if(r.mec==="potenciador"){
+      const v=rendimiento(k,id);
+      if(v>0.05) out.amp.push([k,r,v]);
+    }
   }
   out.act.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
   out.mat.sort((a,b)=>b[2]-a[2]); out.amp.sort((a,b)=>b[2]-a[2]);
@@ -2739,10 +2786,17 @@ function verPieza(id){
 function verEje(id, prop){
   const {act,mat,amp}=alcanzan(id,prop);
   const pr=PROP[prop];
-  const lista=(t,arr,signo)=>arr.length?`<p class="lbl" style="margin:10px 0 3px">${t}</p>`+
-    arr.slice(0,8).map(([k,r,v])=>`<div style="font-size:11px;padding:2px 0;color:var(--dim)">
-      ${esc(r.n)}<span style="float:right;color:${signo&&v<0?'var(--blood)':'var(--bone)'}">${
-      signo?(v>0?"↑":"↓")+" "+Math.abs(v).toFixed(2):v.toFixed(2)}</span></div>`).join(""):"";
+  const u=(t,arr,como)=>arr.length?`<p class="lbl" style="margin:10px 0 3px">${t}</p>`+
+    arr.slice(0,8).map(([k,r,v])=>{
+      const et=como==="eje" ? etapaDe(v*ETAPA_REF, id, prop) : 0;
+      const txt = como==="amp" ? "×"+multDe(v).toFixed(2)
+        : como==="mat" ? Math.abs(v).toFixed(1)+" UR"
+        : (v>0?"↑":"↓")+" "+Math.abs(v).toFixed(1)+" UR";
+      return `<div class="rend">
+        <span>${esc(r.n)}</span>
+        <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
+        ${como==="eje"?`<i>${et?`${Math.abs(et)>0?(et>0?"+":"")+et:""} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
+      </div>`}).join(""):"";
   $("#sh-t").textContent=`${nombreSlot(id)} · ${pr.n.toLowerCase()}`;
   $("#sh-b").innerHTML=`
     <p style="margin:0 0 9px">${esc(pr.d)}</p>
@@ -2757,7 +2811,11 @@ function verEje(id, prop){
         ? "nunca, solo en un análisis" : "etapa ±"+visibleDesde(id,prop)}</b></div>
       ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span><b>hace falta andamio</b></div>`:""}
     </div>
-    ${lista("Lo mueven",act,1)}${NECESITA_ANDAMIO(prop,1)?lista("Material",mat):""}${lista("Lo amplifican",amp)}`;
+    ${u("Lo mueven",act,"eje")}${NECESITA_ANDAMIO(prop,1)?u("Material",mat,"mat"):""}${u("Lo amplifican",amp,"amp")}
+    <div class="leyenda">Cada número es lo que rinde <b>una dosis estándar del reactivo solo</b>,
+      inyectada acá con guía y al pH que más le conviene. Sale de correr el motor, no de una tabla:
+      es exactamente lo que va a pasar. En una mezcla real rinde menos, porque la dosis se reparte
+      entre todo lo que haya en el vaso.</div>`;
   $("#sheet").classList.add("on");
 }
 function verVademecum(){

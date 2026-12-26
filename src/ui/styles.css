@@ -463,3 +463,7 @@ table.cmp td.up{color:var(--blood)} table.cmp td.dn{color:var(--phos)}
 table.izq th{text-align:left;color:var(--faint);font-weight:400;font-size:10px;padding:3px 4px}
 table.izq{width:100%;border-collapse:collapse;font-size:11px}
 table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)}
+.rend{display:flex;align-items:baseline;gap:6px;font-size:11px;padding:2px 0;color:var(--dim)}
+.rend span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rend b{color:var(--bone);white-space:nowrap}
+.rend i{flex:0 0 auto;font-style:normal;font-size:9.5px;color:var(--faint);min-width:64px;text-align:right}
