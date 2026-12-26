@@ -21,17 +21,26 @@ const tabsDe = s => TABS.filter(([k])=>
 const MAPA = {
  "craneo":[94,8,32,24,10], "oreja:i":[83,16,9,15,4], "oreja:d":[128,16,9,15,4],
  "ojo:i":[99,22,8,6,2], "ojo:d":[113,22,8,6,2], "nariz":[105,31,10,10,3],
- "mandibula":[96,43,28,11,4], "lengua":[104,56,12,6,3],
+ "mandibula":[96,43,28,11,4], "lengua":[104,58,12,5,2],
  "cuello":[101,63,18,10,3], "torax":[84,75,52,44,8], "columna":[105,75,10,62,4],
  "abdomen":[88,121,44,28,7],
  "brazo:i":[62,79,18,38,8], "brazo:d":[140,79,18,38,8],
  "antebrazo:i":[64,119,14,34,6], "antebrazo:d":[142,119,14,34,6],
  "mano:i":[61,155,20,16,6], "mano:d":[139,155,20,16,6],
- "dedosmano:i":[61,173,20,12,4], "dedosmano:d":[139,173,20,12,4],
+ "pulgar:i":[57,166,4,9,2],   "pulgar:d":[159,166,4,9,2],
+ "indice:i":[61.5,173,3.6,12,2],  "indice:d":[139.5,173,3.6,12,2],
+ "mayor:i":[65.6,173,3.6,13,2],   "mayor:d":[143.6,173,3.6,13,2],
+ "anular:i":[69.7,173,3.6,12,2],  "anular:d":[147.7,173,3.6,12,2],
+ "menique:i":[73.8,173,3.4,10,2], "menique:d":[151.8,173,3.4,10,2],
  "muslo:i":[87,153,21,44,8], "muslo:d":[112,153,21,44,8],
  "pantorrilla:i":[89,199,17,42,7], "pantorrilla:d":[114,199,17,42,7],
  "pie:i":[85,243,21,14,5], "pie:d":[114,243,21,14,5],
- "dedospie:i":[85,259,21,9,3], "dedospie:d":[114,259,21,9,3]
+ "gordo:i":[85,259,6,9,2],   "gordo:d":[129,259,6,9,2],
+ "dedo2:i":[91.5,259,3.4,8,2],  "dedo2:d":[125.1,259,3.4,8,2],
+ "dedo3:i":[95.3,259,3.4,7.5,2],"dedo3:d":[121.3,259,3.4,7.5,2],
+ "dedo4:i":[99.1,259,3.4,7,2],  "dedo4:d":[117.5,259,3.4,7,2],
+ "dedo5:i":[102.9,259,3.1,6,2], "dedo5:d":[114.4,259,3.1,6,2],
+ "dientes":[103,52,14,4,1]
 };
 
 /** The strongest deviation on a part, which is what the map colours by. */
@@ -258,12 +267,29 @@ export function verEnInforme(id){
 }
 
 /** Everything else the dose reached, even where nothing moved. */
-const filasOtras = (h, ks) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
-  ${ks.map(k=>{ const [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
-    return `<tr onclick="verCausa('${k}')"><td><span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i></td>
+const filasOtras = (h, ks, fam) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
+  ${ks.map((kk,i)=>{ const k=fam?kk.k:kk, [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
+    const cab = fam&&kk.n ? `<span class="g">${esc(kk.n)}</span><i>${PROP[prop].n.toLowerCase()} · ${kk.c} piezas</i>`
+      : `<span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i>`;
+    return `<tr onclick="verCausa('${k}')"><td>${cab}</td>
       <td>${(b?d.pide:d.senal).toFixed(0)}</td>
       <td class="${b&&b.usa&&b.cubre<0.93?"baja":""}">${b?(b.usa?b.material.toFixed(0):"no usa"):"—"}</td>
       <td class="${v>0?"sube":v<0?"baja":""}">${et(v)}</td></tr>`; }).join("")}</table>`;
+/**
+ * The preview of everything else the dose reached. Ten toes moving the same
+ * way is one row, not ten: with 54 slots a systemic dose fills the first page
+ * with one family and the reader never gets to the part that matters. The full
+ * table (Ver las N) still lists every slot, one by one.
+ */
+const agrupadas = (h, ks) => {
+  const fam=new Map();
+  for(const k of ks){ const [id,prop]=k.split("|");
+    const g=PIEZA[SLOT[id].k].gr+"|"+prop; fam.set(g,[...(fam.get(g)||[]),k]); }
+  const out=[];
+  for(const [g,ms] of fam) out.push(ms.length>=3 ? {k:ms[0], n:g.split("|")[0], c:ms.length} : {k:ms[0]});
+  for(const [g,ms] of fam) if(ms.length<3) for(const k of ms.slice(1)) out.push({k});
+  return out.sort((a,b)=>Math.abs(h.etapa[b.k]||0)-Math.abs(h.etapa[a.k]||0));
+};
 const clavesOtras = (s,h) => { const mias=buscadas(s,piezaVista());
   return Object.keys(h.detalle||{}).filter(k=>!mias.has(k.split("|")[0]))
     .sort((a,b)=>Math.abs(h.etapa[b]||0)-Math.abs(h.etapa[a]||0)
@@ -289,8 +315,8 @@ export function tabPropiedades(s,h){
         <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")
     :`<div class="card"><h3>Medidas</h3><div><div class="nada">Todavía no le llegó señal a la pieza.</div></div></div>`}
   ${s.cultivo?"":`<div class="card"><h3>Otras piezas alcanzadas <span>${otras.length} · en UR</span></h3><div>
-    ${otras.length?filasOtras(h,otras.slice(0,6)):`<div class="nada">Ninguna de forma medible.</div>`}
-    ${otras.length>6?`<button class="gh" onclick="verAlcance()">Ver las ${otras.length}</button>`:""}
+    ${otras.length?filasOtras(h,agrupadas(h,otras).slice(0,6),true):`<div class="nada">Ninguna de forma medible.</div>`}
+    ${otras.length>6?`<button class="gh" onclick="verAlcance()">Ver las ${otras.length}, una por una</button>`:""}
     <div class="leyenda">Tocá una para ver qué reactivo fue y por qué llegó ahí.</div>
   </div></div>`}`;
 }

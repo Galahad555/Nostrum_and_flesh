@@ -13,8 +13,8 @@ import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
 
 export const CONTRATOS = [
  {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000, calor:0, nivel:1,
-  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere los dedos más largos para volver a tocar. Firmó todo.",
-  cl:[CL.minimo("dedosmano:i","tamano",2), CL.plazo(25)]},
+  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Lo que lo frena es el meñique: con medio centímetro más vuelve a llegar al traste. Firmó todo.",
+  cl:[CL.minimo("menique:i","tamano",2), CL.plazo(25)]},
 
  {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:250000, calor:0, nivel:1,
   txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
@@ -27,7 +27,7 @@ export const CONTRATOS = [
 
  {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:640000, calor:2, nivel:3,
   txt:"Lo mismo que el luthier, pero este sujeto sigue trabajando de cara al público. No puede notársele nada.",
-  cl:[CL.objetivo("dedosmano:d","tamano",2), CL.sinVisibles([["dedosmano:d","tamano"]]),
+  cl:[CL.objetivo("indice:d","tamano",2), CL.sinVisibles([["indice:d","tamano"]]),
       CL.notoriedad(2.0), CL.plazo(22), CL.integridad(55)]},
 
  {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:980000, calor:4, nivel:4,

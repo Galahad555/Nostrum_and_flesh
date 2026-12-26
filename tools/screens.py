@@ -75,7 +75,7 @@ def main():
         # two dishes and a person at once, so the lists have something to show
         pg.evaluate("""() => { tomar(0); lanzar(true); G.guia='nariz'; lanzar(true);
           const s=nuevoCandidato('voluntario'); G.sujetos.push(s); G.sujetoSel=s.cod;
-          Object.assign(G,{guia:'dedosmano:i',usaGuia:true,dosis:1.6}); lanzar(false); avanzarDia(); }""")
+          Object.assign(G,{guia:'indice:i',usaGuia:true,dosis:1.6}); lanzar(false); avanzarDia(); }""")
         app(pg, "s-pruebas")
         tomar(pg, "07-pruebas")
         pg.locator("#s-pruebas .run").last.click()

@@ -57,8 +57,10 @@ These came from the project owner and hold for every change.
 
 Enough to orient; `docs/model.md` has the arithmetic.
 
-- The body is **26 parts** (`PIEZAS`) made of **10 tissues**, expanded to **37
-  slots** (`SLOTS`) because eleven parts are paired left/right.
+- The body is **35 parts** (`PIEZAS`) made of **10 tissues**, expanded to **54
+  slots** (`SLOTS`) because twenty-one parts are paired left/right. Every digit
+  is its own part — thumb, index, middle, ring, little, and the five toes — so
+  a job can ask for one finger and not the hand. Teeth are one part, not 32.
 - **6 properties** (`PROPIEDADES`): `tamano`, `dureza`, `fuerza`, `movilidad`,
   `sensibilidad`, `irrigacion`. A part *has* a property when their tissues
   overlap. Each (slot, property) carries a **signed, continuous magnitude** with
@@ -140,7 +142,7 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 52 model tests
+npm test                                      # 55 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
 python3 tools/clickthrough.py                 # 28 real-tap checks, at 375 px
@@ -226,6 +228,13 @@ EOF
 - **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
   Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.
+- **54 slots means anything that lists parts has to group.** A systemic dose
+  moves thirty of them; the Registro collapses a family that moved together,
+  and the report's preview shows one row per family. A new list of parts needs
+  the same treatment or it becomes a wall of toes.
+- **`aligerar` prunes readings before detail**, not after: with continuous
+  magnitudes every slot has a reading, so pruning detail first keeps all of it
+  and a single run weighs a megabyte.
 
 ## Open threads
 
@@ -234,6 +243,8 @@ EOF
   owner raised it as something that could happen, not as something needed yet.
   It would mean a per-subject set of slots, and every screen that walks `SLOTS`
   would have to ask the subject first.
+- **Teeth are one part.** Per-tooth would be 32 slots; the owner asked whether
+  it is worth it and the answer is parked, not decided.
 - **There are no lungs.** `ORGANOS` has liver, kidney, immune, nervous and
   heart, so a smoker pays in heart and immune system. Adding a lung means a
   `carga` entry on every reagent that deserves one.

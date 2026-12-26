@@ -862,6 +862,9 @@ const PIEZAS = [
  {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25, med:["largo fuera de la boca",4.5,"cm"]},
  {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60, med:["diámetro",24.0,"mm"]},
  {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
+ /* Los dientes van como una pieza sola: treinta y dos piezas separadas serian
+    treinta y dos slots para una diferencia que nadie pide todavia. */
+ {k:"dientes",    n:"Dientes",      gr:"Cabeza", tej:{oseo:.78,dermico:.22}, esc:.28, vis:.85, med:["alto de los incisivos",10.5,"mm"]},
 
  {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
  {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60, med:["contorno",96.0,"cm"]},
@@ -871,12 +874,23 @@ const PIEZAS = [
  {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80, med:["contorno",32.0,"cm"]},
  {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80, med:["contorno",27.0,"cm"]},
  {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90, med:["largo",19.0,"cm"]},
- {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90, med:["largo del dedo mayor",8.0,"cm"]},
+ /* Un dedo es un dedo: el indice y el pulgar no son la misma pieza, y un
+    encargo que pide el menique no pide los cinco. Cada uno lleva su escala
+    (un menique mueve con menos senal que un pulgar) y su propio largo. */
+ {k:"pulgar",     n:"Pulgar",       c:"Pulgar",  gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.50,oseo:.33,nervioso:.17}, esc:.090, vis:.90, med:["largo",6.0,"cm"]},
+ {k:"indice",     n:"Dedo índice",  c:"Índice",  gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.080, vis:.90, med:["largo",7.5,"cm"]},
+ {k:"mayor",      n:"Dedo mayor",   c:"Mayor",   gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.085, vis:.90, med:["largo",8.0,"cm"]},
+ {k:"anular",     n:"Dedo anular",  c:"Anular",  gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.56,oseo:.29,nervioso:.15}, esc:.070, vis:.88, med:["largo",7.4,"cm"]},
+ {k:"menique",    n:"Dedo meñique", c:"Meñique", gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.58,oseo:.27,nervioso:.15}, esc:.055, vis:.86, med:["largo",5.8,"cm"]},
 
  {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50, med:["contorno",56.0,"cm"]},
  {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60, med:["contorno",37.0,"cm"]},
  {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30, med:["largo",26.0,"cm"]},
- {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15, med:["largo del dedo gordo",5.0,"cm"]},
+ {k:"gordo",      n:"Dedo gordo",   c:"Gordo",    gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.52,oseo:.48}, esc:.090, vis:.18, med:["largo",5.0,"cm"]},
+ {k:"dedo2",      n:"Segundo dedo", c:"2º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.055, vis:.15, med:["largo",3.6,"cm"]},
+ {k:"dedo3",      n:"Tercer dedo",  c:"3º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.050, vis:.14, med:["largo",3.2,"cm"]},
+ {k:"dedo4",      n:"Cuarto dedo",  c:"4º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.56,oseo:.44}, esc:.045, vis:.13, med:["largo",2.8,"cm"]},
+ {k:"dedo5",      n:"Dedo chico",   c:"5º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.58,oseo:.42}, esc:.040, vis:.12, med:["largo",2.3,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
  {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
@@ -1077,11 +1091,20 @@ const SIGUE = {
   brazo:      {alt:.30, con:.70, gra:.20, sex:.08, sd:.06},
   antebrazo:  {alt:.35, con:.60, sex:.08, sd:.06},
   mano:       {alt:.60, sex:.05, sd:.04},
-  dedosmano:  {alt:.60, sex:.05, sd:.06},
+  dientes:    {alt:.10, sex:.04, sd:.07},
+  pulgar:     {alt:.55, sex:.06, sd:.06},
+  indice:     {alt:.60, sex:.05, sd:.06},
+  mayor:      {alt:.60, sex:.05, sd:.06},
+  anular:     {alt:.60, sex:.06, sd:.06},
+  menique:    {alt:.58, sex:.05, sd:.07},
   muslo:      {alt:.30, con:.80, gra:.35, sd:.06},
   pantorrilla:{alt:.35, con:.65, gra:.20, sd:.06},
   pie:        {alt:.70, sex:.05, sd:.04},
-  dedospie:   {alt:.60, sd:.07},
+  gordo:      {alt:.60, sd:.07},
+  dedo2:      {alt:.58, sd:.08},
+  dedo3:      {alt:.58, sd:.08},
+  dedo4:      {alt:.57, sd:.09},
+  dedo5:      {alt:.55, sd:.10},
   grasa:      {gra:1.60, con:.30, sd:.16},  // un pliegue de piel es casi todo grasa
   corazon:    {alt:.50, con:.35, sex:.05, sd:.06},
   higado:     {alt:.45, con:.35, sd:.07},
@@ -2095,9 +2118,12 @@ const etQ = (s,id,prop) => { const v=(s.etapa||{})[id+"|"+prop]||0;
   return Math.abs(v)<MEDIBLE ? 0 : v; };
 /** How much of a part is muscle, bone, nerve — the weight it carries in a sum. */
 const tejQ = (id,t) => PIEZA[SLOT[id].k].tej[t]||0;
-const esMano = id => ["mano","dedosmano"].includes(SLOT[id].k);
-const esDedoMano = id => SLOT[id].k==="dedosmano";
-const esMiembro = id => ["brazo","antebrazo","mano","dedosmano","muslo","pantorrilla","pie","dedospie"]
+const DEDOS_MANO = ["pulgar","indice","mayor","anular","menique"];
+const DEDOS_PIE = ["gordo","dedo2","dedo3","dedo4","dedo5"];
+const esMano = id => ["mano",...DEDOS_MANO].includes(SLOT[id].k);
+const esDedoMano = id => DEDOS_MANO.includes(SLOT[id].k);
+const esMiembro = id => ["brazo","antebrazo","mano","muslo","pantorrilla","pie",
+    ...DEDOS_MANO,...DEDOS_PIE]
   .includes(SLOT[id].k);
 const CUALIDADES = [
  {k:"fuerza", n:"Fuerza", d:"Tensión que el cuerpo entero puede generar, pesada por la masa muscular de cada pieza. Un músculo más grande suma, uno más chico resta."},
@@ -2276,8 +2302,8 @@ const pedidoDe = c => {
  */
 const CONTRATOS = [
  {cod:"MR-0912", cli:"Taller ortopédico Vence", pago:180000, calor:0, nivel:1,
-  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Quiere los dedos más largos para volver a tocar. Firmó todo.",
-  cl:[CL.minimo("dedosmano:i","tamano",2), CL.plazo(25)]},
+  txt:"Un luthier perdió alcance en la mano izquierda después de un accidente. Lo que lo frena es el meñique: con medio centímetro más vuelve a llegar al traste. Firmó todo.",
+  cl:[CL.minimo("menique:i","tamano",2), CL.plazo(25)]},
 
  {cod:"MR-1184", cli:"Fundición Arlt y Cía.", pago:250000, calor:0, nivel:1,
   txt:"Operarios de colada. Necesitan piel que aguante la radiación térmica. Al cliente no le molesta que se note.",
@@ -2290,7 +2316,7 @@ const CONTRATOS = [
 
  {cod:"MR-4471", cli:"Consorcio Brandt (sin membrete)", pago:640000, calor:2, nivel:3,
   txt:"Lo mismo que el luthier, pero este sujeto sigue trabajando de cara al público. No puede notársele nada.",
-  cl:[CL.objetivo("dedosmano:d","tamano",2), CL.sinVisibles([["dedosmano:d","tamano"]]),
+  cl:[CL.objetivo("indice:d","tamano",2), CL.sinVisibles([["indice:d","tamano"]]),
       CL.notoriedad(2.0), CL.plazo(22), CL.integridad(55)]},
 
  {cod:"MR-7730", cli:"Encargo particular · intermediario", pago:980000, calor:4, nivel:4,
@@ -3046,7 +3072,7 @@ const G = {
   // every reagent starts at zero except the opening formula
   partes:Object.fromEntries(Object.keys(CAT).map(k=>[k,0])),
   purificado:{},
-  ph:7.2, via:"local", guia:"dedosmano:i", sel:0, tomas:4, cada:2, dosis:1.0,
+  ph:7.2, via:"local", guia:"indice:i", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
   buscar:"", tejido:null, fam:null,
   paso:"donde", tabOfi:"plantel", tabSuj:null, verTerm:8, campana:null,
@@ -3371,12 +3397,29 @@ function relato(s, pieza, termino){
   /* everything else that moved, once, as it stands */
   const otras=Object.entries(etapas).filter(([k,v])=>v && !mias.has(k.split("|")[0]))
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-  if(otras.length) va(ult,"colateral","También cambió: "+otras.slice(0,3).map(([k,v])=>{
-      const [id,prop]=k.split("|");
-      const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
-      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}${
-        c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`; }).join(", ")+
-    (otras.length>3?` y ${otras.length-3} más`:"")+".");
+  if(otras.length){
+    /* ten toes moving together is one thing that happened, not ten: parts of
+       the same family that moved on the same axis are told as the family */
+    const fam=new Map();
+    for(const [k,v] of otras){ const [id,prop]=k.split("|");
+      const g=PIEZA[SLOT[id].k].gr+"|"+prop;
+      fam.set(g,[...(fam.get(g)||[]),[k,v,id,prop]]); }
+    const items=[];
+    for(const [g,ls] of fam){
+      const cuenta = ls.length>=3 ? ls.length : 1;
+      for(const grupo of cuenta>1 ? [ls] : ls.map(x=>[x])){
+        const [k,v,id,prop]=grupo[0];
+        const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
+        items.push({mag:Math.abs(v),
+          t:`${grupo.length>1 ? g.split("|")[0].toLowerCase() : cortoSlot(id).toLowerCase()} ${
+            PROP[prop].n.toLowerCase()} ${signo(v)}${grupo.length>1?` y hasta ${signo(grupo[grupo.length-1][1])}`:""}${
+            c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`});
+      }
+    }
+    items.sort((a,b)=>b.mag-a.mag);
+    va(ult,"colateral","También cambió: "+items.slice(0,3).map(i=>i.t).join(", ")+
+      (items.length>3?` y ${items.length-3} más`:"")+".");
+  }
 
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
@@ -3646,17 +3689,24 @@ function aligerar(s){
   for(const h of s.historia){
     [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
     delete h.pico; delete h.medidas;
+    /* Magnitudes are continuous, so a dose leaves a trace on nearly every one
+       of the 54 slots. Prune the readings first: what is below half of what a
+       clinic could measure is not a reading, and the detail behind it is not
+       worth a line either. (This ran the other way round once, and every slot
+       looked like it had moved, so nothing was ever dropped.) */
+    const corte = h===hoy ? MEDIBLE/2 : MEDIBLE;   // a past day keeps what a clinic could read that day
+    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<corte) delete h.etapa[k];
     for(const [k,d] of Object.entries(h.detalle||{})){
       const mia = k.split("|")[0]===(s.pauta||{}).pieza;
-      // parts that got signal and did not move are kept for the latest day only
-      if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
+      /* The treated part keeps its arithmetic for every day, because that is
+         the story. Every other part keeps it for the last day only: that is
+         where "everything else the dose reached" is read from, and thirty days
+         of it for fifty-four slots is a megabyte of save for nothing. */
+      if(!mia && (h!==hoy || (!h.etapa[k] && Math.abs(d.pide)<8))) delete h.detalle[k];
       else h.detalle[k] = {senal:r1(d.senal), pide:d.pide===undefined ? undefined : r1(d.pide),
         material:d.material===undefined ? undefined : r1(d.material), tope:d.tope||undefined,
         porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
-    // magnitudes are continuous, so a dose leaves a trace on nearly every part:
-    // half of what a clinic could measure is where the save stops caring
-    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<MEDIBLE/2) delete h.etapa[k];
   }
 }
 
@@ -4492,17 +4542,26 @@ const tabsDe = s => TABS.filter(([k])=>
 const MAPA = {
  "craneo":[94,8,32,24,10], "oreja:i":[83,16,9,15,4], "oreja:d":[128,16,9,15,4],
  "ojo:i":[99,22,8,6,2], "ojo:d":[113,22,8,6,2], "nariz":[105,31,10,10,3],
- "mandibula":[96,43,28,11,4], "lengua":[104,56,12,6,3],
+ "mandibula":[96,43,28,11,4], "lengua":[104,58,12,5,2],
  "cuello":[101,63,18,10,3], "torax":[84,75,52,44,8], "columna":[105,75,10,62,4],
  "abdomen":[88,121,44,28,7],
  "brazo:i":[62,79,18,38,8], "brazo:d":[140,79,18,38,8],
  "antebrazo:i":[64,119,14,34,6], "antebrazo:d":[142,119,14,34,6],
  "mano:i":[61,155,20,16,6], "mano:d":[139,155,20,16,6],
- "dedosmano:i":[61,173,20,12,4], "dedosmano:d":[139,173,20,12,4],
+ "pulgar:i":[57,166,4,9,2],   "pulgar:d":[159,166,4,9,2],
+ "indice:i":[61.5,173,3.6,12,2],  "indice:d":[139.5,173,3.6,12,2],
+ "mayor:i":[65.6,173,3.6,13,2],   "mayor:d":[143.6,173,3.6,13,2],
+ "anular:i":[69.7,173,3.6,12,2],  "anular:d":[147.7,173,3.6,12,2],
+ "menique:i":[73.8,173,3.4,10,2], "menique:d":[151.8,173,3.4,10,2],
  "muslo:i":[87,153,21,44,8], "muslo:d":[112,153,21,44,8],
  "pantorrilla:i":[89,199,17,42,7], "pantorrilla:d":[114,199,17,42,7],
  "pie:i":[85,243,21,14,5], "pie:d":[114,243,21,14,5],
- "dedospie:i":[85,259,21,9,3], "dedospie:d":[114,259,21,9,3]
+ "gordo:i":[85,259,6,9,2],   "gordo:d":[129,259,6,9,2],
+ "dedo2:i":[91.5,259,3.4,8,2],  "dedo2:d":[125.1,259,3.4,8,2],
+ "dedo3:i":[95.3,259,3.4,7.5,2],"dedo3:d":[121.3,259,3.4,7.5,2],
+ "dedo4:i":[99.1,259,3.4,7,2],  "dedo4:d":[117.5,259,3.4,7,2],
+ "dedo5:i":[102.9,259,3.1,6,2], "dedo5:d":[114.4,259,3.1,6,2],
+ "dientes":[103,52,14,4,1]
 };
 
 /** The strongest deviation on a part, which is what the map colours by. */
@@ -4727,12 +4786,29 @@ function verEnInforme(id){
 }
 
 /** Everything else the dose reached, even where nothing moved. */
-const filasOtras = (h, ks) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
-  ${ks.map(k=>{ const [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
-    return `<tr onclick="verCausa('${k}')"><td><span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i></td>
+const filasOtras = (h, ks, fam) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
+  ${ks.map((kk,i)=>{ const k=fam?kk.k:kk, [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
+    const cab = fam&&kk.n ? `<span class="g">${esc(kk.n)}</span><i>${PROP[prop].n.toLowerCase()} · ${kk.c} piezas</i>`
+      : `<span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i>`;
+    return `<tr onclick="verCausa('${k}')"><td>${cab}</td>
       <td>${(b?d.pide:d.senal).toFixed(0)}</td>
       <td class="${b&&b.usa&&b.cubre<0.93?"baja":""}">${b?(b.usa?b.material.toFixed(0):"no usa"):"—"}</td>
       <td class="${v>0?"sube":v<0?"baja":""}">${et(v)}</td></tr>`; }).join("")}</table>`;
+/**
+ * The preview of everything else the dose reached. Ten toes moving the same
+ * way is one row, not ten: with 54 slots a systemic dose fills the first page
+ * with one family and the reader never gets to the part that matters. The full
+ * table (Ver las N) still lists every slot, one by one.
+ */
+const agrupadas = (h, ks) => {
+  const fam=new Map();
+  for(const k of ks){ const [id,prop]=k.split("|");
+    const g=PIEZA[SLOT[id].k].gr+"|"+prop; fam.set(g,[...(fam.get(g)||[]),k]); }
+  const out=[];
+  for(const [g,ms] of fam) out.push(ms.length>=3 ? {k:ms[0], n:g.split("|")[0], c:ms.length} : {k:ms[0]});
+  for(const [g,ms] of fam) if(ms.length<3) for(const k of ms.slice(1)) out.push({k});
+  return out.sort((a,b)=>Math.abs(h.etapa[b.k]||0)-Math.abs(h.etapa[a.k]||0));
+};
 const clavesOtras = (s,h) => { const mias=buscadas(s,piezaVista());
   return Object.keys(h.detalle||{}).filter(k=>!mias.has(k.split("|")[0]))
     .sort((a,b)=>Math.abs(h.etapa[b]||0)-Math.abs(h.etapa[a]||0)
@@ -4757,8 +4833,8 @@ function tabPropiedades(s,h){
         <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")
     :`<div class="card"><h3>Medidas</h3><div><div class="nada">Todavía no le llegó señal a la pieza.</div></div></div>`}
   ${s.cultivo?"":`<div class="card"><h3>Otras piezas alcanzadas <span>${otras.length} · en UR</span></h3><div>
-    ${otras.length?filasOtras(h,otras.slice(0,6)):`<div class="nada">Ninguna de forma medible.</div>`}
-    ${otras.length>6?`<button class="gh" onclick="verAlcance()">Ver las ${otras.length}</button>`:""}
+    ${otras.length?filasOtras(h,agrupadas(h,otras).slice(0,6),true):`<div class="nada">Ninguna de forma medible.</div>`}
+    ${otras.length>6?`<button class="gh" onclick="verAlcance()">Ver las ${otras.length}, una por una</button>`:""}
     <div class="leyenda">Tocá una para ver qué reactivo fue y por qué llegó ahí.</div>
   </div></div>`}`;
 }

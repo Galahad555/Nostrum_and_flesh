@@ -17,7 +17,7 @@ import { CICLOS_DIA, DIAS_SECO } from '../src/game/calendar.js';
 
 const TOTAL = 30;
 const PLAN_A = { mix: { retinoico: 1, hidroxiapatita: 1.5, salina: 2 },
-  ph: 7.2, via: 'local', guia: 'dedosmano:i', sel: 0.9, dias: [0, 2, 4, 6], dosis: 1.6 };
+  ph: 7.2, via: 'local', guia: 'indice:i', sel: 0.9, dias: [0, 2, 4, 6], dosis: 1.6 };
 const PLAN_B = { mix: { botulinica: 1, salina: 2 },
   ph: 7.1, via: 'local', guia: 'mano:d', sel: 0.9, dias: [0], dosis: 1.0 };
 
@@ -102,8 +102,8 @@ test('the report tells the story in a few lines, about the part being treated', 
 test('the physiologist is right: the adjusted formula reaches the next stage on that subject', () => {
   let checked = 0;
   for (const base of [{ retinoico: 1, hidroxiapatita: 1.4, salina: 1 }, { retinoico: 1, hidroxiapatita: 4 }, { retinoico: 2, hidroxiapatita: 0.4 }]) {
-    for (const dosis of [0.3, 0.6, 1, 1.6]) for (const sel of [0, 0.9]) {
-      const f = { partes: base, ph: 7.2, via: 'local', guia: 'dedosmano:i', usaGuia: sel > 0, tomas: 4, cada: 2, dosis };
+    for (const dosis of [0.06, 0.12, 0.25, 0.4]) for (const sel of [0, 0.9]) {
+      const f = { partes: base, ph: 7.2, via: 'local', guia: 'indice:i', usaGuia: sel > 0, tomas: 4, cada: 2, dosis };
       const proto = nuevoSujeto('T', 30, false);
       const run = (g) => {
         // same person: same response, and organs that will not cut it short
@@ -113,7 +113,7 @@ test('the physiologist is right: the adjusted formula reaches the next stage on 
         tratar(s, g.partes, g.ph, g.via, Array.from({ length: g.tomas }, (_, i) => i * g.cada), g.dosis, g.guia, sel, TOTAL);
         return s;
       };
-      const key = 'dedosmano:i|tamano';
+      const key = 'indice:i|tamano';
       const antes = run(f), b = balance(key, antes.detalle[key], antes.etapa[key]), g = ajustar(f, b);
       if (!g || b.sig > 2) continue;          // above +2 blood is the limit, not the formula
       assert.ok(run(g).etapa[key] >= b.sig, `${JSON.stringify(base)} at ${dosis}: promised ${b.sig}, got ${run(g).etapa[key]}`);

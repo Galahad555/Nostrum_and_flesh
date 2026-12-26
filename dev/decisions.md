@@ -178,3 +178,12 @@ else is derived: measurements per part, each following height, build and fat as
 much as that part really does; the response multipliers; the organ reserves;
 and a history the file may or may not tell you about. The reference body stays
 exactly the reference, because every figure the game quotes is written in it.
+
+### Digits, and the order of these two changes
+
+The owner asked for a mission bank and, a minute later, for the fingers to be
+separate parts. Doing the bank first would have meant writing every job against
+`dedos de la mano` and rewriting all of them, so the digits went in first: ten
+on the hands, ten on the feet, teeth as a single part. The side effect is that
+54 slots break any list that assumes a handful, which is why the Registro and
+the report's preview now group a family that moved together.

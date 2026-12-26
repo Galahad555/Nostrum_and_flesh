@@ -16,7 +16,7 @@ const G = {
   // every reagent starts at zero except the opening formula
   partes:Object.fromEntries(Object.keys(CAT).map(k=>[k,0])),
   purificado:{},
-  ph:7.2, via:"local", guia:"dedosmano:i", sel:0, tomas:4, cada:2, dosis:1.0,
+  ph:7.2, via:"local", guia:"indice:i", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
   buscar:"", tejido:null, fam:null,
   paso:"donde", tabOfi:"plantel", tabSuj:null, verTerm:8, campana:null,

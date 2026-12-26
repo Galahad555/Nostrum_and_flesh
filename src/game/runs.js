@@ -252,17 +252,24 @@ export function aligerar(s){
   for(const h of s.historia){
     [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
     delete h.pico; delete h.medidas;
+    /* Magnitudes are continuous, so a dose leaves a trace on nearly every one
+       of the 54 slots. Prune the readings first: what is below half of what a
+       clinic could measure is not a reading, and the detail behind it is not
+       worth a line either. (This ran the other way round once, and every slot
+       looked like it had moved, so nothing was ever dropped.) */
+    const corte = h===hoy ? MEDIBLE/2 : MEDIBLE;   // a past day keeps what a clinic could read that day
+    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<corte) delete h.etapa[k];
     for(const [k,d] of Object.entries(h.detalle||{})){
       const mia = k.split("|")[0]===(s.pauta||{}).pieza;
-      // parts that got signal and did not move are kept for the latest day only
-      if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
+      /* The treated part keeps its arithmetic for every day, because that is
+         the story. Every other part keeps it for the last day only: that is
+         where "everything else the dose reached" is read from, and thirty days
+         of it for fifty-four slots is a megabyte of save for nothing. */
+      if(!mia && (h!==hoy || (!h.etapa[k] && Math.abs(d.pide)<8))) delete h.detalle[k];
       else h.detalle[k] = {senal:r1(d.senal), pide:d.pide===undefined ? undefined : r1(d.pide),
         material:d.material===undefined ? undefined : r1(d.material), tope:d.tope||undefined,
         porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
-    // magnitudes are continuous, so a dose leaves a trace on nearly every part:
-    // half of what a clinic could measure is where the save stops caring
-    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<MEDIBLE/2) delete h.etapa[k];
   }
 }
 

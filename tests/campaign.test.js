@@ -16,15 +16,16 @@ globalThis.G = { ofertas: [], usados: [], prestigio: 0 };
 
 /** A plausible protocol for each, as a competent player would build it. */
 const PROTOCOLOS = {
+  // the little finger is one digit, not five: a quarter of the signal moves it
   'MR-0912': { mix: { retinoico: 1, hidroxiapatita: 1.5, salina: 2 },
-    ph: 7.2, via: 'local', guia: 'dedosmano:i', sel: 0.9, tomas: 4, cada: 2, dosis: 1.6 },
+    ph: 7.2, via: 'local', guia: 'menique:i', sel: 0.9, tomas: 4, cada: 2, dosis: 0.35 },
   'MR-1184': { mix: { estradiol: 1, colageno: 1.8, salina: 2 },
     ph: 7.0, via: 'iv', guia: 'piel', sel: 0.9, tomas: 8, cada: 2, dosis: 2.2 },
   'MR-2207': { mix: { epo: 1, hierro: 2, nacetilcisteina: 2, salina: 2.5 },
     ph: 7.2, via: 'iv', guia: 'medula', sel: 0.9, tomas: 6, cada: 2, dosis: 1.4 },
   // split fine, because this one is capped on organ load, not on signal
   'MR-4471': { mix: { retinoico: 1, hidroxiapatita: 1.6, nacetilcisteina: 1.2, salina: 3 },
-    ph: 7.2, via: 'local', guia: 'dedosmano:d', sel: 0.9, tomas: 9, cada: 2, dosis: 0.75 },
+    ph: 7.2, via: 'local', guia: 'indice:d', sel: 0.9, tomas: 9, cada: 2, dosis: 0.18 },
   // a whole standard dose of botulinum leaves the hand dead and conspicuous:
   // the clause asks for it to stop serving him, not to fall off
   'MR-7730': { mix: { botulinica: 1, salina: 3 },

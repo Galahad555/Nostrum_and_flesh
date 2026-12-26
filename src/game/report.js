@@ -9,7 +9,7 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, cortoSlot, PROP, SLOT, enReal, tieneProp, etapaDe, umbralDe, alcance,
+import { nombreSlot, cortoSlot, PROP, SLOT, PIEZA, enReal, tieneProp, etapaDe, umbralDe, alcance,
          NECESITA_ANDAMIO, sigEt, MEDIBLE } from '../data/body.js';
 import { CAT } from '../data/reagents.js';
 import { HOLGURA } from '../engine/simulate.js';
@@ -214,12 +214,29 @@ export function relato(s, pieza, termino){
   /* everything else that moved, once, as it stands */
   const otras=Object.entries(etapas).filter(([k,v])=>v && !mias.has(k.split("|")[0]))
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-  if(otras.length) va(ult,"colateral","También cambió: "+otras.slice(0,3).map(([k,v])=>{
-      const [id,prop]=k.split("|");
-      const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
-      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}${
-        c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`; }).join(", ")+
-    (otras.length>3?` y ${otras.length-3} más`:"")+".");
+  if(otras.length){
+    /* ten toes moving together is one thing that happened, not ten: parts of
+       the same family that moved on the same axis are told as the family */
+    const fam=new Map();
+    for(const [k,v] of otras){ const [id,prop]=k.split("|");
+      const g=PIEZA[SLOT[id].k].gr+"|"+prop;
+      fam.set(g,[...(fam.get(g)||[]),[k,v,id,prop]]); }
+    const items=[];
+    for(const [g,ls] of fam){
+      const cuenta = ls.length>=3 ? ls.length : 1;
+      for(const grupo of cuenta>1 ? [ls] : ls.map(x=>[x])){
+        const [k,v,id,prop]=grupo[0];
+        const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
+        items.push({mag:Math.abs(v),
+          t:`${grupo.length>1 ? g.split("|")[0].toLowerCase() : cortoSlot(id).toLowerCase()} ${
+            PROP[prop].n.toLowerCase()} ${signo(v)}${grupo.length>1?` y hasta ${signo(grupo[grupo.length-1][1])}`:""}${
+            c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`});
+      }
+    }
+    items.sort((a,b)=>b.mag-a.mag);
+    va(ult,"colateral","También cambió: "+items.slice(0,3).map(i=>i.t).join(", ")+
+      (items.length>3?` y ${items.length-3} más`:"")+".");
+  }
 
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))

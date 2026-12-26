@@ -443,3 +443,31 @@ sensitivity drawn out of a hat for no reason.
   the average of all of it, with no history, which is what the vademecum, the
   dosimetry and a contract's wording are quoted against — so the figures the
   game promises stay true while no two subjects are alike.
+
+## A finger is a finger
+
+The owner: "the fingers and the toes are several, and you have to be able to
+have the index and the thumb and each one apart. Maybe the same with the teeth,
+but I don't know if that specifically would be much."
+
+`dedosmano` was one slot meaning five fingers, which made "lengthen his index
+finger" unaskable and "lengthen his little finger" the same job as lengthening
+all five.
+
+- **Ten digits on the hands, ten on the feet**, each its own part with its own
+  length (thumb 6.0, index 7.5, middle 8.0, ring 7.4, little 5.8; hallux 5.0
+  down to 2.3 cm) and its own scale. A little finger moves with less signal
+  than a thumb, and the five together cost about what the old group cost, so
+  the economy did not shift — but treating *one* of them is now a quarter of
+  the work, which is exactly what a small job should be.
+- **Teeth as one part**, measured at the incisors in millimetres. Thirty-two
+  separate slots would be thirty-two slots for a distinction nobody has asked
+  for yet; one part makes filing or lengthening them askable today.
+- 54 slots, so **a systemic dose now touches thirty-odd parts**. Two places had
+  to learn to group: the Registro tells a family that moved together as one
+  line ("los dedos del pie, tamaño +1.3"), and the report's "otras piezas"
+  preview shows one row per family with the count, while *Ver las N* still
+  lists every slot one by one.
+- The save had to learn it too: the treated part keeps its arithmetic for every
+  day, every other part keeps it for the last day only, and a past day keeps
+  only the readings a clinic could have taken that day.

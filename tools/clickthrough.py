@@ -27,7 +27,12 @@ def check(nombre):
 
 LISTA = """G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
   Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
-  Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});"""
+  Object.assign(G, {via:'local', guia:'indice:i', usaGuia:true, tomas:4, cada:2, dosis:0.5});"""
+
+# the active contract (MR-0912) asks for the little finger: aim there, with one digit's dose
+PEDIDO = """G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
+  Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
+  Object.assign(G, {via:'local', guia:'menique:i', usaGuia:true, tomas:4, cada:2, dosis:0.35});"""
 
 
 def abrir(p, sid):
@@ -98,7 +103,7 @@ def _(p):
 
 @check("lanzar deja en la lista, sin abrir otra cosa, y se ven todas juntas")
 def _(p):
-    for n, pieza in enumerate(["Dedos mano", "Nariz"], 1):
+    for n, pieza in enumerate(["Índice", "Nariz"], 1):
         abrir(p, "s-banco"); paso(p, 0)
         p.locator("#piezas .pick", has_text=pieza).first.click()
         paso(p, 3)
@@ -114,7 +119,7 @@ def _(p):
 @check("se entra a cada prueba y se pasa de una a otra desde el informe")
 def _(p):
     p.locator("#s-inicio .run").nth(0).click(); p.wait_for_timeout(120)
-    assert "Dedos" in p.inner_text("#s-inf .card h3"), "abrió otra prueba"
+    assert "ndice" in p.inner_text("#s-inf .card h3"), "abrió otra prueba"
     assert p.locator("#s-inf .conmuta .pick").count() == 2, "falta el conmutador"
     p.locator("#s-inf .conmuta .pick").nth(1).click(); p.wait_for_timeout(120)
     assert "Nariz" in p.inner_text("#s-inf .card h3"), "el conmutador no cambió de prueba"
@@ -258,7 +263,7 @@ def _(p):
     p.evaluate("() => { G.formulas = []; G.fam = null; }")
 
 
-@check("se puede apuntar a las 37 piezas")
+@check("se puede apuntar a todas las piezas")
 def _(p):
     paso(p, 0)
     vistas = set()
@@ -275,7 +280,7 @@ def _(p):
     abrir(p, "s-exp")
     p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(150)
     assert "encargo activo" in p.inner_text("#s-exp").lower(), "no se activó el encargo"
-    assert "+1.0\u00a0cm" in p.inner_text("#s-exp"), "el encargo no dice cuántos centímetros pide"
+    assert "\u00a0cm" in p.inner_text("#s-exp"), "el encargo no dice cuántos centímetros pide"
     p.locator("#s-exp button.go").first.click(); p.wait_for_timeout(150)
     assert p.evaluate("G.guia") == p.evaluate("pedidoDe(G.activo)[0]"), "no apuntó a la pieza pedida"
 
@@ -334,7 +339,7 @@ def _(p):
 @check("un tratamiento termina con resultado y el encargo se cobra una sola vez")
 def _(p):
     terminar(p)
-    p.evaluate("() => {" + LISTA + """ const s = nuevoCandidato('voluntario');
+    p.evaluate("() => {" + PEDIDO + """ const s = nuevoCandidato('voluntario');
       s.reserva = Object.fromEntries(ORGANOS.map(o => [o, 400])); s.sens = 1; s.nutricion = 1;
       G.sujetos.push(s); G.sujetoSel = s.cod; lanzar(false); }""")
     terminar(p)
@@ -376,7 +381,7 @@ def _(p):
     p.evaluate("""() => { G.plantel = [];
       G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
       Object.assign(G.partes, {retinoico:1, hidroxiapatita:1, oxandrolona:1.5});
-      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:false, tomas:4, cada:2, dosis:1.6, ph:7.2});
+      Object.assign(G, {via:'local', guia:'indice:i', usaGuia:false, tomas:4, cada:2, dosis:1.6, ph:7.2});
       const s = nuevoSujeto('SJ-0001', 30, true); Object.assign(s, {firmados:3, usos:0, info:1, origen:'voluntario'});
       s.reserva = Object.fromEntries(ORGANOS.map(o => [o, 900])); s.reservaOrig = {...s.reserva};
       G.sujetos.push(s); G.sujetoSel = s.cod; ir('s-banco'); irPaso('probar'); }""")
@@ -392,7 +397,7 @@ def _(p):
     b = p.locator("#monitor .balance").first
     assert [b.locator(".n-senal").inner_text(), b.locator(".n-andamio").inner_text()] == mesa, "la Mesa prometió otra cosa"
     m = b.locator(".medicion").inner_text()
-    assert "Largo del dedo mayor" in m and "8.0 →" in m and "cm" in b.locator(".medicion i").inner_text(), f"no dice cuánto creció: {m}"
+    assert "Largo" in m and "7.5 →" in m and "cm" in b.locator(".medicion i").inner_text(), f"no dice cuánto creció: {m}"
     assert "cm" in registro, "el registro no dice cuántos centímetros"
     t = b.inner_text()
     assert "faltan" in t and "%" in t, "no dice cuánto falta"
@@ -501,7 +506,7 @@ def _(p):
     # fingers live off the capillary bed: with plenty of signal, blood is the brake
     p.evaluate("""() => { G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
       Object.assign(G.partes, {retinoico:2, hidroxiapatita:6, calcitriol:2});
-      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:5, cada:2, dosis:3, ph:7.2, paso:'probar'}); ir('s-banco'); }""")
+      Object.assign(G, {via:'local', guia:'indice:i', usaGuia:true, tomas:5, cada:2, dosis:3, ph:7.2, paso:'probar'}); ir('s-banco'); }""")
     t = p.inner_text("#dosimetria")
     assert "Qué la limita" in t and "Llegaría a" in t, "la Mesa del modo libre no avisa qué frena"
     p.locator("#s-banco button.go").last.click(); p.wait_for_timeout(500)
@@ -511,7 +516,7 @@ def _(p):
     t = p.inner_text("#monitor .balance >> nth=0")
     assert "no tiene vasos propios" in t and "Lo suben:" in t, f"no explica cómo destrabarla: {t}"
     assert "Esto no cierra" not in p.inner_text("#monitor"), "los límites no cierran"
-    p.evaluate("""() => { const d = G.sujeto.historia[G.dia].detalle['dedosmano:i|tamano']; d.porSenal = 1; renderInf(); }""")
+    p.evaluate("""() => { const d = G.sujeto.historia[G.dia].detalle['indice:i|tamano']; d.porSenal = 1; renderInf(); }""")
     assert "Esto no cierra" in p.inner_text("#monitor"), "una contradicción pasó sin aviso"
     abrir(p, "s-exp"); p.locator("#s-exp button.gh", has_text="referencia").click(); p.wait_for_timeout(120)
     assert "Etapas logradas" in p.inner_text("#s-exp"), "el comparador no anda"

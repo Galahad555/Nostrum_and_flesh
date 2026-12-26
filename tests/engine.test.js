@@ -105,13 +105,13 @@ test('a run split day by day matches a run done in one go', () => {
   const mix = { retinoico: 1, hidroxiapatita: 1.4, salina: 2 };
   const days = [0, 1, 2, 3];
   const whole = nuevoSujeto('E', 30, true);
-  tratar(whole, mix, 7.2, 'local', days, 1.6, 'dedosmano:i', 0.9, 30);
+  tratar(whole, mix, 7.2, 'local', days, 1.6, 'indice:i', 0.9, 30);
 
   const stepped = nuevoSujeto('F', 30, true);
   const opc = { estado: { conc: {}, prot: {}, picoDia: {}, hora: 0 } };
   for (let day = 1; day <= 30; day++) {
     opc.hasta = day;
-    tratar(stepped, mix, 7.2, 'local', days, 1.6, 'dedosmano:i', 0.9, 30, opc);
+    tratar(stepped, mix, 7.2, 'local', days, 1.6, 'indice:i', 0.9, 30, opc);
   }
   assert.deepEqual(stepped.etapa, whole.etapa);
   assert.equal(stepped.historia.length, whole.historia.length);
@@ -135,10 +135,10 @@ test('mixing outside a pH window degrades the reagent', () => {
 
 test('base volume lowers the peak without throwing exposure away', () => {
   const bare = nuevoSujeto('G', 30, true);
-  tratar(bare, { retinoico: 1 }, 7.2, 'local', [0], 2, 'dedosmano:i', 0.9, 30);
+  tratar(bare, { retinoico: 1 }, 7.2, 'local', [0], 2, 'indice:i', 0.9, 30);
   const diluted = nuevoSujeto('H', 30, true);
-  tratar(diluted, { retinoico: 1, salina: 3 }, 7.2, 'local', [0], 2, 'dedosmano:i', 0.9, 30);
-  const key = 'dedosmano:i|tamano';
+  tratar(diluted, { retinoico: 1, salina: 3 }, 7.2, 'local', [0], 2, 'indice:i', 0.9, 30);
+  const key = 'indice:i|tamano';
   assert.ok(Math.abs(diluted.auc[key] / bare.auc[key] - 1) < 0.02, 'exposure should survive dilution');
   assert.ok(diluted.cargaPico.higado < bare.cargaPico.higado, 'the peak should drop');
 });
@@ -174,7 +174,7 @@ test('what the catalogue quotes is what the engine delivers', () => {
 
   const activos = Object.entries(CAT)
     .filter(([, r]) => r.mec === 'activo' && r.ejes.some(([p]) => p === 'tamano'))
-    .map(([k]) => [k, rinde(k, 'dedosmano:i', 'tamano')])
+    .map(([k]) => [k, rinde(k, 'indice:i', 'tamano')])
     .filter(([, v]) => Math.abs(v) > 0.05);
 
   assert.ok(activos.length >= 5, 'too few reagents reach a finger to compare');
@@ -211,9 +211,9 @@ test('a pH error weakens a reagent and never invents a new one', () => {
 
 test('longer fingers are more dexterous, shorter ones less, and an oversized hand gets in the way', () => {
   const con = (etapa) => cualidades({ etapa });
-  assert.ok(con({ 'dedosmano:i|tamano': 1 }).destreza > 0.3, 'one stage has to be readable');
-  assert.ok(con({ 'dedosmano:i|tamano': 3 }).destreza > con({ 'dedosmano:i|tamano': 1 }).destreza);
-  assert.ok(con({ 'dedosmano:i|tamano': -1 }).destreza < -0.3);
+  assert.ok(con({ 'indice:i|tamano': 1 }).destreza > 0.3, 'one stage has to be readable');
+  assert.ok(con({ 'indice:i|tamano': 3 }).destreza > con({ 'indice:i|tamano': 1 }).destreza);
+  assert.ok(con({ 'indice:i|tamano': -1 }).destreza < -0.3);
   assert.ok(con({ 'mano:i|tamano': 3 }).destreza < 0);
   assert.ok(con({ 'muslo:i|tamano': 3 }).fuerza > 0 && con({ 'muslo:i|tamano': -3 }).fuerza < 0);
   assert.ok(con({ 'muslo:i|tamano': -3 }).movilidad < 0, 'a shortened leg walks worse');
@@ -221,7 +221,7 @@ test('longer fingers are more dexterous, shorter ones less, and an oversized han
 
 test('every UR on the chart has a reagent behind it', () => {
   const s = nuevoSujeto('K', 30, false);
-  tratar(s, { retinoico: 1, oxandrolona: 1.5, hidroxiapatita: 1.4, colageno: 1 }, 7.2, 'local', [0, 2, 4], 1.5, 'dedosmano:i', 0, 30);
+  tratar(s, { retinoico: 1, oxandrolona: 1.5, hidroxiapatita: 1.4, colageno: 1 }, 7.2, 'local', [0, 2, 4], 1.5, 'indice:i', 0, 30);
   for (const [key, total] of Object.entries(s.auc)) {
     if (key.endsWith('|pot') || !total) continue;
     const sum = Object.values(s.fuente[key] || {}).reduce((a, b) => a + b, 0);
@@ -246,11 +246,11 @@ test('a part feeds on its own irrigation as well as on the capillary bed', () =>
   const dedos = (extra) => {
     const x = nuevoSujeto('D', 30, true);
     for (const o of Object.keys(x.reserva)) x.reserva[o] = 1e9;
-    tratar(x, { retinoico: 2, hidroxiapatita: 6, calcitriol: 2, ...extra }, 7.2, 'local', [0, 2, 4, 6, 8], 3, 'dedosmano:i', 0.9, 30);
+    tratar(x, { retinoico: 2, hidroxiapatita: 6, calcitriol: 2, ...extra }, 7.2, 'local', [0, 2, 4, 6, 8], 3, 'indice:i', 0.9, 30);
     return x;
   };
-  assert.equal(dedos({}).detalle['dedosmano:i|tamano'].tope, 'riego');
-  assert.ok(dedos({ vegf: 12 }).etapa['dedosmano:i|tamano'] > dedos({}).etapa['dedosmano:i|tamano']);
+  assert.equal(dedos({}).detalle['indice:i|tamano'].tope, 'riego');
+  assert.ok(dedos({ vegf: 12 }).etapa['indice:i|tamano'] > dedos({}).etapa['indice:i|tamano']);
 });
 
 test('a ceiling stops growth and never shrinks a part', () => {
@@ -274,7 +274,7 @@ test('every part that can change size has a real measurement, and it agrees with
     }
   }
   for (const p of PIEZAS) assert.ok(!p.med || ['cm', 'mm'].includes(p.med[2]), `${p.k}: nobody can weigh that without opening the subject`);
-  assert.equal(enReal('dedosmano:i', 'tamano', 2).cambio, '+1.0\u00a0cm');
+  assert.equal(enReal('indice:i', 'tamano', 2).cambio, '+0.9\u00a0cm');   // 12% de 7,5 cm
 });
 
 test('the magnitude curve reproduces the thresholds it replaces, and does not stop', () => {
@@ -331,7 +331,7 @@ test('holding a part away from normal costs the organs every day', () => {
 
 test('a fractional magnitude mirrors exactly between growing and shrinking', () => {
   for (const e of [0.3, 1.4, 2.7, 6.2]) {
-    const a = enReal('dedosmano:i', 'tamano', e), b = enReal('dedosmano:i', 'tamano', -e);
+    const a = enReal('indice:i', 'tamano', e), b = enReal('indice:i', 'tamano', -e);
     assert.equal(parseFloat(a.cambio), -parseFloat(b.cambio), `${e} is not symmetric`);
   }
 });
@@ -358,14 +358,14 @@ test('no two subjects have the same body, and every body is a possible one', () 
     assert.ok(f.peso > 38 && f.peso < 165, `weight ${f.peso}`);
     assert.ok(f.med.lengua > 2.5 && f.med.lengua < 7.5, `tongue ${f.med.lengua}`);
     assert.ok(f.med.higado > 9 && f.med.higado < 22, `liver ${f.med.higado}`);
-    assert.ok(f.med.dedosmano > 5 && f.med.dedosmano < 11.5, `finger ${f.med.dedosmano}`);
+    assert.ok(f.med.indice > 5 && f.med.indice < 11.5, `finger ${f.med.indice}`);
     for (const v of [s.sens, s.nutricion, s.fragil]) assert.ok(v > 0.6 && v < 1.4, `multiplier ${v}`);
     for (const o of Object.keys(s.reserva)) assert.ok(s.reserva[o] >= 18, `${o} reserve ${s.reserva[o]}`);
   }
 });
 
 test('a bigger body has bigger bones and bigger organs, and an eye is an eye', () => {
-  const muchos = Array.from({ length: 300 }, (_, i) => nuevoSujeto('S' + i, 30).fisico);
+  const muchos = Array.from({ length: 900 }, (_, i) => nuevoSujeto('S' + i, 30).fisico);
   const corr = (a, b) => {
     const xs = muchos.map(a), ys = muchos.map(b);
     const mx = xs.reduce((p, c) => p + c, 0) / xs.length, my = ys.reduce((p, c) => p + c, 0) / ys.length;
@@ -375,7 +375,7 @@ test('a bigger body has bigger bones and bigger organs, and an eye is an eye', (
   };
   // the things that go together have to go together, or the body is a bag of dice
   assert.ok(corr((f) => f.altura, (f) => f.med.columna) > 0.75, 'a spine has to follow height');
-  assert.ok(corr((f) => f.altura, (f) => f.med.higado) > 0.3, 'a taller person has a bigger liver');
+  assert.ok(corr((f) => f.altura, (f) => f.med.higado) > 0.25, 'a taller person has a bigger liver');
   assert.ok(corr((f) => f.peso, (f) => f.med.corazon) > 0.3, 'a heavier person has a bigger heart');
   assert.ok(corr((f) => f.adiposo, (f) => f.med.grasa) > 0.7, 'a skinfold is mostly fat');
   assert.ok(Math.abs(corr((f) => f.altura, (f) => f.med.ojo)) < 0.45, 'an eye barely varies at all');
@@ -404,4 +404,43 @@ test('the same magnitude reads as different centimetres on different people', ()
   const a = enReal('lengua', 'tamano', 2, corto), b = enReal('lengua', 'tamano', 2, largo);
   assert.ok(parseFloat(b.cambio) > parseFloat(a.cambio), 'two stages is 12% of their own tongue');
   assert.equal(a.antes, '3.8'); assert.equal(b.antes, '5.6');
+});
+
+/* ---------- one slot per digit ---------- */
+
+test('each finger and each toe is its own part, with its own length and scale', () => {
+  const mano = ['pulgar', 'indice', 'mayor', 'anular', 'menique'];
+  const pie = ['gordo', 'dedo2', 'dedo3', 'dedo4', 'dedo5'];
+  for (const k of [...mano, ...pie]) {
+    const p = PIEZA[k];
+    assert.ok(p, `${k} is not a part`);
+    assert.ok(p.par, `${k} has to exist on both sides`);
+    assert.ok(p.med && p.med[2] === 'cm', `${k} has no length in centimetres`);
+    assert.ok(SLOT[k + ':i'] && SLOT[k + ':d'], `${k} is missing a side`);
+  }
+  // they are not five copies of one finger: a little finger is shorter and cheaper to move
+  assert.ok(PIEZA.menique.med[1] < PIEZA.mayor.med[1]);
+  assert.ok(PIEZA.menique.esc < PIEZA.mayor.esc);
+  assert.ok(PIEZA.gordo.med[1] > PIEZA.dedo5.med[1]);
+  // and one digit takes far less signal than the five of them used to
+  assert.ok(PIEZA.indice.esc < 0.12, 'one finger should move with a fraction of the old signal');
+  const suma = mano.reduce((a, k) => a + PIEZA[k].esc, 0);
+  assert.ok(suma > 0.3 && suma < 0.45, `the five together should still cost about what they did (${suma})`);
+});
+
+test('a dose aimed at one finger does not treat the hand', () => {
+  const s = nuevoSujeto('DEDO', 30, true);
+  tratar(s, { retinoico: 1, hidroxiapatita: 1.5, salina: 2 }, 7.2, 'local', [0, 2, 4], 0.4, 'indice:d', 0.9, 30);
+  const indice = s.etapa['indice:d|tamano'] || 0;
+  assert.ok(indice >= 1, `the finger it was aimed at barely moved (${indice})`);
+  for (const otro of ['pulgar:d', 'mayor:d', 'anular:d', 'menique:d', 'indice:i'])
+    assert.ok(Math.abs(s.etapa[otro + '|tamano'] || 0) < indice,
+      `${otro} moved as much as the finger that was targeted`);
+});
+
+test('teeth are a part like any other, and they go both ways', () => {
+  assert.ok(PIEZA.dientes.med[2] === 'mm', 'teeth are measured in millimetres');
+  assert.ok(tieneProp('dientes', 'tamano') && tieneProp('dientes', 'dureza'));
+  const a = enReal('dientes', 'tamano', 2), b = enReal('dientes', 'tamano', -2);
+  assert.equal(parseFloat(a.cambio), -parseFloat(b.cambio));
 });

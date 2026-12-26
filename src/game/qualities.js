@@ -21,9 +21,12 @@ const etQ = (s,id,prop) => { const v=(s.etapa||{})[id+"|"+prop]||0;
   return Math.abs(v)<MEDIBLE ? 0 : v; };
 /** How much of a part is muscle, bone, nerve — the weight it carries in a sum. */
 const tejQ = (id,t) => PIEZA[SLOT[id].k].tej[t]||0;
-const esMano = id => ["mano","dedosmano"].includes(SLOT[id].k);
-const esDedoMano = id => SLOT[id].k==="dedosmano";
-const esMiembro = id => ["brazo","antebrazo","mano","dedosmano","muslo","pantorrilla","pie","dedospie"]
+export const DEDOS_MANO = ["pulgar","indice","mayor","anular","menique"];
+export const DEDOS_PIE = ["gordo","dedo2","dedo3","dedo4","dedo5"];
+const esMano = id => ["mano",...DEDOS_MANO].includes(SLOT[id].k);
+const esDedoMano = id => DEDOS_MANO.includes(SLOT[id].k);
+const esMiembro = id => ["brazo","antebrazo","mano","muslo","pantorrilla","pie",
+    ...DEDOS_MANO,...DEDOS_PIE]
   .includes(SLOT[id].k);
 
 export const CUALIDADES = [

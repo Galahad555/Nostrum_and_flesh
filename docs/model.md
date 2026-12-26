@@ -214,6 +214,17 @@ between two readings, not a number the body is not allowed to pass. Both emerge 
 one rule each and apply to every part. A cap stops growth at the stage it
 allows and never below 0: it does not shrink anything.
 
+## Digits
+
+Each finger and each toe is a part of its own (`pulgar`, `indice`, `mayor`,
+`anular`, `menique`, `gordo`, `dedo2`…`dedo5`), paired, with its own `med` and
+its own `esc`. The five fingers' scales sum to roughly the one group slot they
+replaced (0.38 against 0.35), so a job that asks for all five costs what it
+always did, while a job that asks for one costs a quarter. Cartilage digits
+have no vessels of their own, so a size job on one is pinned at `HOLGURA` above
+the capillary bed until the protocol brings irrigation with it — which is the
+line between a small job and a real one.
+
 ## The subject
 
 A subject is a body before it is a set of multipliers. `nuevoFisico` draws sex,

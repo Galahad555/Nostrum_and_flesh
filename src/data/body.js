@@ -55,6 +55,9 @@ export const PIEZAS = [
  {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25, med:["largo fuera de la boca",4.5,"cm"]},
  {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60, med:["diámetro",24.0,"mm"]},
  {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
+ /* Los dientes van como una pieza sola: treinta y dos piezas separadas serian
+    treinta y dos slots para una diferencia que nadie pide todavia. */
+ {k:"dientes",    n:"Dientes",      gr:"Cabeza", tej:{oseo:.78,dermico:.22}, esc:.28, vis:.85, med:["alto de los incisivos",10.5,"mm"]},
 
  {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
  {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60, med:["contorno",96.0,"cm"]},
@@ -64,12 +67,23 @@ export const PIEZAS = [
  {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80, med:["contorno",32.0,"cm"]},
  {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80, med:["contorno",27.0,"cm"]},
  {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90, med:["largo",19.0,"cm"]},
- {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90, med:["largo del dedo mayor",8.0,"cm"]},
+ /* Un dedo es un dedo: el indice y el pulgar no son la misma pieza, y un
+    encargo que pide el menique no pide los cinco. Cada uno lleva su escala
+    (un menique mueve con menos senal que un pulgar) y su propio largo. */
+ {k:"pulgar",     n:"Pulgar",       c:"Pulgar",  gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.50,oseo:.33,nervioso:.17}, esc:.090, vis:.90, med:["largo",6.0,"cm"]},
+ {k:"indice",     n:"Dedo índice",  c:"Índice",  gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.080, vis:.90, med:["largo",7.5,"cm"]},
+ {k:"mayor",      n:"Dedo mayor",   c:"Mayor",   gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.085, vis:.90, med:["largo",8.0,"cm"]},
+ {k:"anular",     n:"Dedo anular",  c:"Anular",  gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.56,oseo:.29,nervioso:.15}, esc:.070, vis:.88, med:["largo",7.4,"cm"]},
+ {k:"menique",    n:"Dedo meñique", c:"Meñique", gr:"Dedos de la mano", par:1, masc:1, tej:{cartilago:.58,oseo:.27,nervioso:.15}, esc:.055, vis:.86, med:["largo",5.8,"cm"]},
 
  {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50, med:["contorno",56.0,"cm"]},
  {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60, med:["contorno",37.0,"cm"]},
  {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30, med:["largo",26.0,"cm"]},
- {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15, med:["largo del dedo gordo",5.0,"cm"]},
+ {k:"gordo",      n:"Dedo gordo",   c:"Gordo",    gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.52,oseo:.48}, esc:.090, vis:.18, med:["largo",5.0,"cm"]},
+ {k:"dedo2",      n:"Segundo dedo", c:"2º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.055, vis:.15, med:["largo",3.6,"cm"]},
+ {k:"dedo3",      n:"Tercer dedo",  c:"3º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.050, vis:.14, med:["largo",3.2,"cm"]},
+ {k:"dedo4",      n:"Cuarto dedo",  c:"4º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.56,oseo:.44}, esc:.045, vis:.13, med:["largo",2.8,"cm"]},
+ {k:"dedo5",      n:"Dedo chico",   c:"5º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.58,oseo:.42}, esc:.040, vis:.12, med:["largo",2.3,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
  {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
