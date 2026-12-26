@@ -4,8 +4,8 @@ Fecha: 2026-12-26. Vale para el árbol tal como quedó en el commit que trae est
 
 ## npm test
 ```
-# tests 34
-# pass 34
+# tests 36
+# pass 36
 # fail 0
 # skipped 0
 ```
@@ -22,6 +22,8 @@ Fecha: 2026-12-26. Vale para el árbol tal como quedó en el commit que trae est
   ok    la hoja cierra con el fondo y el glosario abre su explicación
   ok    el estante se pliega, filtra por tejido y busca sin perder el foco
   ok    los deslizadores se arrastran de punta a punta
+  ok    el registro de fábrica se entiende: pocas líneas y solo de lo que hay en el plato
+  ok    una fórmula se guarda, se carga tal cual, se reemplaza y se borra
   ok    se puede apuntar a las 37 piezas
   ok    tomar un encargo lo activa y lleva a formular su pieza
   ok    contratar no muestra pedazos de otra pantalla
@@ -34,5 +36,5 @@ Fecha: 2026-12-26. Vale para el árbol tal como quedó en el commit que trae est
   ok    el laboratorio libre da el resultado al instante y devuelve la clínica intacta
   ok    empezar de nuevo pide confirmación y borra
 
-21/21 pasaron
+23/23 pasaron
 ```

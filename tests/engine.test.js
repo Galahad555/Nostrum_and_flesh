@@ -202,3 +202,8 @@ test('a longer half-life delivers more exposure from the same dose', () => {
   assert.ok(uno('alendronato') > uno('calcitriol'),
     'the long-acting one should accumulate more from a single dose');
 });
+
+test('a pH error weakens a reagent and never invents a new one', () => {
+  for (const ph of [4, 5.5, 9])
+    assert.deepEqual(Object.keys(componer({ retinoico: 1, botulinica: 1 }, ph).ef), ['retinoico', 'botulinica']);
+});

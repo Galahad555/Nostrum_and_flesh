@@ -9,6 +9,7 @@ same things twice.
 subject, administer it, and live with thirty days of consequences. The whole
 project exists for the model underneath: nothing is scripted.
 
+- **Public site:** https://nostrum.qrpiranet.com — deployed from `main`
 - **Live build:** https://claude.ai/artifact/JXcYNsMSuMBKgp4jD7rRcu
 - **Design document (source of truth for intent):** `dev/design/game-design-doc.md`
 - **The maths in full:** `docs/model.md` · **Design notes:** `docs/design.md`
@@ -111,6 +112,7 @@ src/
   game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
              calendar.js · state.js · contracts.js · clauses.js · events.js
              staff.js · subjects.js · qualities.js · formulas.js · storage.js
+             report.js (the log as a story)
   ui/        shell.html · styles.css · common.js · home.js (PDA, correo, cuenta,
              pruebas) · case.js · bench.js · monitor.js · office.js
 tests/       engine.test.js · campaign.test.js · runs.test.js
@@ -129,15 +131,17 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 34 model tests
+npm test                                      # 36 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
-python3 tools/clickthrough.py                 # 21 real-tap checks, at 375 px
+python3 tools/clickthrough.py                 # 23 real-tap checks, at 375 px
 python3 tools/screens.py                      # refresh dev/screens/
 ```
 
 Then publish the artifact (`mcp__claude-artifacts__publish_files` with
-`dist/index.html`, the slug above, and the current `base_version`) and push.
+`dist/index.html`, the slug above, and the current `base_version`) and push
+**straight to `main`**. The owner asked for this as a standing rule: the public
+site is built from `main`, so nothing waits on a branch. Commit `dist/` too.
 
 **Always run all three** before saying something is done. The model tests catch
 arithmetic, the click-through catches the class of bug the model tests cannot
@@ -194,14 +198,14 @@ EOF
   click-through's `sin_corte` checks it on every screen.
 - **Contracts hold functions.** Saving goes through `plano()`, loading through
   `revivir()`; a new clause type needs to be in `CL` and nothing else.
+- **The Registro is `relato()`, not the log.** New engine messages go to the log;
+  they reach the player's first screen only if they pass its rules.
+- **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
+  Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.
 
 ## Open threads
 
-- By-products never happen: `componer()` only spawns them for the old
-  `regulador`/`inhibidor` mechanisms, and since the parts-and-properties
-  rewrite every active reagent is `activo`. The glossary still explains them.
-- `guardarFormula()` and friends exist but no screen calls them.
 - `lanzar()` multiplies a subject's reserve by `bonoReserva` on every
   treatment, so the bonus compounds. Not touched here: it is balance.
 

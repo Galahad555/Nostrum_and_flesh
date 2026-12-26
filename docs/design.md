@@ -26,9 +26,8 @@ physiological cost, which is where the difficulty lives.
 
 Compounds are not authored. The model computes them. This buys three things:
 
-- **Content for free.** A pH error produces an uncatalogued by-product with an
-  inverted mechanism. Nobody wrote that compound; it has a lot number and the
-  player has to find out what it does.
+- **Content for free.** A dose that reaches the wrong tissue changes the wrong
+  part. Nobody wrote that side effect; it falls out of what the part is made of.
 - **Problems nobody designed.** Some protocols turn out to be impossible to
   titrate. That was discovered by brute-forcing the dose space, not decided.
 - **Progression without an unlock tree.** The player does not unlock compounds,
@@ -258,3 +257,31 @@ so treating the same person again does not rewrite the previous report. Saves
 drop the per-hour detail nobody reads, contracts are stored as clause names
 plus arguments and rebuilt on load, and the free laboratory parks the campaign
 instead of erasing it.
+
+## The report is a story, not a dump
+
+Written before the code. The owner on the previous version: day 0 alone was
+full of messages, and none of it said what had happened.
+
+*Registro* answers four questions, oldest first: how it was given (one line,
+not one per dose), what moved in the part being treated, what went wrong
+(a brake on that part, an organ complaining, a crisis, a decision), and how it
+ended. Rules:
+
+- Only the treated part, and those the contract names, get their own lines.
+  Everything else that moved is one *Colateral* line.
+- An organ speaks twice at most: when it starts and at its worst.
+- A crisis, a death or a decision is never left out.
+- If nothing moved, the last line says why.
+- Everything the engine wrote stays one tap away, under *Ver cada detalle*.
+- A dish never mentions a part that was not in it.
+
+`relato()` in `src/game/report.js` is the whole of it, and a test caps its length.
+
+## Formulas
+
+A formula is the whole protocol: reagents, pH, route, target, guide, doses.
+It is saved from the bench or from the report of any test, loaded back into
+the bench, and replaced by saving under the same name. One that needs a reagent
+the lab cannot get says which, and cannot be loaded. Formulas worked out in the
+free laboratory come back with you.

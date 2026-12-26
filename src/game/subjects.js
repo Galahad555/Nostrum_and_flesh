@@ -133,7 +133,9 @@ export function recortarCultivo(s){
   }
   if(!s.chip){
     s.carga = cero(); s.cargaPico = cero(); s.dano = cero(); s.crisis = []; s.sint = {};
-    s.log = (s.log||[]).filter(l=>!["sintoma","crisis","muerte"].includes(l.tipo));
+    s.log = (s.log||[]).filter(l=>!["sintoma","crisis","muerte"].includes(l.tipo)
+      // nor can the dish say anything about a part that was never in it
+      && [l.id,l.falta,l.freno].every(x=>!x || x===s.cultivo));
   }
   s.vivo = true;
 }

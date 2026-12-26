@@ -140,7 +140,7 @@ La suma de etapas de un par antagonista no puede pasar de 5. Al pasarse, el que 
 
 ### 3. Rasgos colaterales: lo que aparece sin que lo pidas
 
-Ya existen los subproductos químicos. Faltan los **fisiológicos**: un rasgo que crece porque la señal se derramó donde no debía.
+Los subproductos químicos se sacaron (ver `dev/decisions.md`). Lo que falta son los **fisiológicos**: un rasgo que crece porque la señal se derramó donde no debía.
 
 - Regulador de cartílago sin guía → prominencia mandibular, siempre. Es el colateral emblático del juego y el que arruina las cláusulas de “sin visibles”.
 - Masa muscular por encima de etapa 2 con somatotropina → prominencia mandibular.
@@ -250,7 +250,7 @@ Seis roles, cuatro lugares en el plantel. Ahí recién hay una decisión.
 
 | Rol | Sueldo | Qué te deja hacer |
 | --- | --- | --- |
-| Químico de síntesis | $38.000 | **Purificar un lote**: sube la pureza de un reactivo y corta sus subproductos. **Encargar fuera de catálogo**: mecasermina, folistatina y NGF solo existen si está él |
+| Químico de síntesis | $38.000 | **Purificar un lote**: sube la pureza de un reactivo. **Encargar fuera de catálogo**: mecasermina, folistatina y NGF solo existen si está él |
 | Fisióloga | $42.000 | **Estudio completo**: convierte los rangos del sujeto en números exactos. **Biopsia** a mitad de tratamiento |
 | Médico de guardia | $46.000 | **Intervenir en una crisis**, una vez por tratamiento. **Suspender el protocolo** a mitad y conservar lo que creció |
 | Administrativa | $30.000 | **Negociar el plazo**: +10 días por −15% del pago. **Rechazar un encargo** sin perder prestigio. **Archivar** un expediente para bajar el calor |
@@ -433,7 +433,7 @@ La etapa 1 sola ya multiplica por tres el juego y no toca una línea del motor. 
 - **Las once pruebas de campaña** afirman que los cinco contratos actuales se resuelven con ≥ 75% de éxito. Las dependencias de la etapa 3 los pueden volver imposibles. Hay que recalibrar los umbrales en UR contra el sandbox, no a ojo.
 - **El mapa corporal** del monitor está dibujado a mano para 8 compartimentos. Con 14 hay que redibujarlo entero. Es la tarea visual más cara.
 - **El guardado** cambia de forma en las etapas 4 y 6. Igual que con el salto de 1987 a 2030, hay que migrar las partidas viejas al cargar, no romperlas.
-- **La pureza** ya está en el modelo y casi no se usa. La acción de purificar del químico la vuelve relevante; conviene revisar que el cálculo de subproductos la esté usando bien antes de cobrar por ella.
+- **La pureza** ya está en el modelo y casi no se usa. La acción de purificar del químico la vuelve relevante; multiplica la señal que entrega cada dosis.
 
 ### Lo que queda sin decidir
 

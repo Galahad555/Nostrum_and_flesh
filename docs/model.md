@@ -38,9 +38,7 @@ distance = min(|pH − low|, |pH − high|)
 factor   = max(0.05, 1 − distance × 0.55)
 ```
 
-When `factor < 0.6` and the reagent was a regulator or an inhibitor, a
-by-product is created: same affinity, inverted mechanism, 55% of the potency,
-70% of the half-life, extra hepatic load, and a lot code instead of a name.
+Nothing else happens: a degraded reagent is weaker, never a different one.
 
 Base volume (saline, citrate) dilutes:
 

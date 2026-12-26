@@ -133,3 +133,14 @@ sideways to be found.
 ### Finishing a test never moves you
 
 Badges and mail say that something happened. The screen you are on stays.
+
+### By-products were removed
+
+They depended on two mechanisms that the parts-and-properties rewrite retired,
+so they had silently stopped happening while the glossary still promised them.
+The owner chose to drop them. A pH error costs potency and money, nothing else.
+
+### Everything ships to `main`
+
+`main` is what nostrum.qrpiranet.com serves, so work that sits on a branch does
+not exist for the owner. Verified work is pushed straight to `main`.

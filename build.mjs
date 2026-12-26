@@ -40,6 +40,7 @@ export const ORDER = [
   'src/game/storage.js',
   'src/game/state.js',
   'src/game/formulas.js',
+  'src/game/report.js',
   'src/game/runs.js',
   'src/ui/home.js',
   'src/ui/case.js',

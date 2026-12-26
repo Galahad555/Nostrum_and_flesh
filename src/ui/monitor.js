@@ -167,33 +167,41 @@ export function tabCompuesto(s,h){
 }
 
 /* ---------- registro ---------- */
-const RUBRO = {dosis:"Dosis", sintoma:"Síntoma", vis:"Cambio", rasgo:"Cambio", hallazgo:"Aviso",
-               sintesis:"Mezcla", crisis:"Crisis", muerte:"Muerte", medicion:"Medida"};
+const RUBRO = {inicio:"Inicio", dosis:"Dosis", sintoma:"Síntoma", vis:"Cambio", rasgo:"Cambio",
+               hallazgo:"Aviso", sintesis:"Mezcla", crisis:"Crisis", muerte:"Muerte",
+               decision:"Decisión", colateral:"Colateral", final:"Final"};
 
-/** The log as days, newest first, with repeated shortages folded into one line. */
-export function porDia(log){
+const porDia = (s, lineas) => {
   const dias=new Map();
-  for(const l of log||[]){ if(!dias.has(l.d)) dias.set(l.d,[]); dias.get(l.d).push(l); }
-  return [...dias.entries()].sort((a,b)=>b[0]-a[0]).map(([d,ls])=>{
-    const falta=[...new Set(ls.filter(l=>l.falta).map(l=>l.falta))];
-    const otras=ls.filter(l=>!l.falta);
-    if(falta.length) otras.push({tipo:"hallazgo", t:"Falta material para crecer en "+
-      falta.slice(0,3).map(id=>cortoSlot(id).toLowerCase()).join(", ")+
-      (falta.length>3?` y ${falta.length-3} piezas más`:"")+". Hace falta más andamio."});
-    return [d,otras];
-  });
-}
-
-export function tabRegistro(s){
-  const dias=porDia(s.log);
-  return `<div class="card registro"><h3>Registro <span>${dias.length?`${dias.length} ${dias.length===1?"entrada":"entradas"}`:""}</span></h3><div>
-    ${dias.length?dias.map(([d,ls])=>`<div class="rg">
+  for(const l of lineas){ if(!dias.has(l.d)) dias.set(l.d,[]); dias.get(l.d).push(l); }
+  return [...dias.entries()].map(([d,ls])=>`<div class="rg">
       <div class="rg-d">${uDia(s)}<b>${d}</b></div>
       <div class="rg-l">${ls.map(l=>`<div class="rg-i r-${l.tipo}">
         <span class="rg-t">${RUBRO[l.tipo]||"Nota"}</span>${esc(l.t)}</div>`).join("")}</div>
-    </div>`).join("")
-    :`<div class="nada">Sin novedades todavía.</div>`}
-  </div></div>`;
+    </div>`).join("");
+};
+const piezaVista = () => { const c=corridaVista();
+  return c ? c.pieza : (G.historial[G.verHist]||{}).pieza || (G.sujeto||{}).cultivo; };
+
+/** The story first; every entry the engine wrote is one tap behind it. */
+export function tabRegistro(s){
+  const f=formulaVista();
+  return `<div class="card registro"><h3>Registro <span>${corridaVista()?"en curso":"completo"}</span></h3><div>
+    ${porDia(s, relato(s, piezaVista(), !corridaVista()))}
+    <button class="gh" onclick="verTodo()">Ver cada detalle</button>
+  </div></div>
+  ${f?`<div class="card"><h3>Fórmula usada</h3><div>
+    <div class="leyenda" style="margin-top:0">${resumenFormula(f)}</div>
+    <div class="par"><button class="gh" onclick="pedirNombre(formulaVista())">Guardar fórmula</button>
+      <button class="gh" onclick="ponerFormula(formulaVista())">Llevar a la Mesa</button></div>
+  </div></div>`:""}`;
+}
+export function verTodo(){
+  const s=G.sujeto, falta=(s.log||[]).filter(l=>l.falta);
+  const resto=(s.log||[]).filter(l=>!l.falta);
+  if(falta.length) resto.push({d:falta[0].d, tipo:"hallazgo", t:"Sin material para crecer: "+
+    [...new Set(falta.map(l=>cortoSlot(l.falta).toLowerCase()))].join(", ").replace(/\.$/,"")+"."});
+  abrirHoja("Cada detalle", porDia(s, resto.sort((a,b)=>a.d-b.d)) || "Sin novedades.");
 }
 
 /* ---------- la pantalla ---------- */
@@ -207,7 +215,7 @@ export function renderInf(){
   const H=s.historia, ult=H.length-1, cv=corridaVista(), T=tabsDe(s);
   if(G.dia===undefined||G.dia>ult) G.dia=ult;
   if(!T.some(([k])=>k===G.tab)) G.tab="reg";
-  const pieza = cv ? cv.pieza : (G.historial[G.verHist]||{}).pieza || s.cultivo;
+  const pieza = piezaVista();
   $$("#s-inf").innerHTML=`
     ${cv?tarjetaEventoDe(cv):""}
     ${conmutador()}

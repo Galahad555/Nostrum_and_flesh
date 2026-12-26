@@ -713,3 +713,13 @@ button.gh[disabled]{opacity:1;filter:none;color:#77715c}
 .phm.mal{border-color:var(--blood)}
 .rx.active{border-top:0}
 table.cmp th:nth-child(2):not(:last-child){text-align:left}
+
+/* formulas */
+.formula{border:2px solid var(--line2);background:#fff;padding:7px 9px;margin-bottom:7px}
+.formula p{margin:2px 0 6px!important;font-size:12px!important;color:var(--dim)}
+.formula .gh{margin-top:0}
+.suelto{margin-bottom:10px} .par .gh{margin-top:6px} .suelto .gh{margin-top:0}
+#ph-aviso+.par{margin-top:4px}
+.r-inicio .rg-t,.r-decision .rg-t{background:#e6edf8;color:var(--navy)}
+.r-final .rg-t{background:var(--navy);color:#fff} .r-colateral .rg-t{background:#f6e8c8;color:#6e4700}
+.r-sintoma .rg-t{background:#fbe3d6;color:#7a2f10}

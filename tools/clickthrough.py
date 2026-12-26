@@ -216,6 +216,48 @@ def _(p):
     assert "después del día" in p.inner_text("#calendario"), "no avisa que hay tomas fuera del plazo"
 
 
+@check("el registro de fábrica se entiende: pocas líneas y solo de lo que hay en el plato")
+def _(p):
+    textos = p.evaluate("""() => { const h = G.historial.find(h => h.tipo === 'seco');
+      return relato(h.sujeto, h.pieza, true).map(l => l.t); }""")
+    assert 2 <= len(textos) <= 5, f"{len(textos)} líneas: {textos}"
+    ajenas = p.evaluate("""() => { const h = G.historial.find(h => h.tipo === 'seco');
+      return h.sujeto.log.filter(l => (l.id || l.falta || l.freno || h.pieza) !== h.pieza).length; }""")
+    assert not ajenas, "habla de piezas que no estaban en el plato"
+
+
+@check("una fórmula se guarda, se carga tal cual, se reemplaza y se borra")
+def _(p):
+    foto = "JSON.stringify([mezclaActual()])"
+    p.evaluate("() => { G.dosis = 1.35; G.tomas = 5; irPaso('mezcla'); }")
+    original = p.evaluate(foto)
+    for _ in range(2):  # the second one, same name, replaces the first
+        p.locator("#s-banco button.gh", has_text="Guardar fórmula").click(); p.wait_for_timeout(80)
+        p.fill("#f-nombre", "Dedos <largos>"); p.locator("#sh-b button.go").click(); p.wait_for_timeout(80)
+        assert p.locator("#sh-b .formula").count() == 1, "guardar dos veces con el mismo nombre la duplicó"
+        assert "Dedos <largos>" in p.inner_text("#sh-b .formula b"), "el nombre se rompió"
+        p.click("#sheet .x")
+    p.evaluate("() => { G.dosis = 3; G.guia = 'nariz'; G.partes.adrenalina = 2; guardar(); }")
+    p.reload(); p.wait_for_selector("#s-inicio button.app"); abrir(p, "s-banco"); paso(p, 3)
+    p.locator("#s-banco button.gh", has_text="Mis fórmulas").click(); p.wait_for_timeout(80)
+    p.locator("#sh-b button", has_text="Cargar").click(); p.wait_for_timeout(120)
+    assert p.evaluate(foto) == original, "la fórmula volvió distinta"
+    assert not p.is_visible("#sheet.on"), "cargar no cerró la hoja"
+    p.locator("#s-banco button.gh", has_text="Mis fórmulas").click()
+    p.locator("#sh-b button", has_text="Borrar").click(); p.wait_for_timeout(80)
+    assert p.evaluate("G.formulas.length") == 0, "no se borró"
+    p.click("#sheet .x")
+    # and from a finished test
+    abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(100)
+    p.locator("#s-inf .tb").first.click()
+    p.locator("#s-inf button.gh", has_text="Guardar fórmula").click(); p.locator("#sh-b button.go").click()
+    assert p.evaluate("JSON.stringify(G.formulas[0].partes)===JSON.stringify(G.historial.at(-1).formula.partes)"), "no guardó la del informe"
+    p.click("#sheet .x")
+    p.locator("#s-inf button.gh", has_text="Llevar a la Mesa").click(); p.wait_for_timeout(100)
+    assert p.is_visible("#s-banco"), "no la llevó a la Mesa"
+    p.evaluate("() => { G.formulas = []; G.fam = null; }")
+
+
 @check("se puede apuntar a las 37 piezas")
 def _(p):
     paso(p, 0)
@@ -292,7 +334,12 @@ def _(p):
     t = p.locator("#s-inf .tb")
     assert t.count() == 6 and t.first.inner_text() == "Registro", "Registro no es la primera"
     dias = [int(x) for x in p.locator("#s-inf .rg-d b").all_inner_texts()]
-    assert dias == sorted(set(dias), reverse=True), f"días repetidos o desordenados: {dias}"
+    assert dias == sorted(set(dias)), f"días repetidos o desordenados: {dias}"
+    assert p.locator("#s-inf .rg-i").count() <= 14, "el registro volvió a ser un volcado"
+    assert p.inner_text("#s-inf .rg-t >> nth=0") == "Inicio", "no empieza por el principio"
+    p.locator("#s-inf button.gh", has_text="Ver cada detalle").click(); p.wait_for_timeout(100)
+    assert p.locator("#sh-b .rg-i").count() > p.locator("#s-inf .rg-i").count(), "el detalle no trae más"
+    p.click("#sheet .x")
     assert not p.is_visible("#s-inf .scrub"), "el registro no necesita elegir día"
     for i in range(6):
         t.nth(i).click(); p.wait_for_timeout(100)
@@ -367,10 +414,12 @@ def _(p):
     assert p.is_visible("#s-inf") and p.evaluate("G.sujeto.historia.length") == 30, "no dio el resultado"
     abrir(p, "s-exp"); p.locator("#s-exp button.gh", has_text="referencia").click(); p.wait_for_timeout(120)
     assert "Etapas logradas" in p.inner_text("#s-exp"), "el comparador no anda"
+    p.evaluate("() => { G.formulas.unshift({...mezclaActual(), nombre: 'del laboratorio'}); guardar(); }")
     p.reload(); p.wait_for_selector("#s-inicio button.app")
     abrir(p, "s-ofi"); p.locator("#s-ofi .tb").nth(3).click()
     p.locator("#s-ofi button.gh", has_text="Volver a la clínica").click(); p.wait_for_timeout(200)
     assert p.evaluate(ver) == antes, "la clínica no volvió como estaba"
+    assert p.evaluate("G.formulas[0].nombre") == "del laboratorio", "se perdió la fórmula del laboratorio"
 
 
 @check("empezar de nuevo pide confirmación y borra")

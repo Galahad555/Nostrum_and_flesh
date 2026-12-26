@@ -105,7 +105,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       for(const key of Object.keys(picoDia)){
         if(picoDia[key]<1) continue;
         const [clave,id]=key.split("@");
-        activo.slots.add(id); activo.rx.add(clave.replace(/^sub_/,""));
+        activo.slots.add(id); activo.rx.add(clave);
       }
       picoDia={};
       const sumado={}, trasDano={...s.carga};
@@ -162,7 +162,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           }
           if(tope && !s.topeAvisado[key]){
             s.topeAvisado[key]=1;
-            log.push({d:dia,tipo:"hallazgo",
+            log.push({d:dia,tipo:"hallazgo", freno:sl.id,
               t:tope==="riego"
                 ? `${nombreSlot(sl.id)} no crece más: no le llega sangre suficiente. Subí la irrigación.`
                 : `${nombreSlot(sl.id)} no crece más: el hueso no acompaña. Subí la dureza.`});
@@ -171,7 +171,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           if(et!==ant){
             s.etapa[key]=et;
             const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
-            log.push({d:dia, tipo:vis?"vis":"rasgo",
+            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et,
               t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${et>0?"+":""}${et}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
@@ -187,7 +187,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         s.dano[org] += (s.carga[org]-s.dano[org])*0.28;
         let niv=0; escala.forEach(([u],i)=>{ if(s.dano[org]>=u) niv=i+1; });
         const ant = s.sint["o:"+org]||0;
-        if(niv>ant){ s.sint["o:"+org]=ant+1; refiere.push(escala[ant][1]); }
+        if(niv>ant){ s.sint["o:"+org]=ant+1; refiere.push({org, t:escala[ant][1]}); }
       }
       for(const {id,prop,etapa} of desviosDe(s)){
         const clave="p:"+id+"|"+prop, niv=Math.min(3,Math.abs(etapa));
@@ -195,13 +195,14 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         if(niv>ant){
           s.sint[clave]=ant+1;
           const plantilla=(SINT_PROP[prop]||{})[etapa>0?"mas":"menos"];
-          if(plantilla) refiere.push(plantilla[ant].replace("{p}", nombreSlot(id).toLowerCase()));
+          if(plantilla) refiere.push({id, t:plantilla[ant].replace("{p}", nombreSlot(id).toLowerCase())});
         }
       }
       for(const rx of activo.rx)
-        if(SINT_RX[rx] && !s.sint["r:"+rx]){ s.sint["r:"+rx]=1; refiere.push(SINT_RX[rx]); }
-      if(refiere.length)
-        log.push({d:dia,tipo:"sintoma",t:"El sujeto refiere "+refiere.join("; ")+"."});
+        if(SINT_RX[rx] && !s.sint["r:"+rx]){ s.sint["r:"+rx]=1; refiere.push({rx, t:SINT_RX[rx]}); }
+      // one entry each, tagged with where it comes from, so a report can choose
+      for(const r of refiere)
+        log.push({d:dia,tipo:"sintoma", ...r, t:r.t[0].toUpperCase()+r.t.slice(1)+"."});
 
       /* ---- crisis ---- */
       for(const org of ORGANOS){

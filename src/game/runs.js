@@ -73,7 +73,9 @@ export function lanzar(seco){
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
 
-  const run = {id:proximoId++, tipo:seco?"cultivo":"real", s,
+  s.pauta = {tomas:G.tomas, cada:G.cada, dosis:G.dosis, via:VIAS[G.via].n.toLowerCase(),
+    buscadas:!seco && G.activo ? [...new Set(pedidos(G.activo).map(p=>p[0]))] : []};
+  const run = {id:proximoId++, formula:mezclaActual(), tipo:seco?"cultivo":"real", s,
     partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
     dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
     total:duracion(), opc:{estado:{conc:{},prot:{},picoDia:{},hora:0}, pureza:G.purificado},
@@ -165,6 +167,9 @@ export function decidir(k, id){
   const ev = c.evento, op = (ev.op||[]).find(o=>o.k===k);
   if(op && op.costo){ if(op.costo>G.caja) return; gastar(op.costo, "Intervención en "+c.s.cod); }
   c.evento = null;
+  // carrying on is not news; anything else is part of the story
+  if(k!=="seguir" && k!=="intervenir")
+    c.s.log.push({d:ultimoDia(c), tipo:"decision", t:(op?op.t:"Suspender").replace(/ acá$/,"")+"."});
   if(k==="suspender"){ c.suspendido=true; terminarCorrida(c); guardar(); return pintarTodo(); }
   if(k==="saltear"){
     const prox = tomasRestantes(c)[0];
@@ -178,7 +183,7 @@ export function decidir(k, id){
     c.interv=true;
     c.s.crisis = c.s.crisis.filter(o=>o!==ev.org);
     c.s.carga[ev.org]*=0.5; c.s.vivo=true;
-    c.s.log.push({d:c.dia,tipo:"hallazgo",
+    c.s.log.push({d:ultimoDia(c),tipo:"decision",
       t:`${quien("medico").nombre} corta el episodio de ${NOMBRE_ORG[ev.org]}. La carga baja a la mitad.`});
   }
   // the day the decision was taken is spent on it; the run resumes tomorrow
@@ -202,7 +207,7 @@ export function terminarCorrida(c){
     pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
       (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
-    sujeto:copia, log, res, contrato:c.contrato});
+    sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
   if(c.tipo==="real" && !G.sandbox){
     const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)

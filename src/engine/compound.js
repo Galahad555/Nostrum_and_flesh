@@ -1,7 +1,5 @@
 /**
- * Mixing. Reagents outside their pH window degrade, and a badly degraded
- * regulator or inhibitor spawns an uncatalogued by-product with its mechanism
- * inverted. Base volume dilutes: same total exposure, lower peak.
+ * Mixing. Reagents outside their pH window degrade and lose potency. Base volume dilutes: same total exposure, lower peak.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -20,14 +18,6 @@ export function componer(partes, ph, pureza){
     const f=Math.max(.05, 1-dist*.55);
     ef[k]={r:{...r,pur:pur(k)},d,f};
     notas.push(`${r.n} se degradó al ${Math.round(f*100)}%: el pH estaba fuera de su ventana.`);
-    if((r.mec==="regulador"||r.mec==="inhibidor") && f<.6){
-      const inv = r.mec==="regulador" ? "inhibidor" : "regulador";
-      const cod = "SB-"+(1000+Math.abs(hash(k+ph))%9000);
-      ef["sub_"+k]={r:{n:"Lote "+cod,mec:inv,af:{...r.af},pot:r.pot*.55,vm:r.vm*.7,
-        lip:r.lip,carga:{...r.carga,higado:(r.carga.higado||0)+25},pur:.6},
-        d:d*(1-f),f:1};
-      notas.push(`Subproducto no catalogado: lote ${cod} — actúa como ${inv}`);
-    }
   }
   // el volumen de base diluye: baja el pico y alarga la liberacion, sin cambiar el total
   let vol=0;
@@ -38,4 +28,3 @@ export function componer(partes, ph, pureza){
     `y la liberación se estira ${dil.toFixed(2)}×. La exposición total no cambia.`);
   return {ef,notas,dil};
 }
-export function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return h}

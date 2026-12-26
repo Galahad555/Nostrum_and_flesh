@@ -113,7 +113,7 @@ export function renderOfi(){
 
   ${q&&G.tabOfi==="lugar"?`<div class="card"><h3>Purificación <span>${esc(q.nombre)}</span></h3><div>
     <div class="leyenda" style="margin-top:0">Sube la pureza de un reactivo al 99,5% para todos los
-      protocolos que vengan. Menos subproductos, más efecto por dosis.</div>
+      protocolos que vengan. Más efecto por la misma dosis.</div>
     ${Object.keys(CAT).filter(k=>CAT[k].pur<0.99&&disponible(k)).map(k=>`<div class="emp">
       <div><b>${CAT[k].n}</b><i>pureza ${(purezaDe(k)||CAT[k].pur).toFixed(2)}</i></div>
       ${purezaDe(k)?`<button disabled>listo</button>`
@@ -228,9 +228,10 @@ export function reintentar(){
 /** The campaign is parked whole on the way in and put back on the way out. */
 export function modoLibre(){
   if(G.sandbox){
-    const t=G.campana;
+    const t=G.campana, f=G.formulas;
     G.sandbox=false; G.campana=null; G.comparar=null; G.barrido=null;
     if(t) desempacar(t);
+    G.formulas=f;                  // what was worked out in here is the point of coming
     reponerOfertas();
   } else {
     G.campana=empacar();

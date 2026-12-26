@@ -20,7 +20,7 @@ can see why a thing is the way it is before changing it.
 
 **Engine changes need a test.** `tests/engine.test.js` pins the behaviours the
 design rests on — dose splitting beating a single shot, scaffold capping
-growth, by-products appearing on a pH error. If you change the maths, state
+growth, a pH error weakening a reagent. If you change the maths, state
 the new behaviour as a test first.
 
 **Tuning must keep the campaign winnable.** `tests/campaign.test.js` plays

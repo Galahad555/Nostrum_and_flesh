@@ -179,6 +179,7 @@ function pasoMezcla(){ return `<div class="card"><h3>En el vaso <span>${enVaso()
     <input type="range" min="4" max="9" step="0.1" value="${G.ph}" aria-label="pH de la mezcla"
       oninput="G.ph=+this.value;pintarVaso()">
     <div id="ph-aviso"></div>
+    ${botonesFormula()}
   </div></div>
   <div class="card"><h3>Estante</h3><div>
     ${buscador()}
@@ -221,6 +222,7 @@ function pasoProbar(){
   const trabaC = G.sandbox ? "" : libreBancada()<=0 ? "No hay bancada libre"
     : costoSeco()>G.caja ? "No te alcanza la plata" : "";
   return `${tarjetaProyeccion()}
+  <div class="suelto">${botonesFormula()}</div>
   ${G.sandbox?tarjetaBarrido():""}
   <div class="card"><h3>En cultivo <span>${G.sandbox?"":`${libreBancada()} de ${G.bancadas} libres`}</span></h3><div>
     <button class="go" onclick="lanzar(true)" ${trabaC?"disabled":""}>${trabaC||

@@ -10,6 +10,8 @@ import assert from 'node:assert/strict';
 
 import { nuevoSujeto } from '../src/engine/subject.js';
 import { tratar } from '../src/engine/simulate.js';
+import { relato } from '../src/game/report.js';
+import { nombreSlot } from '../src/data/body.js';
 import { CICLOS_DIA, DIAS_SECO } from '../src/game/calendar.js';
 
 const TOTAL = 30;
@@ -74,4 +76,24 @@ test('el cultivo entra entero en sus días de calendario', () => {
     if (!sigue) break;
   }
   assert.ok(dias + 1 <= DIAS_SECO, `el cultivo tardó ${dias + 1} días de calendario`);
+});
+
+test('the report tells the story in a few lines, about the part being treated', () => {
+  const plans = [PLAN_A, PLAN_B,
+    { ...PLAN_A, sel: 0, dias: [0, 2, 4, 6, 8, 10], dosis: 2.5 },
+    { ...PLAN_A, mix: { somatotropina: 2, testosterona: 1, colageno: 1 }, via: 'iv', sel: 0, dias: [0, 1, 2, 3, 4, 5] },
+    { ...PLAN_A, dosis: 0.05, dias: [0] }];
+  for (const plan of plans) {
+    const s = entero(plan);
+    const r = relato(s, plan.guia, true);
+    assert.ok(r.length <= 16, `${r.length} lines is a dump, not a story`);
+    assert.equal(r[0].tipo, 'inicio');
+    assert.ok(r.filter((l) => l.d === 0).length <= 4, 'day 0 is crowded');
+    assert.ok(r.filter((l) => l.tipo === 'colateral').length <= 1, 'side effects are one line');
+    const crisis = (s.log || []).filter((l) => l.tipo === 'crisis').length;
+    assert.equal(r.filter((l) => l.tipo === 'crisis').length, crisis, 'a crisis is never left out');
+    assert.equal(r.at(-1).tipo, s.vivo ? 'final' : r.at(-1).tipo);
+    const names = r.filter((l) => l.tipo === 'vis').every((l) => l.t.startsWith(nombreSlot(plan.guia)));
+    assert.ok(names, 'a change listed on its own has to be on the treated part');
+  }
 });

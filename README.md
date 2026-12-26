@@ -55,9 +55,7 @@ property down must cost less signal than putting it up.
 A treatment resolves in five steps, recomputed hour by hour.
 
 **1 · Mixing.** Every reagent has a pH window. Outside it the reagent loses
-potency, and a badly degraded regulator or inhibitor spawns an uncatalogued
-by-product with its mechanism inverted — a new compound the designer never
-wrote. Base volume dilutes the mix: the peak drops, the total does not.
+potency, and what was paid for it is lost. Base volume dilutes the mix: the peak drops, the total does not.
 
 **2 · Dosimetry.** Each reagent's dose is split across every slot it has
 affinity for, weighted by the route and by any targeting guide. Collateral is
@@ -185,7 +183,7 @@ design.
 ## Design principles
 
 1. **Model, not content.** A rule that generates a hundred situations beats a
-   hundred authored situations. By-products and collateral are free.
+   hundred authored situations. Collateral is free.
 2. **Symmetry is a rule.** If something can be grown it can be shrunk; if
    strength can be added it can be removed. A one-way axis is a bug.
 3. **The player can do the arithmetic.** Dosimetry is shown; outcomes are not.

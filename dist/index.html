@@ -720,6 +720,16 @@ button.gh[disabled]{opacity:1;filter:none;color:#77715c}
 .phm.mal{border-color:var(--blood)}
 .rx.active{border-top:0}
 table.cmp th:nth-child(2):not(:last-child){text-align:left}
+
+/* formulas */
+.formula{border:2px solid var(--line2);background:#fff;padding:7px 9px;margin-bottom:7px}
+.formula p{margin:2px 0 6px!important;font-size:12px!important;color:var(--dim)}
+.formula .gh{margin-top:0}
+.suelto{margin-bottom:10px} .par .gh{margin-top:6px} .suelto .gh{margin-top:0}
+#ph-aviso+.par{margin-top:4px}
+.r-inicio .rg-t,.r-decision .rg-t{background:#e6edf8;color:var(--navy)}
+.r-final .rg-t{background:var(--navy);color:#fff} .r-colateral .rg-t{background:#f6e8c8;color:#6e4700}
+.r-sintoma .rg-t{background:#fbe3d6;color:#7a2f10}
 </style>
 </head>
 <body>
@@ -1221,9 +1231,7 @@ const GLOS = {
  lipofilia:["Lipofilia","Qué tan bien atraviesa membranas y barreras, de 0 a 1. Alta significa que cruza la piel y llega al sistema nervioso. Baja significa que necesita inyección directa."],
  vidamedia:["Vida media","Cuántas horas tarda en reducirse a la mitad. Larga significa exposición lenta y sostenida con poco pico; corta significa un golpe fuerte y breve."],
  potencia:["Potencia","Cuánta señal entrega por unidad de dosis, de 0 a 100. Multiplica tanto el efecto buscado como el daño."],
- pureza:["Pureza","Qué tan confiable es el lote. Por debajo de 1, parte de lo que pagaste no hace nada."],
- ph:["pH de la mezcla","La acidez a la que sintetizás. <b>Cada reactivo tiene una ventana de pH donde sobrevive.</b> Si lo mezclás fuera de su ventana, pierde potencia. Si la degradación es fuerte y era un regulador o un inhibidor, aparece un <b>subproducto</b>: un compuesto nuevo con el mecanismo invertido que nadie diseñó. Tenés que buscar un pH donde entren todos los reactivos que usás a la vez."],
- subproducto:["Subproducto","Un compuesto que no estaba en el catálogo, nacido de un reactivo que degradó. Conserva la afinidad del original pero con el mecanismo dado vuelta: un regulador se vuelve inhibidor. A veces arruina el tratamiento y a veces es justo lo que necesitabas."],
+ ph:["pH de la mezcla","La acidez a la que sintetizás. <b>Cada reactivo tiene una ventana de pH donde sobrevive.</b> Si lo mezclás fuera de su ventana, pierde potencia. Tenés que buscar un pH donde entren todos los reactivos que usás a la vez."],
  guia:["Guía de expresión","Un ligando caro que se activa solo donde cierta región del cuerpo tiene su firma genética encendida. Sin guía, un regulador de cartílago toca manos, costillas y mandíbula por igual. Con guía, el 90% de la dosis cae donde la apuntaste. Es la diferencia entre un trabajo de laboratorio y una chapucería."],
  via:["Vía de administración","Por dónde entra el compuesto. Cambia cuánto llega, a dónde y qué tan rápido. La vía equivocada puede volver inútil un compuesto bien diseñado."],
  dosis:["Dosis por toma","El multiplicador de cantidad en cada aplicación. Sube el efecto y sube el pico de daño, pero el daño crece más rápido que el efecto."],
@@ -1239,7 +1247,7 @@ const GLOS = {
  notoriedad:["Notoriedad","Cuánto se le nota encima al sujeto. Sale de sumar cada desvío por lo visible que sea esa pieza: lo mismo en la nariz pesa mucho más que en la columna."],
  cualidad:["Cualidad","Las cinco lecturas de cuerpo entero: fuerza, destreza, movilidad, resistencia y notoriedad. No se pueden tocar directamente, salen de lo que les hiciste a las piezas."],
  escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse una etapa. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
- pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se comporta como ruido y alimenta los subproductos. Un químico de síntesis puede subirla al 99,5%."],
+ pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se paga igual y no hace nada. Un químico de síntesis puede subirla al 99,5%."],
  prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
  expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
  potenciador:["Potenciador","Amplifica a sus compañeros de mezcla sin aportar dirección propia. Barato y peligroso."],
@@ -1265,7 +1273,7 @@ const GLOS = {
  notoriedad:["Notoriedad","Cuánto se le nota encima al sujeto. Sale de sumar cada desvío por lo visible que sea esa pieza: lo mismo en la nariz pesa mucho más que en la columna."],
  cualidad:["Cualidad","Las cinco lecturas de cuerpo entero: fuerza, destreza, movilidad, resistencia y notoriedad. No se pueden tocar directamente, salen de lo que les hiciste a las piezas."],
  escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse una etapa. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
- pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se comporta como ruido y alimenta los subproductos. Un químico de síntesis puede subirla al 99,5%."],
+ pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se paga igual y no hace nada. Un químico de síntesis puede subirla al 99,5%."],
  prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
  expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
  potenciador:["Potenciador","Amplifica la señal que ya hay en un tejido, hasta un 75% más. No aporta dirección ni material: solo multiplica lo que otro reactivo empezó."],
@@ -1378,9 +1386,7 @@ const FUGA_CARGA=0.003;
 
 /* ====== src/engine/compound.js ====== */
 /**
- * Mixing. Reagents outside their pH window degrade, and a badly degraded
- * regulator or inhibitor spawns an uncatalogued by-product with its mechanism
- * inverted. Base volume dilutes: same total exposure, lower peak.
+ * Mixing. Reagents outside their pH window degrade and lose potency. Base volume dilutes: same total exposure, lower peak.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -1396,14 +1402,6 @@ function componer(partes, ph, pureza){
     const f=Math.max(.05, 1-dist*.55);
     ef[k]={r:{...r,pur:pur(k)},d,f};
     notas.push(`${r.n} se degradó al ${Math.round(f*100)}%: el pH estaba fuera de su ventana.`);
-    if((r.mec==="regulador"||r.mec==="inhibidor") && f<.6){
-      const inv = r.mec==="regulador" ? "inhibidor" : "regulador";
-      const cod = "SB-"+(1000+Math.abs(hash(k+ph))%9000);
-      ef["sub_"+k]={r:{n:"Lote "+cod,mec:inv,af:{...r.af},pot:r.pot*.55,vm:r.vm*.7,
-        lip:r.lip,carga:{...r.carga,higado:(r.carga.higado||0)+25},pur:.6},
-        d:d*(1-f),f:1};
-      notas.push(`Subproducto no catalogado: lote ${cod} — actúa como ${inv}`);
-    }
   }
   // el volumen de base diluye: baja el pico y alarga la liberacion, sin cambiar el total
   let vol=0;
@@ -1414,7 +1412,6 @@ function componer(partes, ph, pureza){
     `y la liberación se estira ${dil.toFixed(2)}×. La exposición total no cambia.`);
   return {ef,notas,dil};
 }
-function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return h}
 
 /* ====== src/engine/distribution.js ====== */
 /**
@@ -1596,7 +1593,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       for(const key of Object.keys(picoDia)){
         if(picoDia[key]<1) continue;
         const [clave,id]=key.split("@");
-        activo.slots.add(id); activo.rx.add(clave.replace(/^sub_/,""));
+        activo.slots.add(id); activo.rx.add(clave);
       }
       picoDia={};
       const sumado={}, trasDano={...s.carga};
@@ -1653,7 +1650,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           }
           if(tope && !s.topeAvisado[key]){
             s.topeAvisado[key]=1;
-            log.push({d:dia,tipo:"hallazgo",
+            log.push({d:dia,tipo:"hallazgo", freno:sl.id,
               t:tope==="riego"
                 ? `${nombreSlot(sl.id)} no crece más: no le llega sangre suficiente. Subí la irrigación.`
                 : `${nombreSlot(sl.id)} no crece más: el hueso no acompaña. Subí la dureza.`});
@@ -1662,7 +1659,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           if(et!==ant){
             s.etapa[key]=et;
             const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
-            log.push({d:dia, tipo:vis?"vis":"rasgo",
+            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et,
               t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${et>0?"+":""}${et}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
@@ -1678,7 +1675,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         s.dano[org] += (s.carga[org]-s.dano[org])*0.28;
         let niv=0; escala.forEach(([u],i)=>{ if(s.dano[org]>=u) niv=i+1; });
         const ant = s.sint["o:"+org]||0;
-        if(niv>ant){ s.sint["o:"+org]=ant+1; refiere.push(escala[ant][1]); }
+        if(niv>ant){ s.sint["o:"+org]=ant+1; refiere.push({org, t:escala[ant][1]}); }
       }
       for(const {id,prop,etapa} of desviosDe(s)){
         const clave="p:"+id+"|"+prop, niv=Math.min(3,Math.abs(etapa));
@@ -1686,13 +1683,14 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         if(niv>ant){
           s.sint[clave]=ant+1;
           const plantilla=(SINT_PROP[prop]||{})[etapa>0?"mas":"menos"];
-          if(plantilla) refiere.push(plantilla[ant].replace("{p}", nombreSlot(id).toLowerCase()));
+          if(plantilla) refiere.push({id, t:plantilla[ant].replace("{p}", nombreSlot(id).toLowerCase())});
         }
       }
       for(const rx of activo.rx)
-        if(SINT_RX[rx] && !s.sint["r:"+rx]){ s.sint["r:"+rx]=1; refiere.push(SINT_RX[rx]); }
-      if(refiere.length)
-        log.push({d:dia,tipo:"sintoma",t:"El sujeto refiere "+refiere.join("; ")+"."});
+        if(SINT_RX[rx] && !s.sint["r:"+rx]){ s.sint["r:"+rx]=1; refiere.push({rx, t:SINT_RX[rx]}); }
+      // one entry each, tagged with where it comes from, so a report can choose
+      for(const r of refiere)
+        log.push({d:dia,tipo:"sintoma", ...r, t:r.t[0].toUpperCase()+r.t.slice(1)+"."});
 
       /* ---- crisis ---- */
       for(const org of ORGANOS){
@@ -2495,7 +2493,9 @@ function recortarCultivo(s){
   }
   if(!s.chip){
     s.carga = cero(); s.cargaPico = cero(); s.dano = cero(); s.crisis = []; s.sint = {};
-    s.log = (s.log||[]).filter(l=>!["sintoma","crisis","muerte"].includes(l.tipo));
+    s.log = (s.log||[]).filter(l=>!["sintoma","crisis","muerte"].includes(l.tipo)
+      // nor can the dish say anything about a part that was never in it
+      && [l.id,l.falta,l.freno].every(x=>!x || x===s.cultivo));
   }
   s.vivo = true;
 }
@@ -2669,27 +2669,165 @@ const nivelCalor = () => G.expediente>=70?"crítico" : G.expediente>=40?"alto"
 /**
  * Saved formulas: a named snapshot of a whole protocol, ready to reload.
  *
+ * Sheets instead of prompt(): the game often runs inside an embedded page,
+ * where prompt() silently does nothing.
+ *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 
+/** Everything the bench holds. Zeros are dropped: they are most of the list. */
 function mezclaActual(){
-  return {partes:{...G.partes}, ph:G.ph, via:G.via, guia:G.guia,
+  return {partes:Object.fromEntries(Object.entries(G.partes).filter(([,d])=>d>0)),
+          ph:G.ph, via:G.via, guia:G.guia,
           usaGuia:G.usaGuia, tomas:G.tomas, cada:G.cada, dosis:G.dosis};
 }
+/** The formula behind the report on screen, if it kept one. */
+const formulaVista = () => {
+  const c=corridaVista();
+  return c ? c.formula : (G.historial[G.verHist]||{}).formula;
+};
+let porGuardar = null;
+
+/** Ask for a name. `f` is the bench by default, or the formula of a report. */
+function pedirNombre(f){
+  porGuardar = f || mezclaActual();
+  const base=cortoSlot(porGuardar.guia); let n=1;
+  while(G.formulas.some(x=>x.nombre===base+" "+n)) n++;
+  abrirHoja("Guardar fórmula", `
+    <p style="margin:0 0 8px">${resumenFormula(porGuardar)}</p>
+    <input id="f-nombre" class="busca" maxlength="32" aria-label="Nombre de la fórmula" value="${esc(base+" "+n)}"
+      onkeydown="if(event.key==='Enter')guardarFormula()">
+    <div class="leyenda">Si repetís un nombre, reemplaza a la que ya estaba.</div>
+    <button class="go" style="margin-top:8px" onclick="guardarFormula()">Guardar</button>`);
+}
 function guardarFormula(){
-  const n=prompt("Nombre de la fórmula:", "Protocolo "+(G.formulas.length+1));
-  if(!n) return;
-  G.formulas.push({nombre:n, ...mezclaActual(), fecha:fCorta(G.fecha)});
-  guardar(); renderBanco();
+  const nombre=$("#f-nombre").value.trim();
+  if(!nombre || !porGuardar) return;
+  const f={...porGuardar, partes:{...porGuardar.partes}, nombre, fecha:fCorta(G.fecha)};
+  const i=G.formulas.findIndex(x=>x.nombre===nombre);
+  if(i>=0) G.formulas[i]=f; else G.formulas.unshift(f);
+  porGuardar=null;
+  guardar(); if(G.app==="s-banco") renderBanco();
+  verFormulas();
 }
-function cargarFormula(i){
-  const f=G.formulas[i];
-  Object.assign(G,{partes:{...f.partes}, ph:f.ph, via:f.via, guia:f.guia,
-    usaGuia:f.usaGuia, tomas:f.tomas, cada:f.cada, dosis:f.dosis});
-  guardar(); renderBanco();
+function resumenFormula(f){
+  const rx=Object.entries(f.partes).filter(([k,d])=>d>0&&CAT[k]).map(([k,d])=>`${esc(CAT[k].n)} ${d.toFixed(1)}`);
+  return `${rx.join(", ")||"Vaso vacío"}.<br>${esc(nombreSlot(f.guia))} · ${VIAS[f.via].n.toLowerCase()}${f.usaGuia?" con guía":""}
+    · ${f.tomas}×${f.dosis.toFixed(2)} DP cada ${f.cada===1?"día":f.cada+" días"} · pH ${f.ph.toFixed(1)}`;
 }
-function borrarFormula(i){ G.formulas.splice(i,1); guardar(); renderBanco(); }
+function verFormulas(){
+  abrirHoja("Fórmulas guardadas", G.formulas.length ? G.formulas.map((f,i)=>{
+    const falta=Object.keys(f.partes).filter(k=>f.partes[k]>0 && !(CAT[k]&&disponible(k)));
+    return `<div class="formula"><b>${esc(f.nombre)}</b>
+      <p>${resumenFormula(f)}</p>
+      ${falta.length?`<div class="warn bad">No conseguís: ${falta.map(k=>CAT[k]?CAT[k].n:k).join(", ")}.</div>`:""}
+      <div class="par"><button class="gh" onclick="cargarFormula(${i})" ${falta.length?"disabled":""}>Cargar</button>
+        <button class="gh" onclick="borrarFormula(${i})">Borrar</button></div></div>`; }).join("")
+    : `<p style="margin:0">Todavía no guardaste ninguna. Se guardan desde la Mesa o desde el informe de una prueba.</p>`);
+}
+function ponerFormula(f){
+  if(!f) return;
+  Object.assign(G,{partes:{...Object.fromEntries(Object.keys(CAT).map(k=>[k,0])), ...f.partes},
+    ph:f.ph, via:f.via, guia:f.guia, usaGuia:f.usaGuia, tomas:f.tomas, cada:f.cada, dosis:f.dosis});
+  $("#sheet").classList.remove("on");
+  guardar(); ir("s-banco");
+}
+function cargarFormula(i){ ponerFormula(G.formulas[i]); }
+function borrarFormula(i){
+  G.formulas.splice(i,1); guardar(); if(G.app==="s-banco") renderBanco(); verFormulas();
+}
+/** The two buttons, wherever a formula can be kept or brought back. */
+const botonesFormula = () => `<div class="par">
+  <button class="gh" onclick="pedirNombre()" ${enVaso().length?"":"disabled"}>Guardar fórmula</button>
+  <button class="gh" onclick="verFormulas()">Mis fórmulas · ${G.formulas.length}</button></div>`;
+
+/* ====== src/game/report.js ====== */
+/**
+ * The log as a story: what a test did, in the few lines worth reading.
+ *
+ * The engine records everything. This decides what the player is told first:
+ * how it was given, what moved in the part being treated, which organ started
+ * to complain, what was decided, and how it ended. See docs/design.md.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+
+const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
+const signo = v => (v>0?"+":"")+v;
+
+/** Parts this test was about: the target, plus whatever the contract asks for. */
+const buscadas = (s, pieza) =>
+  new Set([pieza, s.cultivo, ...((s.pauta||{}).buscadas||[])].filter(Boolean));
+
+/**
+ * @param s        subject with its log and history
+ * @param pieza    the part the test was aimed at
+ * @param termino  true once the test is over
+ * @returns entries {d, tipo, t} in the order they happened
+ */
+function relato(s, pieza, termino){
+  const log=s.log||[], H=s.historia||[], out=[], mias=buscadas(s, pieza);
+  const ult=H.length ? H[H.length-1].dia : 0, etapas=H.length ? H[H.length-1].etapa||{} : {};
+  const va=(d,tipo,t)=>out.push({d,tipo,t});
+  const u=s.cultivo?"ciclo":"día";
+
+  /* how it was given: one line, not one per dose */
+  const p=s.pauta, n=log.filter(l=>l.tipo==="dosis").length;
+  if(p) va(0,"inicio",`${p.tomas} ${p.tomas===1?"toma":"tomas"} de ${p.dosis.toFixed(2)} DP`+
+    `${p.tomas>1?`, una cada ${p.cada===1?u:p.cada+" "+u+"s"}`:""}, vía ${p.via}.`);
+  else if(n) va(0,"inicio",`${n} ${n===1?"toma":"tomas"}.`);
+  const mal=log.filter(l=>l.tipo==="sintesis" && / se degradó /.test(l.t)).map(l=>l.t.split(" se degradó ")[0]);
+  if(mal.length) va(0,"hallazgo",`El pH arruinó parte de la mezcla: ${mal.join(", ")}.`);
+
+  /* what moved in the part being treated: the last step of each day */
+  const pasos=new Map();
+  for(const l of log) if(l.prop && mias.has(l.id)) pasos.set([l.d,l.id,l.prop].join("|"), l);
+  for(const l of pasos.values())
+    va(l.d,"vis",`${nombreSlot(l.id)}: ${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et):"vuelve a lo normal"}`+
+      `${l.et && l.tipo==="vis" && !s.cultivo?", se nota a simple vista":""}.`);
+
+  /* what held it back, only where it matters */
+  const freno=new Set();
+  for(const l of log){
+    const id=l.falta||l.freno, k=(l.falta?"a":"t")+id;
+    if(!id || !mias.has(id) || freno.has(k)) continue;
+    freno.add(k);
+    va(l.d,"hallazgo", l.falta ? `Falta andamio en ${nombreSlot(id).toLowerCase()}: crece menos de lo que podría.` : l.t);
+  }
+
+  /* organs: when each one starts to complain, and the worst it got */
+  const org={};
+  for(const l of log) if(l.org && l.tipo==="sintoma") (org[l.org]=org[l.org]||[]).push(l);
+  const quejas=new Map();
+  for(const [o,ls] of Object.entries(org))
+    for(const l of new Set([ls[0],ls[ls.length-1]]))
+      quejas.set(l.d,[...(quejas.get(l.d)||[]),`${mayus(NOMBRE_ORG[o])}: ${l.t[0].toLowerCase()+l.t.slice(1).replace(/\.$/,"")}`]);
+  for(const [d,ts] of quejas) va(d,"sintoma",ts.join(". ")+".");
+
+  for(const l of log) if(["crisis","muerte","decision"].includes(l.tipo)) va(l.d,l.tipo,l.t);
+
+  /* everything else that moved, once, as it stands */
+  const otras=Object.entries(etapas).filter(([k,v])=>v && !mias.has(k.split("|")[0]))
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  if(otras.length) va(ult,"colateral","También cambió: "+otras.slice(0,3).map(([k,v])=>{
+      const [id,prop]=k.split("|");
+      return `${cortoSlot(id).toLowerCase()} ${PROP[prop].n.toLowerCase()} ${signo(v)}`; }).join(", ")+
+    (otras.length>3?` y ${otras.length-3} más`:"")+".");
+
+  if(termino && s.vivo!==false){
+    const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
+      .map(([k,v])=>{ const [id,prop]=k.split("|");
+        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v); });
+    va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
+      : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
+        (freno.size ? "Algo la frenó: mirá el aviso." : "La señal no alcanzó: hace falta más dosis o más tomas."));
+  }
+  const orden={inicio:0,hallazgo:1,vis:2,sintoma:3,crisis:4,decision:5,muerte:6,colateral:7,final:8};
+  return out.sort((a,b)=>a.d-b.d || orden[a.tipo]-orden[b.tipo]);
+}
 
 /* ====== src/game/runs.js ====== */
 /**
@@ -2766,7 +2904,9 @@ function lanzar(seco){
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   if(!seco && !G.sandbox) for(const o of ORGANOS) s.reserva[o]*=bonoReserva(s);
 
-  const run = {id:proximoId++, tipo:seco?"cultivo":"real", s,
+  s.pauta = {tomas:G.tomas, cada:G.cada, dosis:G.dosis, via:VIAS[G.via].n.toLowerCase(),
+    buscadas:!seco && G.activo ? [...new Set(pedidos(G.activo).map(p=>p[0]))] : []};
+  const run = {id:proximoId++, formula:mezclaActual(), tipo:seco?"cultivo":"real", s,
     partes:{...G.partes}, ph:G.ph, via:G.via, dias:diasDosis().slice(),
     dosis:G.dosis*(seco?1:bonoEntrega(s)), guia, sel:G.usaGuia?0.9:0,
     total:duracion(), opc:{estado:{conc:{},prot:{},picoDia:{},hora:0}, pureza:G.purificado},
@@ -2858,6 +2998,9 @@ function decidir(k, id){
   const ev = c.evento, op = (ev.op||[]).find(o=>o.k===k);
   if(op && op.costo){ if(op.costo>G.caja) return; gastar(op.costo, "Intervención en "+c.s.cod); }
   c.evento = null;
+  // carrying on is not news; anything else is part of the story
+  if(k!=="seguir" && k!=="intervenir")
+    c.s.log.push({d:ultimoDia(c), tipo:"decision", t:(op?op.t:"Suspender").replace(/ acá$/,"")+"."});
   if(k==="suspender"){ c.suspendido=true; terminarCorrida(c); guardar(); return pintarTodo(); }
   if(k==="saltear"){
     const prox = tomasRestantes(c)[0];
@@ -2871,7 +3014,7 @@ function decidir(k, id){
     c.interv=true;
     c.s.crisis = c.s.crisis.filter(o=>o!==ev.org);
     c.s.carga[ev.org]*=0.5; c.s.vivo=true;
-    c.s.log.push({d:c.dia,tipo:"hallazgo",
+    c.s.log.push({d:ultimoDia(c),tipo:"decision",
       t:`${quien("medico").nombre} corta el episodio de ${NOMBRE_ORG[ev.org]}. La carga baja a la mitad.`});
   }
   // the day the decision was taken is spent on it; the run resumes tomorrow
@@ -2895,7 +3038,7 @@ function terminarCorrida(c){
     pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
       (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
-    sujeto:copia, log, res, contrato:c.contrato});
+    sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
   if(c.tipo==="real" && !G.sandbox){
     const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
@@ -3457,6 +3600,7 @@ function pasoMezcla(){ return `<div class="card"><h3>En el vaso <span>${enVaso()
     <input type="range" min="4" max="9" step="0.1" value="${G.ph}" aria-label="pH de la mezcla"
       oninput="G.ph=+this.value;pintarVaso()">
     <div id="ph-aviso"></div>
+    ${botonesFormula()}
   </div></div>
   <div class="card"><h3>Estante</h3><div>
     ${buscador()}
@@ -3499,6 +3643,7 @@ function pasoProbar(){
   const trabaC = G.sandbox ? "" : libreBancada()<=0 ? "No hay bancada libre"
     : costoSeco()>G.caja ? "No te alcanza la plata" : "";
   return `${tarjetaProyeccion()}
+  <div class="suelto">${botonesFormula()}</div>
   ${G.sandbox?tarjetaBarrido():""}
   <div class="card"><h3>En cultivo <span>${G.sandbox?"":`${libreBancada()} de ${G.bancadas} libres`}</span></h3><div>
     <button class="go" onclick="lanzar(true)" ${trabaC?"disabled":""}>${trabaC||
@@ -3866,32 +4011,41 @@ function tabCompuesto(s,h){
 }
 
 /* ---------- registro ---------- */
-const RUBRO = {dosis:"Dosis", sintoma:"Síntoma", vis:"Cambio", rasgo:"Cambio", hallazgo:"Aviso",
-               sintesis:"Mezcla", crisis:"Crisis", muerte:"Muerte", medicion:"Medida"};
+const RUBRO = {inicio:"Inicio", dosis:"Dosis", sintoma:"Síntoma", vis:"Cambio", rasgo:"Cambio",
+               hallazgo:"Aviso", sintesis:"Mezcla", crisis:"Crisis", muerte:"Muerte",
+               decision:"Decisión", colateral:"Colateral", final:"Final"};
 
-/** The log as days, newest first, with repeated shortages folded into one line. */
-function porDia(log){
+const porDia = (s, lineas) => {
   const dias=new Map();
-  for(const l of log||[]){ if(!dias.has(l.d)) dias.set(l.d,[]); dias.get(l.d).push(l); }
-  return [...dias.entries()].sort((a,b)=>b[0]-a[0]).map(([d,ls])=>{
-    const falta=[...new Set(ls.filter(l=>l.falta).map(l=>l.falta))];
-    const otras=ls.filter(l=>!l.falta);
-    if(falta.length) otras.push({tipo:"hallazgo", t:"Falta material para crecer en "+
-      falta.slice(0,3).map(id=>cortoSlot(id).toLowerCase()).join(", ")+
-      (falta.length>3?` y ${falta.length-3} piezas más`:"")+". Hace falta más andamio."});
-    return [d,otras];
-  });
-}
-function tabRegistro(s){
-  const dias=porDia(s.log);
-  return `<div class="card registro"><h3>Registro <span>${dias.length?`${dias.length} ${dias.length===1?"entrada":"entradas"}`:""}</span></h3><div>
-    ${dias.length?dias.map(([d,ls])=>`<div class="rg">
+  for(const l of lineas){ if(!dias.has(l.d)) dias.set(l.d,[]); dias.get(l.d).push(l); }
+  return [...dias.entries()].map(([d,ls])=>`<div class="rg">
       <div class="rg-d">${uDia(s)}<b>${d}</b></div>
       <div class="rg-l">${ls.map(l=>`<div class="rg-i r-${l.tipo}">
         <span class="rg-t">${RUBRO[l.tipo]||"Nota"}</span>${esc(l.t)}</div>`).join("")}</div>
-    </div>`).join("")
-    :`<div class="nada">Sin novedades todavía.</div>`}
-  </div></div>`;
+    </div>`).join("");
+};
+const piezaVista = () => { const c=corridaVista();
+  return c ? c.pieza : (G.historial[G.verHist]||{}).pieza || (G.sujeto||{}).cultivo; };
+
+/** The story first; every entry the engine wrote is one tap behind it. */
+function tabRegistro(s){
+  const f=formulaVista();
+  return `<div class="card registro"><h3>Registro <span>${corridaVista()?"en curso":"completo"}</span></h3><div>
+    ${porDia(s, relato(s, piezaVista(), !corridaVista()))}
+    <button class="gh" onclick="verTodo()">Ver cada detalle</button>
+  </div></div>
+  ${f?`<div class="card"><h3>Fórmula usada</h3><div>
+    <div class="leyenda" style="margin-top:0">${resumenFormula(f)}</div>
+    <div class="par"><button class="gh" onclick="pedirNombre(formulaVista())">Guardar fórmula</button>
+      <button class="gh" onclick="ponerFormula(formulaVista())">Llevar a la Mesa</button></div>
+  </div></div>`:""}`;
+}
+function verTodo(){
+  const s=G.sujeto, falta=(s.log||[]).filter(l=>l.falta);
+  const resto=(s.log||[]).filter(l=>!l.falta);
+  if(falta.length) resto.push({d:falta[0].d, tipo:"hallazgo", t:"Sin material para crecer: "+
+    [...new Set(falta.map(l=>cortoSlot(l.falta).toLowerCase()))].join(", ").replace(/\.$/,"")+"."});
+  abrirHoja("Cada detalle", porDia(s, resto.sort((a,b)=>a.d-b.d)) || "Sin novedades.");
 }
 
 /* ---------- la pantalla ---------- */
@@ -3905,7 +4059,7 @@ function renderInf(){
   const H=s.historia, ult=H.length-1, cv=corridaVista(), T=tabsDe(s);
   if(G.dia===undefined||G.dia>ult) G.dia=ult;
   if(!T.some(([k])=>k===G.tab)) G.tab="reg";
-  const pieza = cv ? cv.pieza : (G.historial[G.verHist]||{}).pieza || s.cultivo;
+  const pieza = piezaVista();
   $$("#s-inf").innerHTML=`
     ${cv?tarjetaEventoDe(cv):""}
     ${conmutador()}
@@ -4139,7 +4293,7 @@ function renderOfi(){
 
   ${q&&G.tabOfi==="lugar"?`<div class="card"><h3>Purificación <span>${esc(q.nombre)}</span></h3><div>
     <div class="leyenda" style="margin-top:0">Sube la pureza de un reactivo al 99,5% para todos los
-      protocolos que vengan. Menos subproductos, más efecto por dosis.</div>
+      protocolos que vengan. Más efecto por la misma dosis.</div>
     ${Object.keys(CAT).filter(k=>CAT[k].pur<0.99&&disponible(k)).map(k=>`<div class="emp">
       <div><b>${CAT[k].n}</b><i>pureza ${(purezaDe(k)||CAT[k].pur).toFixed(2)}</i></div>
       ${purezaDe(k)?`<button disabled>listo</button>`
@@ -4254,9 +4408,10 @@ function reintentar(){
 /** The campaign is parked whole on the way in and put back on the way out. */
 function modoLibre(){
   if(G.sandbox){
-    const t=G.campana;
+    const t=G.campana, f=G.formulas;
     G.sandbox=false; G.campana=null; G.comparar=null; G.barrido=null;
     if(t) desempacar(t);
+    G.formulas=f;                  // what was worked out in here is the point of coming
     reponerOfertas();
   } else {
     G.campana=empacar();
