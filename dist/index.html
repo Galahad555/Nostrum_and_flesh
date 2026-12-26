@@ -382,8 +382,11 @@ nav button b{margin:0}
   border-bottom:2px solid var(--edge);font-weight:700}
 #sheet .x{color:#fff;top:5px}
 #sheet b{color:var(--bone)} #sheet i{color:var(--amber)}
-.rowtab{flex-wrap:wrap;overflow:visible}
-.tb{flex:1 1 auto;padding:6px 7px}
+/* one row that scrolls sideways, never two that rewrap: a tab row which
+   reflows under your thumb sends the tap to the wrong tab */
+.rowtab{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.rowtab::-webkit-scrollbar{display:none}
+.tb{flex:0 0 auto;padding:6px 8px;font-size:10.5px}
 .card>h3{font-size:12px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
 .kv>b{text-align:right}
@@ -474,6 +477,24 @@ table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)
 .rend span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rend b{color:var(--bone);white-space:nowrap}
 .rend i{flex:0 0 auto;font-style:normal;font-size:9.5px;color:var(--faint);min-width:64px;text-align:right}
+.volver{font-size:11px;color:var(--navy);border-bottom:1px dotted var(--navy);
+  display:inline-block;margin-bottom:9px;cursor:pointer}
+.volver:active{background:#cfdcf2}
+
+/* The sheet keeps a strip of backdrop to tap, and only its body scrolls, so
+   the heading and the cross stay where you left them. Position is left to the
+   base rule on purpose: overriding it unanchors the panel from the bottom. */
+#sheet .pan{display:flex;flex-direction:column;max-height:78vh;overflow:hidden}
+#sheet h4{flex:0 0 auto}
+#sheet #sh-b{flex:1 1 auto;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;
+  padding-bottom:4px}
+#sheet .x{z-index:4;padding:2px 8px}
+
+/* the fixed dock would otherwise sit on top of the last control of a screen */
+#app{padding-bottom:84px}
+
+/* a floor under the monitor, so switching tab does not make the page jump */
+#monitor{min-height:62vh}
 </style>
 </head>
 <body>
@@ -1883,10 +1904,32 @@ function detectar(s, T){
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const g = (clave, texto) => `<span class="g" onclick="verG('${clave}')">${esc(texto||(GLOS[clave]?GLOS[clave][0]:clave))}</span>`;
-function verG(k){ const e=GLOS[k]; if(!e) return;
-  $("#sh-t").textContent=e[0]; $("#sh-b").innerHTML=e[1]; $("#sheet").classList.add("on"); }
-function cerrarG(ev){ if(ev && ev.target.closest(".pan") && !ev.target.classList.contains("x")) return;
-  $("#sheet").classList.remove("on"); }
+/**
+ * Open the sheet with a title and a body. Everything that fills the sheet
+ * goes through here, so the scroll always starts at the top and the close
+ * rule stays in one place.
+ */
+function abrirHoja(titulo, html, volver){
+  $("#sh-t").textContent = titulo;
+  $("#sh-b").innerHTML = (volver
+    ? `<div class="volver" onclick="${volver}">← volver</div>` : "") + html;
+  $("#sheet").classList.add("on");
+  const pan = $("#sheet .pan"); if(pan) pan.scrollTop = 0;
+}
+function verG(k){ const e=GLOS[k]; if(!e) return; abrirHoja(e[0], e[1]); }
+
+/**
+ * Close only on the backdrop or the cross.
+ *
+ * Not "anything outside .pan": a click inside the sheet often replaces the
+ * sheet's own contents, which detaches the clicked node before this runs, and
+ * closest() on a detached node finds nothing. Testing for the backdrop
+ * directly cannot be fooled that way.
+ */
+function cerrarG(ev){
+  if(ev && ev.target.id!=="sheet" && !ev.target.classList.contains("x")) return;
+  $("#sheet").classList.remove("on");
+}
 
 /* ====== src/game/calendar.js ====== */
 /**
@@ -2461,7 +2504,7 @@ function pasaFiltro(k){
 function buscador(){
   return `<input id="rx-q" class="busca" placeholder="Buscar reactivo" value="${esc(G.buscar||"")}"
       oninput="G.buscar=this.value;renderBanco();foco()">
-    <div class="chips">
+    <div class="chips" id="tejidos">
       <button class="pick ${!G.tejido?'on':''}" onclick="G.tejido=null;renderBanco()">Todos</button>
       ${TEJIDOS.map(t=>`<button class="pick ${G.tejido===t?'on':''}"
         onclick="G.tejido=G.tejido==='${t}'?null:'${t}';renderBanco()">${NOMBRE_TEJ[t]}</button>`).join("")}
@@ -2532,7 +2575,7 @@ function foco(){ const e=$("#rx-q");
 function selectorPieza(){
   const grupos={};
   for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
-  return `<div class="card"><h3>Dónde ${G.guia?`<span>${nombreSlot(G.guia)}</span>`:""}</h3><div>
+  return `<div class="card" id="piezas"><h3>Dónde ${G.guia?`<span>${nombreSlot(G.guia)}</span>`:""}</h3><div>
     <div class="leyenda" style="margin-top:0">Elegí la pieza que querés tratar. Lo que se escape
       va a parar a todo lo que esté hecho del mismo tejido, que es de donde salen los efectos
       que nadie pidió.</div>
@@ -2770,8 +2813,7 @@ function alcanzan(id, prop){
 function verPieza(id){
   const p=PIEZA[SLOT[id].k];
   const props=PROPIEDADES.filter(pr=>tieneProp(id,pr.k));
-  $("#sh-t").textContent=nombreSlot(id);
-  $("#sh-b").innerHTML=`
+  abrirHoja(nombreSlot(id), `
     <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
       .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
       <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
@@ -2780,8 +2822,8 @@ function verPieza(id){
       <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
       <div class="vd" onclick="verEje('${id}','${pr.k}')">
         <b>${nombreSlot(id)} · ${pr.n.toLowerCase()}</b>
-        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`;
-  $("#sheet").classList.add("on");
+        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`,
+    "verVademecum()");
 }
 function verEje(id, prop){
   const {act,mat,amp}=alcanzan(id,prop);
@@ -2797,8 +2839,7 @@ function verEje(id, prop){
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
         ${como==="eje"?`<i>${et?`${Math.abs(et)>0?(et>0?"+":"")+et:""} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
       </div>`}).join(""):"";
-  $("#sh-t").textContent=`${nombreSlot(id)} · ${pr.n.toLowerCase()}`;
-  $("#sh-b").innerHTML=`
+  abrirHoja(`${nombreSlot(id)} · ${pr.n.toLowerCase()}`, `
     <p style="margin:0 0 9px">${esc(pr.d)}</p>
     <div class="det">
       <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
@@ -2815,22 +2856,20 @@ function verEje(id, prop){
     <div class="leyenda">Cada número es lo que rinde <b>una dosis estándar del reactivo solo</b>,
       inyectada acá con guía y al pH que más le conviene. Sale de correr el motor, no de una tabla:
       es exactamente lo que va a pasar. En una mezcla real rinde menos, porque la dosis se reparte
-      entre todo lo que haya en el vaso.</div>`;
-  $("#sheet").classList.add("on");
+      entre todo lo que haya en el vaso.</div>`,
+    `verPieza('${id}')`);
 }
 function verVademecum(){
   const grupos={};
   for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
-  $("#sh-t").textContent="Vademécum";
-  $("#sh-b").innerHTML=`<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
+  abrirHoja("Vademécum", `<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
     tiene. Todas suben y todas bajan. Tocá una para ver con qué se mueve.</p>`+
     Object.entries(grupos).map(([gr,sls])=>`
       <p class="lbl" style="margin:10px 0 4px">${esc(gr)}</p>
       ${sls.map(sl=>`<div class="vd" onclick="verPieza('${sl.id}')">
         <b>${esc(nombreSlot(sl.id))}</b>
         <i>${PROPIEDADES.filter(p=>tieneProp(sl.id,p.k)).map(p=>p.n.toLowerCase()).join(" · ")}</i>
-      </div>`).join("")}`).join("");
-  $("#sheet").classList.add("on");
+      </div>`).join("")}`).join(""));
 }
 
 /* ====== src/ui/monitor.js ====== */
@@ -2845,8 +2884,8 @@ function verVademecum(){
 const $$ = q => document.querySelector(q);
 let reloj = null;
 
-const TABS = [["cue","Cuerpo"],["pro","Propiedades"],["cua","Cualidades"],
-              ["vit","Órganos"],["cmp","Compuesto"],["reg","Registro"]];
+const TABS = [["cue","Cuerpo"],["pro","Medidas"],["cua","Lectura"],
+              ["vit","Órganos"],["cmp","Mezcla"],["reg","Registro"]];
 
 /** Where each part sits on the figure. Systemic parts are listed below it. */
 const MAPA = {
@@ -3022,6 +3061,7 @@ function renderInf(){
   pintar();
 }
 function irDia(n){
+  if(!G.sujeto || !G.sujeto.historia.length) return;
   const ult=G.sujeto.historia.length-1;
   G.dia=Math.max(0,Math.min(ult,n));
   if(G.dia>=ult){ clearInterval(reloj); reloj=null; }
@@ -3030,6 +3070,7 @@ function irDia(n){
 function auto(){
   if(reloj){ clearInterval(reloj); reloj=null; renderInf(); return; }
   reloj=setInterval(()=>{
+    if(!G.sujeto || !G.sujeto.historia.length){ clearInterval(reloj); reloj=null; return; }
     const ult=G.sujeto.historia.length-1;
     if(G.dia>=ult){ clearInterval(reloj); reloj=null; renderInf(); return; }
     G.dia++; renderInf();

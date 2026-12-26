@@ -20,7 +20,7 @@ export function pasaFiltro(k){
 export function buscador(){
   return `<input id="rx-q" class="busca" placeholder="Buscar reactivo" value="${esc(G.buscar||"")}"
       oninput="G.buscar=this.value;renderBanco();foco()">
-    <div class="chips">
+    <div class="chips" id="tejidos">
       <button class="pick ${!G.tejido?'on':''}" onclick="G.tejido=null;renderBanco()">Todos</button>
       ${TEJIDOS.map(t=>`<button class="pick ${G.tejido===t?'on':''}"
         onclick="G.tejido=G.tejido==='${t}'?null:'${t}';renderBanco()">${NOMBRE_TEJ[t]}</button>`).join("")}
@@ -95,7 +95,7 @@ export function foco(){ const e=$("#rx-q");
 export function selectorPieza(){
   const grupos={};
   for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
-  return `<div class="card"><h3>Dónde ${G.guia?`<span>${nombreSlot(G.guia)}</span>`:""}</h3><div>
+  return `<div class="card" id="piezas"><h3>Dónde ${G.guia?`<span>${nombreSlot(G.guia)}</span>`:""}</h3><div>
     <div class="leyenda" style="margin-top:0">Elegí la pieza que querés tratar. Lo que se escape
       va a parar a todo lo que esté hecho del mismo tejido, que es de donde salen los efectos
       que nadie pidió.</div>
@@ -337,8 +337,7 @@ export function alcanzan(id, prop){
 export function verPieza(id){
   const p=PIEZA[SLOT[id].k];
   const props=PROPIEDADES.filter(pr=>tieneProp(id,pr.k));
-  $("#sh-t").textContent=nombreSlot(id);
-  $("#sh-b").innerHTML=`
+  abrirHoja(nombreSlot(id), `
     <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
       .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
       <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
@@ -347,8 +346,8 @@ export function verPieza(id){
       <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
       <div class="vd" onclick="verEje('${id}','${pr.k}')">
         <b>${nombreSlot(id)} · ${pr.n.toLowerCase()}</b>
-        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`;
-  $("#sheet").classList.add("on");
+        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`,
+    "verVademecum()");
 }
 export function verEje(id, prop){
   const {act,mat,amp}=alcanzan(id,prop);
@@ -364,8 +363,7 @@ export function verEje(id, prop){
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
         ${como==="eje"?`<i>${et?`${Math.abs(et)>0?(et>0?"+":"")+et:""} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
       </div>`}).join(""):"";
-  $("#sh-t").textContent=`${nombreSlot(id)} · ${pr.n.toLowerCase()}`;
-  $("#sh-b").innerHTML=`
+  abrirHoja(`${nombreSlot(id)} · ${pr.n.toLowerCase()}`, `
     <p style="margin:0 0 9px">${esc(pr.d)}</p>
     <div class="det">
       <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
@@ -382,20 +380,18 @@ export function verEje(id, prop){
     <div class="leyenda">Cada número es lo que rinde <b>una dosis estándar del reactivo solo</b>,
       inyectada acá con guía y al pH que más le conviene. Sale de correr el motor, no de una tabla:
       es exactamente lo que va a pasar. En una mezcla real rinde menos, porque la dosis se reparte
-      entre todo lo que haya en el vaso.</div>`;
-  $("#sheet").classList.add("on");
+      entre todo lo que haya en el vaso.</div>`,
+    `verPieza('${id}')`);
 }
 export function verVademecum(){
   const grupos={};
   for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
-  $("#sh-t").textContent="Vademécum";
-  $("#sh-b").innerHTML=`<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
+  abrirHoja("Vademécum", `<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
     tiene. Todas suben y todas bajan. Tocá una para ver con qué se mueve.</p>`+
     Object.entries(grupos).map(([gr,sls])=>`
       <p class="lbl" style="margin:10px 0 4px">${esc(gr)}</p>
       ${sls.map(sl=>`<div class="vd" onclick="verPieza('${sl.id}')">
         <b>${esc(nombreSlot(sl.id))}</b>
         <i>${PROPIEDADES.filter(p=>tieneProp(sl.id,p.k)).map(p=>p.n.toLowerCase()).join(" · ")}</i>
-      </div>`).join("")}`).join("");
-  $("#sheet").classList.add("on");
+      </div>`).join("")}`).join(""));
 }

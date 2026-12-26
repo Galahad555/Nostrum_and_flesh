@@ -7,9 +7,23 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test tests/*.test.js",
-    "dev": "node --test tests/*.test.js && node build.mjs && echo 'open dist/index.html'"
+    "dev": "node --test tests/*.test.js && node build.mjs && echo 'open dist/index.html'",
+    "clicks": "node build.mjs && (python3 -m http.server 8731 --directory dist & sleep 1) && python3 tools/clickthrough.py http://127.0.0.1:8731/index.html; kill %1 2>/dev/null"
   },
-  "keywords": ["game", "simulation", "management", "biopunk", "zero-dependency"],
-  "engines": { "node": ">=20" },
-  "files": ["src", "dist", "build.mjs", "docs"]
+  "keywords": [
+    "game",
+    "simulation",
+    "management",
+    "biopunk",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src",
+    "dist",
+    "build.mjs",
+    "docs"
+  ]
 }

@@ -375,8 +375,11 @@ nav button b{margin:0}
   border-bottom:2px solid var(--edge);font-weight:700}
 #sheet .x{color:#fff;top:5px}
 #sheet b{color:var(--bone)} #sheet i{color:var(--amber)}
-.rowtab{flex-wrap:wrap;overflow:visible}
-.tb{flex:1 1 auto;padding:6px 7px}
+/* one row that scrolls sideways, never two that rewrap: a tab row which
+   reflows under your thumb sends the tap to the wrong tab */
+.rowtab{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.rowtab::-webkit-scrollbar{display:none}
+.tb{flex:0 0 auto;padding:6px 8px;font-size:10.5px}
 .card>h3{font-size:12px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
 .kv>b{text-align:right}
@@ -467,3 +470,21 @@ table.izq td{padding:3px 4px;border-top:1px dotted var(--line);color:var(--bone)
 .rend span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rend b{color:var(--bone);white-space:nowrap}
 .rend i{flex:0 0 auto;font-style:normal;font-size:9.5px;color:var(--faint);min-width:64px;text-align:right}
+.volver{font-size:11px;color:var(--navy);border-bottom:1px dotted var(--navy);
+  display:inline-block;margin-bottom:9px;cursor:pointer}
+.volver:active{background:#cfdcf2}
+
+/* The sheet keeps a strip of backdrop to tap, and only its body scrolls, so
+   the heading and the cross stay where you left them. Position is left to the
+   base rule on purpose: overriding it unanchors the panel from the bottom. */
+#sheet .pan{display:flex;flex-direction:column;max-height:78vh;overflow:hidden}
+#sheet h4{flex:0 0 auto}
+#sheet #sh-b{flex:1 1 auto;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch;
+  padding-bottom:4px}
+#sheet .x{z-index:4;padding:2px 8px}
+
+/* the fixed dock would otherwise sit on top of the last control of a screen */
+#app{padding-bottom:84px}
+
+/* a floor under the monitor, so switching tab does not make the page jump */
+#monitor{min-height:62vh}

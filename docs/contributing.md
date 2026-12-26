@@ -48,3 +48,16 @@ English for code, comments, commit messages and docs. Spanish for everything
 the player reads. Keep player-facing strings in `src/data/` and `src/ui/`
 rather than scattering them through the engine, so extracting them for
 translation stays possible.
+
+## Two kinds of test
+
+`npm test` checks the model: the engine, the catalogue's coverage, the
+contracts. It calls functions directly and never touches a browser.
+
+`npm run clicks` drives the built page the way a player does, through real
+clicks, and needs Python Playwright with a Chromium. It exists because
+calling a UI function directly cannot catch a handler that closes the panel
+it has just filled, a tab row that reflows under your thumb so the tap lands
+on the wrong tab, or a button sitting under the fixed dock. All three of
+those shipped before it was written. Add a check to it whenever you add
+something a player has to touch.

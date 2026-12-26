@@ -9,8 +9,8 @@
 const $$ = q => document.querySelector(q);
 let reloj = null;
 
-const TABS = [["cue","Cuerpo"],["pro","Propiedades"],["cua","Cualidades"],
-              ["vit","Órganos"],["cmp","Compuesto"],["reg","Registro"]];
+const TABS = [["cue","Cuerpo"],["pro","Medidas"],["cua","Lectura"],
+              ["vit","Órganos"],["cmp","Mezcla"],["reg","Registro"]];
 
 /** Where each part sits on the figure. Systemic parts are listed below it. */
 const MAPA = {
@@ -192,6 +192,7 @@ export function renderInf(){
   pintar();
 }
 export function irDia(n){
+  if(!G.sujeto || !G.sujeto.historia.length) return;
   const ult=G.sujeto.historia.length-1;
   G.dia=Math.max(0,Math.min(ult,n));
   if(G.dia>=ult){ clearInterval(reloj); reloj=null; }
@@ -200,6 +201,7 @@ export function irDia(n){
 export function auto(){
   if(reloj){ clearInterval(reloj); reloj=null; renderInf(); return; }
   reloj=setInterval(()=>{
+    if(!G.sujeto || !G.sujeto.historia.length){ clearInterval(reloj); reloj=null; return; }
     const ult=G.sujeto.historia.length-1;
     if(G.dia>=ult){ clearInterval(reloj); reloj=null; renderInf(); return; }
     G.dia++; renderInf();
