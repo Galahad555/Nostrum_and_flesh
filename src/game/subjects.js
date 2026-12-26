@@ -12,7 +12,7 @@
 
 import { nuevoSujeto } from '../engine/subject.js';
 import { ORGANOS, cero } from '../data/tissues.js';
-import { PROP, nombreSlot } from '../data/body.js';
+import { PROP, nombreSlot, sigEt } from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 
 const ORIGENES = [
@@ -50,7 +50,7 @@ export function rango(valor, info){
 
 /** What has already been done to them, as short lines. */
 export const rasgosDe = s => desvios(s).map(d=>
-  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${d.etapa>0?"+":""}${d.etapa}`);
+  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${sigEt(d.etapa)}`);
 
 /** A bigger liver and kidney filter more, so the subject takes more next time. */
 export function bonoReserva(s){

@@ -61,7 +61,10 @@ Enough to orient; `docs/model.md` has the arithmetic.
   slots** (`SLOTS`) because eleven parts are paired left/right.
 - **6 properties** (`PROPIEDADES`): `tamano`, `dureza`, `fuerza`, `movilidad`,
   `sensibilidad`, `irrigacion`. A part *has* a property when their tissues
-  overlap. Each (slot, property) runs **−4 to +4**, 0 = untreated.
+  overlap. Each (slot, property) carries a **signed, continuous magnitude** with
+  0 = untreated and **no ceiling**: `umbral(e) = U1 · e^EXP_ET` is a curve, not
+  a list, and `etapaDe` inverts it. `MEDIBLE` (0.5) is what a clinic can read —
+  use it for any yes-or-no question about a part, never `!== 0`.
 - A **reagent declares `af`** (per-tissue affinity) and **`ejes`** (which
   property axes it pushes, in which direction, how hard). It never declares an
   effect. Lengthening a finger and shortening a nose are one axis with opposite
@@ -71,6 +74,11 @@ Enough to orient; `docs/model.md` has the arithmetic.
 - Organ load tracks the **daily peak**, raised to `CARGA_EXP` = 1.40, so
   splitting a dose keeps the effect and cuts the harm. That one exponent is the
   game's central trade-off; do not flatten it.
+- Holding a part away from its baseline costs the organs every day
+  (`MANTENER`, `MANT_EXP` 1.8). This is what replaces the old ceiling: growing
+  a lot is expensive and eventually lethal, never forbidden. Anything that adds
+  a limit should be a cause (material, blood, bone, what it costs to hold), not
+  a number.
 
 ### Time and runs
 

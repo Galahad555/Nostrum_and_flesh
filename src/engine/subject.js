@@ -11,7 +11,7 @@
  */
 
 import { ORGANOS, cero } from '../data/tissues.js';
-import { SLOTS, PROPIEDADES, tieneProp } from '../data/body.js';
+import { SLOTS, PROPIEDADES, tieneProp, MEDIBLE } from '../data/body.js';
 
 export function nuevoSujeto(cod,edad,patron){
   // un sujeto real no es el patron: tiene su reserva, su sensibilidad y su nutricion
@@ -33,7 +33,11 @@ export function nuevoSujeto(cod,edad,patron){
   return s;
 }
 
-/** Everything that is not at zero, which is the only part worth showing. */
+/**
+ * Everything a clinic could actually measure, which is the only part worth
+ * showing. Magnitudes are continuous now, so "not zero" would list every part
+ * the dose brushed against; MEDIBLE is the reading threshold instead.
+ */
 export const desvios = s => Object.entries(s.etapa)
-  .filter(([,v])=>v!==0)
+  .filter(([,v])=>Math.abs(v)>=MEDIBLE)
   .map(([k,v])=>{ const [id,prop]=k.split("|"); return {id,prop,etapa:v}; });

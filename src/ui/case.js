@@ -43,7 +43,7 @@ const clausulas = c => `<ul class="cl">${c.cl.map(x=>`<li><span class="tag ${x.t
   <span>${glosar(x.txt)}</span></li>`).join("")}</ul>`;
 /** Reference material: a tap away, not in the way. */
 const ayudas = () => `<div class="par"><button class="gh" onclick="verComo()">Cómo se trabaja</button>
-  <button class="gh" onclick="verEscala()">La escala −4 a +4</button></div>`;
+  <button class="gh" onclick="verEscala()">Cuánto se puede cambiar</button></div>`;
 export function verComo(){
   abrirHoja("Cómo se trabaja", `<p style="margin:0 0 8px">Un cliente pide un cambio en el cuerpo de un sujeto.
     Armás el compuesto en la <b>Mesa</b>, lo probás en cultivo las veces que quieras porque sale casi nada,
@@ -133,13 +133,19 @@ export function fijarA(){
 }
 
 export function verEscala(){
-  abrirHoja("La escala", `<p style="margin:0 0 7px">Toda propiedad de toda pieza va de −4 a +4, y 0 es
-    una persona sin tratar. El signo es la dirección: se puede alargar un dedo y también acortarlo.</p>
+  abrirHoja("Cuánto se puede cambiar", `<p style="margin:0 0 7px">Lo que importa es la medida: la lengua
+    mide ${enReal("lengua","tamano",0).antes} cm y la dejás en ${enReal("lengua","tamano",2).ahora}, o en
+    ${enReal("lengua","tamano",-2).ahora}. Al lado de cada medida vas a ver un número con signo: es
+    cuántos <b>pasos</b> se movió, y un paso de tamaño es un 6% de lo que mide la pieza.</p>
+    <p style="margin:0 0 7px"><b>No hay un máximo.</b> Nada en el cuerpo dice que una lengua no pueda
+    medir el doble. Lo que frena es el cuerpo: hace falta material para construir, sangre para
+    alimentarlo, hueso que lo sostenga, y cada día que una pieza está lejos de su medida normal los
+    órganos pagan por mantenerla ahí. Cuanto más lejos, más caro, y más rápido de lo que crece el
+    cambio. Pasado cierto punto no alcanzan los protectores y el sujeto no llega a fin de mes.</p>
     <div class="kv"><span>±1</span><b>solo aparece en un análisis</b></div>
     <div class="kv"><span>±2</span><b>un médico lo mide</b></div>
     <div class="kv"><span>±3</span><b>se nota si se presta atención</b></div>
-    <div class="kv"><span>±4</span><b>se ve de lejos</b></div>
-    <p style="margin:7px 0 0">Una etapa de tamaño es un 6% de lo que mide la pieza: medio centímetro en un dedo, unos tres en el contorno de un muslo.</p>
+    <div class="kv"><span>±4 o más</span><b>se ve de lejos</b></div>
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }

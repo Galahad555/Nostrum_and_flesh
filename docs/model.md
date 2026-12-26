@@ -83,15 +83,28 @@ UR ≈ fraction × potency × dose × halflife ÷ 16.6 × doses
 (16.6 = ln2 × 24.) Scaffold exposure is multiplied by 0.15 as it accumulates,
 so material and signal end up in the same unit and compare directly.
 
-## 4 — Stages
+## 4 — Magnitude
 
 ```
-achieved = min(signal × sensitivity, material × nutrition)
-stage    = highest threshold achieved has passed
+achieved  = min(signal × sensitivity, material × nutrition)
+threshold = U1 · magnitude^EXP_ET · part.esc · (down ? COSTO_BAJA : 1)
+magnitude = that curve, inverted, signed, continuous
 ```
 
-Thresholds are per trait, four of them, in UR. A trait becomes visible at a
-stage of its own, which is what makes discretion clauses bite.
+`U1` is 55 UR and `EXP_ET` 1.45, which reproduces the four thresholds this
+replaced (55, 150, 270, 410 against 55, 135, 250, 410) and keeps going. There
+is **no ceiling and no floor**: the old −4..+4 was the range a four-entry array
+happened to cover, not a statement about bodies. A part sits at +2.4 or −0.7,
+and at +9 if the body can carry it. `MEDIBLE` (0.5) is what a clinic can read,
+and that is the threshold for every yes-or-no question. A change becomes
+visible at a magnitude of its own, which is what makes discretion clauses bite.
+
+What stops growth, now that nothing forbids it: material, the blood that feeds
+it, the bone that carries it, and `MANTENER` — every day a part sits away from
+its baseline the organs pay `MANTENER · Σ |magnitude|^MANT_EXP · part.esc`,
+split between heart, liver, kidney and immune system. `MANT_EXP` is 1.8, so
+holding +6 costs about nine times what holding +2 costs, and far enough out no
+amount of protector keeps the subject alive for thirty days.
 
 ## 5 — Load and crisis
 
@@ -193,10 +206,11 @@ building: the thresholds for the negative direction are multiplied by
 `COSTO_BAJA`, between 0.40 and 0.65 depending on the property.
 
 Two universal caps replace what used to be a hand-written dependency table.
-Nothing grows more than two stages past its blood supply, because new tissue
-has to be fed. Supply is the capillary bed's irrigation plus the part's own, if
-it has vessels; and nothing grows more than two stages past the
-hardness of its own bone, because something has to carry it. Both emerge from
+Nothing grows more than `HOLGURA` (2) past its blood supply, because new
+tissue has to be fed. Supply is the capillary bed's irrigation plus the part's
+own, if it has vessels; and nothing grows more than `HOLGURA` past the
+hardness of its own bone, because something has to carry it. Both are ratios
+between two readings, not a number the body is not allowed to pass. Both emerge from
 one rule each and apply to every part. A cap stops growth at the stage it
 allows and never below 0: it does not shrink anything.
 

@@ -397,9 +397,11 @@ def _(p):
     p.evaluate("contratarEmp('fisiologo')")
     p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
     assert p.locator("#monitor .limites").count(), "con fisiólogo no aparece la tabla de límites"
+    antes = p.evaluate("JSON.stringify([G.partes, G.dosis, G.tomas])")
     p.locator("#monitor .consejo button").first.click(); p.wait_for_timeout(120)
     assert p.is_visible("#s-banco"), "no fue a la Mesa"
-    assert p.evaluate("G.partes.hidroxiapatita > 1 || G.dosis > 1.6"), "no cambió nada"
+    # either more dose and scaffold, or whatever lifts the brake that is stopping it
+    assert p.evaluate("JSON.stringify([G.partes, G.dosis, G.tomas])") != antes, "no cambió nada"
     p.evaluate("() => { G.plantel = []; G.usaGuia = true; }")
 
 

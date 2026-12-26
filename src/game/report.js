@@ -9,7 +9,8 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, cortoSlot, PROP, SLOT, enReal, tieneProp, etapaDe, umbralDe, alcance, NECESITA_ANDAMIO } from '../data/body.js';
+import { nombreSlot, cortoSlot, PROP, SLOT, enReal, tieneProp, etapaDe, umbralDe, alcance,
+         NECESITA_ANDAMIO, sigEt, MEDIBLE } from '../data/body.js';
 import { CAT } from '../data/reagents.js';
 import { HOLGURA } from '../engine/simulate.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
@@ -27,21 +28,24 @@ export function balance(key, d, et){
   const [id,prop]=key.split("|"), dir=d.pide<0?-1:1, pide=Math.abs(d.pide);
   const usa=NECESITA_ANDAMIO(prop,dir), material=usa?d.material:null;
   const llega=usa?Math.min(pide,material):pide;
-  const sig=(Math.abs(et)<4) ? (Math.abs(et)+1)*dir : null;
-  const meta=sig ? umbralDe(id,prop,sig) : null;
+  // there is no last stage any more: the next one is simply the next whole step
+  const sig=(Math.floor(Math.abs(et))+1)*dir;
+  const meta=umbralDe(id,prop,sig);
   const conTodo = d.porSenal===undefined ? etapaDe(dir*pide,id,prop) : d.porSenal;
   /* every ceiling and the stage it allows; the result is the lowest one */
   const limites=[{k:"senal", n:"Señal", v:conTodo, d:`${pide.toFixed(0)} UR`}];
   if(usa) limites.push({k:"andamio", n:"Andamio", d:`${material.toFixed(0)} UR`,
     v:d.porAndamio===undefined ? etapaDe(dir*material,id,prop) : d.porAndamio});
-  if(d.general!==undefined) limites.push({k:"riego", n:"Sangre", v:Math.max(0,Math.min(4,d.general+d.propia+HOLGURA)),
+  if(d.general!==undefined) limites.push({k:"riego", n:"Sangre", v:Math.max(0,d.general+d.propia+HOLGURA),
     d:tieneProp(id,"irrigacion") ? `capilares ${signo(d.general)} · propia ${signo(d.propia)}` : `capilares ${signo(d.general)}`});
-  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,Math.min(4,d.dur+HOLGURA)), d:`dureza ${signo(d.dur)}`});
+  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,d.dur+HOLGURA), d:`dureza ${signo(d.dur)}`});
   const piso=Math.min(...limites.map(l=>Math.abs(l.v)));
   return {id, prop, dir, et, pide, usa,
     limites, piso, manda:limites.filter(l=>Math.abs(l.v)===piso).map(l=>l.k),
     // false means the game contradicts itself, and the report should say so
-    cierra: piso===Math.abs(et), material, tope:d.tope||null, llega,
+    // rounding, not arithmetic: a saved report keeps one decimal, and below
+    // what a clinic can measure there is nothing to disagree about
+    cierra: Math.abs(piso-Math.abs(et))<0.12 || (piso<MEDIBLE && Math.abs(et)<MEDIBLE), material, tope:d.tope||null, llega,
     cubre: usa&&pide>0 ? Math.min(1,material/pide) : 1,
     falta: usa ? Math.max(0,pide-material) : 0,
     // the stage the signal alone was enough for
@@ -49,7 +53,9 @@ export function balance(key, d, et){
     sig, meta,
     faltaSenal:   meta ? Math.max(0,meta-pide) : 0,
     faltaAndamio: meta&&usa ? Math.max(0,meta-material) : 0,
-    escala: [1,2,3,4].map(n=>[n*dir, umbralDe(id,prop,n*dir)])};
+    // the ladder follows the part instead of stopping at four
+    escala: Array.from({length:4},(_,i)=>Math.max(1,Math.floor(Math.abs(et))-1)+i)
+      .map(n=>[n*dir, umbralDe(id,prop,n*dir)])};
 }
 
 /**
@@ -87,9 +93,26 @@ export const andamiosEn = (partes, id) => Object.keys(partes)
  * Dose scales signal and scaffold together; the scaffold covers what is left.
  * Both are linear in the engine, so this is arithmetic and not a guess.
  */
+/**
+ * What to add to a formula to lift the brake that is stopping a part: more
+ * irrigation, or harder bone. Returns the formula with the best reagent for
+ * that axis raised, so the advice is something the player can run and not an
+ * instruction to go and figure it out.
+ */
+export function destrabar(f, b, k){
+  if(!f || !b || !b.tope || !k) return null;
+  const out = {...f, partes:{...f.partes}};
+  out.partes[k] = Math.round(Math.max(1.5, (f.partes[k]||0)*1.6)*10)/10;
+  return out.partes[k] > 12 ? null : {...out, suma:k};
+}
+/** Which axis has to come up, and on which part, to lift that brake. */
+export const destrabarEje = b => !b || !b.tope ? null
+  : {prop: b.tope==="hueso" ? "dureza" : "irrigacion",
+     id: (b.tope==="hueso" || tieneProp(b.id,"irrigacion")) ? b.id : "vasos"};
+
 export function ajustar(f, b){
   if(!f || !b || !b.sig || b.tope || b.pide<=0) return null;
-  const out={...f, partes:{...f.partes}}, M=1.03;      // a hair over the line
+  const out={...f, partes:{...f.partes}}, M=1.06;      // a hair over the line
   const arriba=(x,p)=>Math.ceil(x/p-1e-9)*p, red=x=>Math.round(x*100)/100;
   let k=Math.max(1, b.meta*M/b.pide);
   if(k>1){
@@ -106,7 +129,7 @@ export function ajustar(f, b){
   return out;
 }
 const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
-const signo = v => (v>0?"+":"")+v;
+const signo = sigEt;
 
 /** "de 4.5 a 5.0 cm" for a size, "+36%" for the rest. */
 const conReal = (id,prop,v) => { const r=enReal(id,prop,v);
@@ -138,12 +161,22 @@ export function relato(s, pieza, termino){
 
   /* what moved in the part being treated: the last step of each day */
   const pasos=new Map();
-  for(const l of log) if(l.prop && mias.has(l.id)) pasos.set([l.d,l.id,l.prop].join("|"), l);
+  for(const l of log) if(l.prop && mias.has(l.id) && l.cruza!==false) pasos.set([l.d,l.id,l.prop].join("|"), l);
+  /* a part that keeps growing crosses many whole magnitudes; the story wants
+     the day it started and the day it stopped, not every step in between */
+  const porPieza=new Map();
+  for(const l of pasos.values()){ const k=l.id+"|"+l.prop; porPieza.set(k,[...(porPieza.get(k)||[]),l]); }
+  const vale=new Set();
+  for(const ls of porPieza.values()){
+    ls.sort((a,b)=>a.d-b.d);
+    for(const l of new Set([ls[0], ls[ls.length-1]])) vale.add(l);
+  }
   const dias=new Map();                  // one line per part and day
-  for(const l of pasos.values()){ const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
+  for(const l of pasos.values()){ if(!vale.has(l)) continue;
+    const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
   for(const ls of dias.values())
     va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${PROP[l.prop].n.toLowerCase()} ${l.et?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
+        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
       `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */

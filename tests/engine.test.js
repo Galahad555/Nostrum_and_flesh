@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { PIEZAS, PROPIEDADES, SLOTS, PROP, tieneProp, etapaDe, COSTO_BAJA,
-         UMBRAL, acople, fraccion, PIEZA, SLOT, enReal } from '../src/data/body.js';
+         UMBRAL, umbral, MEDIBLE, acople, fraccion, PIEZA, SLOT, enReal } from '../src/data/body.js';
 import { CAT } from '../src/data/reagents.js';
 import { componer } from '../src/engine/compound.js';
 import { nuevoSujeto, desvios } from '../src/engine/subject.js';
@@ -236,8 +236,9 @@ test('a part feeds on its own irrigation as well as on the capillary bed', () =>
   for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;
   tratar(s, { mecasermina: 0.8, testosterona: 0.4, minoxidil: 1.5, colageno: 2.4, salina: 1.8 },
     6.9, 'local', Array.from({ length: 11 }, (_, i) => i * 2), 2, 'lengua', 0.9, 30);
-  assert.equal(s.etapa['lengua|irrigacion'], 4);
-  assert.equal(s.etapa['lengua|tamano'], 4);
+  // nothing caps it any more: it grows as far as its own blood and material allow
+  assert.ok(s.etapa['lengua|irrigacion'] > 4);
+  assert.ok(s.etapa['lengua|tamano'] > 4);
   assert.equal(s.detalle['lengua|tamano'].tope, null);
 
   // cartilage has no vessels of its own: only the capillary bed frees it
@@ -273,4 +274,63 @@ test('every part that can change size has a real measurement, and it agrees with
   }
   for (const p of PIEZAS) assert.ok(!p.med || ['cm', 'mm'].includes(p.med[2]), `${p.k}: nobody can weigh that without opening the subject`);
   assert.equal(enReal('dedosmano:i', 'tamano', 2).cambio, '+1.0\u00a0cm');
+});
+
+test('the magnitude curve reproduces the thresholds it replaces, and does not stop', () => {
+  // the old hand-written list was [55, 135, 250, 410] and that array was the
+  // only reason a part could not go past 4
+  assert.equal(Math.round(umbral(1)), 55);
+  assert.ok(Math.abs(umbral(4) - 410) < 1);
+  assert.ok(umbral(2) > 130 && umbral(2) < 160);
+  assert.ok(umbral(3) > 240 && umbral(3) < 290);
+  for (const e of [5, 9, 20, 100]) assert.ok(umbral(e) > umbral(e - 1), `${e} has no threshold`);
+  // and it gets dearer per step as it goes, which is what replaces a ceiling
+  assert.ok(umbral(9) - umbral(8) > umbral(2) - umbral(1));
+  // the magnitude is continuous and signed: a reading, not a step
+  assert.ok(Math.abs(etapaDe(umbral(2.5) * PIEZA.nariz.esc, 'nariz', 'tamano') - 2.5) < 0.02);
+  assert.equal(etapaDe(0, 'nariz', 'tamano'), 0);
+});
+
+test('a part grows past the old ceiling when the body can feed and carry it', () => {
+  const s = nuevoSujeto('CEILING', 30, true);
+  for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;   // organs are the brake, not this test
+  tratar(s, { mecasermina: 0.8, testosterona: 0.4, minoxidil: 1.5, colageno: 2.4, salina: 1.8 },
+    6.9, 'local', Array.from({ length: 11 }, (_, i) => i), 2, 'lengua', 0.9, 30);
+  const et = s.etapa['lengua|tamano'];
+  assert.ok(et > 4, `nothing should cap growth, and it stopped at ${et}`);
+  assert.ok(!Number.isInteger(et), 'a magnitude is a reading, not a step');
+  // and the measurement follows it, in centimetres a clinic would write down
+  assert.ok(parseFloat(enReal('lengua', 'tamano', et).ahora) > 4.5);
+});
+
+test('holding a part away from normal costs the organs every day', () => {
+  // the same formula, aimed where it can go far: the further it goes, the more
+  // the body pays to keep it there, which is what replaces the ceiling
+  const correr = (dosis, tomas) => {
+    const s = nuevoSujeto('HOLD', 30, true);
+    tratar(s, { mecasermina: 0.8, testosterona: 0.4, minoxidil: 1.5, colageno: 2.4, salina: 1.8 },
+      6.9, 'local', Array.from({ length: tomas }, (_, i) => i), dosis, 'lengua', 0.9, 30);
+    return s;
+  };
+  const suave = correr(0.4, 5), bestial = correr(2.5, 14);
+  assert.ok(Math.abs(suave.etapa['lengua|tamano']) < Math.abs(bestial.etapa['lengua|tamano'] || 99)
+    || !bestial.vivo, 'the heavy protocol has to push further or kill');
+  assert.ok(suave.vivo, 'a moderate protocol is survivable');
+  assert.ok(!bestial.vivo || bestial.crisis.length,
+    'pushing far past the old ceiling has to cost the subject');
+  // the cost is for holding it, so it lands even on a day with no dose
+  const s = nuevoSujeto('HOLD2', 30, true);
+  for (const o of Object.keys(s.reserva)) s.reserva[o] = 1e9;
+  tratar(s, { mecasermina: 1, colageno: 2, salina: 2 }, 7, 'local', [0], 2, 'lengua', 0.9, 30);
+  const tarde = s.historia[s.historia.length - 1];
+  assert.ok(s.mantener > 0, 'a changed body costs something to maintain');
+  assert.ok(Object.values(tarde.sumado).some((v) => v > 0),
+    'the last day has no dose and still has to charge for what is held');
+});
+
+test('a fractional magnitude mirrors exactly between growing and shrinking', () => {
+  for (const e of [0.3, 1.4, 2.7, 6.2]) {
+    const a = enReal('dedosmano:i', 'tamano', e), b = enReal('dedosmano:i', 'tamano', -e);
+    assert.equal(parseFloat(a.cambio), -parseFloat(b.cambio), `${e} is not symmetric`);
+  }
 });

@@ -148,7 +148,8 @@ export function tarjetaDosimetria(){
       ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
           b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
-      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et>0?"+":""}${b.et}${b.et?` <span class="u">${enReal(b.id,b.prop,b.et).cambio}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
+      ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et?enReal(b.id,b.prop,b.et).cambio:"nada"}${
+          b.et?` <span class="u">${sigEt(b.et)}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
     <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
@@ -424,16 +425,17 @@ export function verEje(id, prop){
       return `<div class="rend">
         <span>${esc(r.n)}</span>
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
-        ${como==="eje"?`<i>${et?`${Math.abs(et)>0?(et>0?"+":"")+et:""} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
+        ${como==="eje"?`<i>${et?`${sigEt(et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
       </div>`}).join(""):"";
   abrirHoja(`${nombreSlot(id)} · ${pr.n.toLowerCase()}`, `
     <p style="margin:0 0 9px">${esc(pr.d)}</p>
     <div class="det">
       <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
       <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
-      <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
-        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
-      <div class="kv"><span>Cada etapa cambia</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
+      <div class="kv"><span>Señal por paso</span><b>${UMBRAL.map(u=>
+        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")} …<span class="u">UR</span></b></div>
+      <div class="kv"><span>Cada paso cambia</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
+      <div class="kv"><span>Hasta dónde</span><b>no hay tope: lo frena el cuerpo</b></div>
       <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
       <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
       <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4

@@ -7,7 +7,7 @@
  */
 
 import { ORGANOS, NOMBRE_ORG } from '../data/tissues.js';
-import { PROP, nombreSlot, tieneProp } from '../data/body.js';
+import { PROP, nombreSlot, tieneProp, sigEt, MEDIBLE } from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 import { visibleDesde } from '../engine/simulate.js';
 
@@ -98,11 +98,11 @@ export function detectar(s, T){
     if(visto["col:"+key]) continue;
     if(T.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)) continue;
     const umbral=visibleDesde(d.id,d.prop);
-    if(umbral<=4 && Math.abs(d.etapa)>=1 && Math.abs(d.etapa)<umbral){
+    if(umbral<=4 && Math.abs(d.etapa)>=MEDIBLE && Math.abs(d.etapa)<umbral){
       visto["col:"+key]=1;
       return {k:"colateral",
-        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${d.etapa>0?"+":""}${d.etapa}`,
-        d:`Nadie lo pidió. Se nota a simple vista desde ±${umbral}, y va en ${Math.abs(d.etapa)}.`,
+        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${sigEt(d.etapa)}`,
+        d:`Nadie lo pidió. Se nota a simple vista desde ±${umbral}, y va en ${Math.abs(d.etapa).toFixed(1)}.`,
         op:[
           {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo logrado."},
           {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}

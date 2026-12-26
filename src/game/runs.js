@@ -40,8 +40,8 @@ export function resumenCambios(s, n){
   const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa)
     || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
-  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+(d.etapa>0?"+":"")+d.etapa+
-    (d.prop==="tamano" ? ` (${enReal(d.id,d.prop,d.etapa).cambio})` : "");
+  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+
+    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa).cambio : sigEt(d.etapa));
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }
@@ -247,6 +247,7 @@ export function terminarCorrida(c){
 /** Drop from a finished record what no screen reads: it is most of its weight. */
 export function aligerar(s){
   const r2 = o => { for(const k in o) o[k]=Math.round(o[k]*100)/100; };
+  const r1 = v => Math.round(v*10)/10;
   const hoy = s.historia[s.historia.length-1];
   for(const h of s.historia){
     [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
@@ -255,11 +256,13 @@ export function aligerar(s){
       const mia = k.split("|")[0]===(s.pauta||{}).pieza;
       // parts that got signal and did not move are kept for the latest day only
       if(!mia && !h.etapa[k] && !(h===hoy && Math.abs(d.pide)>=5)) delete h.detalle[k];
-      else h.detalle[k] = {senal:Math.round(d.senal), pide:d.pide===undefined ? undefined : Math.round(d.pide),
-        material:d.material===undefined ? undefined : Math.round(d.material), tope:d.tope||undefined,
+      else h.detalle[k] = {senal:r1(d.senal), pide:d.pide===undefined ? undefined : r1(d.pide),
+        material:d.material===undefined ? undefined : r1(d.material), tope:d.tope||undefined,
         porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
-    for(const k of Object.keys(h.etapa)) if(!h.etapa[k]) delete h.etapa[k];
+    // magnitudes are continuous, so a dose leaves a trace on nearly every part:
+    // half of what a clinic could measure is where the save stops caring
+    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<MEDIBLE/2) delete h.etapa[k];
   }
 }
 

@@ -25,8 +25,10 @@ const PROTOCOLOS = {
   // split fine, because this one is capped on organ load, not on signal
   'MR-4471': { mix: { retinoico: 1, hidroxiapatita: 1.6, nacetilcisteina: 1.2, salina: 3 },
     ph: 7.2, via: 'local', guia: 'dedosmano:d', sel: 0.9, tomas: 9, cada: 2, dosis: 0.75 },
-  'MR-7730': { mix: { botulinica: 1, salina: 2 },
-    ph: 7.1, via: 'local', guia: 'mano:d', sel: 0.9, tomas: 1, cada: 1, dosis: 1.0 }
+  // a whole standard dose of botulinum leaves the hand dead and conspicuous:
+  // the clause asks for it to stop serving him, not to fall off
+  'MR-7730': { mix: { botulinica: 1, salina: 3 },
+    ph: 7.1, via: 'local', guia: 'mano:d', sel: 0.9, tomas: 1, cada: 1, dosis: 0.3 }
 };
 
 function correr(plan, patron) {

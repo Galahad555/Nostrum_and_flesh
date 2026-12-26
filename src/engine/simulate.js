@@ -11,10 +11,11 @@
 
 import { ORGANOS, NOMBRE_ORG, cero } from '../data/tissues.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, fraccion, tieneProp,
-         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO } from '../data/body.js';
+         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO, sigEt, MEDIBLE } from '../data/body.js';
 import { VIAS } from '../data/routes.js';
 import { SINT_ORG, SINT_PROP, SINT_RX } from '../data/symptoms.js';
-import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA } from './constants.js';
+import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA,
+         MANTENER, MANT_EXP, REPARTO_MANT } from './constants.js';
 import { componer } from './compound.js';
 import { reparto } from './distribution.js';
 
@@ -107,6 +108,19 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         for(const [org,val] of Object.entries(r.carga||{}))
           s.carga[org]+=Math.pow(c/100,CARGA_EXP)*(val/100)*CARGA_K*s.fragil;
       }
+      // lo que cuesta sostener lo que ya se cambio, cada dia que sigue ahi.
+      // esto reemplaza al tope: crecer mucho no esta prohibido, se paga
+      let sostener=0;
+      for(const [key,v] of Object.entries(s.etapa)){
+        if(!v) continue;
+        sostener += Math.pow(Math.abs(v),MANT_EXP) * PIEZA[SLOT[key.split("|")[0]].k].esc;
+      }
+      if(sostener>0){
+        const costo = sostener*MANTENER*s.fragil;
+        for(const [org,parte] of Object.entries(REPARTO_MANT)) s.carga[org]+=costo*parte;
+        s.mantener = costo;
+      } else s.mantener = 0;
+
       const activo={slots:new Set(), rx:new Set()};
       for(const key of Object.keys(picoDia)){
         if(picoDia[key]<1) continue;
@@ -150,7 +164,8 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             falto = Math.abs(a) > material*1.08; a = dir*material;
           }
           let et = etapaDe(a, sl.id, pr.k);
-          // nada crece mas rapido de lo que el cuerpo puede alimentar ni sostener
+          // nada crece mas rapido de lo que el cuerpo puede alimentar ni sostener.
+          // no hay ningun tope escrito a mano: estos dos son el riego y el hueso
           let tope=null, propia, dur;
           if(pr.k==="tamano" && et>0){
             // the body's capillaries plus whatever this part has of its own
@@ -182,11 +197,15 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
                 : `${nombreSlot(sl.id)} no crece más: el hueso no acompaña. Subí la dureza.`});
           }
           const ant = s.etapa[key]||0;
-          if(et!==ant){
-            s.etapa[key]=et;
+          s.etapa[key]=et;
+          // the state always moves; the log only speaks when the reading does,
+          // and the story only when it crosses a whole magnitude
+          if(Math.abs(et-ant) >= 0.1 || (!et && ant)){
             const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
-            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et,
-              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${et>0?"+":""}${et}.`+
+            const cruza = Math.floor(Math.abs(et)) !== Math.floor(Math.abs(ant))
+              || Math.sign(et) !== Math.sign(ant);
+            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et, cruza,
+              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${sigEt(et)}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
         }
@@ -204,7 +223,8 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         if(niv>ant){ s.sint["o:"+org]=ant+1; refiere.push({org, t:escala[ant][1]}); }
       }
       for(const {id,prop,etapa} of desviosDe(s)){
-        const clave="p:"+id+"|"+prop, niv=Math.min(3,Math.abs(etapa));
+        // a symptom appears at whole magnitudes: half a stage is not felt
+        const clave="p:"+id+"|"+prop, niv=Math.min(3,Math.floor(Math.abs(etapa)));
         const ant=s.sint[clave]||0;
         if(niv>ant){
           s.sint[clave]=ant+1;
@@ -254,7 +274,7 @@ export function visibleDesde(id, prop){
   if(v <= 0.05) return 9;            // nunca: solo en un analisis
   return Math.max(1, Math.ceil(3.2 - v*2.6));
 }
-const desviosDe = s => Object.entries(s.etapa).filter(([,v])=>v!==0)
+const desviosDe = s => Object.entries(s.etapa).filter(([,v])=>Math.abs(v)>=MEDIBLE)
   .map(([k,v])=>{ const [id,prop]=k.split("|"); return {id,prop,etapa:v}; });
 
 /** True when a resumable run still has days left in it. */

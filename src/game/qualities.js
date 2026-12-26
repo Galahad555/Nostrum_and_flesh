@@ -10,9 +10,15 @@
  * code, comments and documentation are English.
  */
 
-import { SLOTS, SLOT, PIEZA, PROP } from '../data/body.js';
+import { SLOTS, SLOT, PIEZA, PROP, MEDIBLE } from '../data/body.js';
 
-const etQ = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
+/**
+ * Magnitudes are continuous, so nearly every part carries some small number
+ * after a systemic dose. A whole-body reading is a clinical judgement, and a
+ * clinician reads what can be measured: anything under MEDIBLE is not there.
+ */
+const etQ = (s,id,prop) => { const v=(s.etapa||{})[id+"|"+prop]||0;
+  return Math.abs(v)<MEDIBLE ? 0 : v; };
 /** How much of a part is muscle, bone, nerve — the weight it carries in a sum. */
 const tejQ = (id,t) => PIEZA[SLOT[id].k].tej[t]||0;
 const esMano = id => ["mano","dedosmano"].includes(SLOT[id].k);

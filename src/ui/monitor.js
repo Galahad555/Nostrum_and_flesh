@@ -51,14 +51,14 @@ export function mapa(h){
   const cuerpo = Object.entries(MAPA).map(([id,[x,y,w,ht,r]])=>{
     const v=picoSlot(h,id);
     return `<g style="cursor:pointer" onclick="verEnInforme('${id}')">
-      <title>${nombreSlot(id)}${v?" · "+(v>0?"+":"")+v:""}</title>
+      <title>${nombreSlot(id)}${v?" · "+sigEt(v):""}</title>
       <rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${r}"
         fill="${colorEtapa(v)}" stroke="#2b2f3a" stroke-width="1"/></g>`;
   }).join("");
   const sis = SLOTS.filter(s=>PIEZA[s.k].sis).map(s=>{
     const v=picoSlot(h,s.id);
     return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verEnInforme('${s.id}')">
-      ${esc(cortoSlot(s.id))}${v?`<b>${v>0?"+":""}${v}</b>`:""}</button>`;
+      ${esc(cortoSlot(s.id))}${v?`<b>${sigEt(v)}</b>`:""}</button>`;
   }).join("");
   return `<div class="figura"><svg viewBox="58 6 104 264">${cuerpo}</svg>
     <div class="sisrow"><p class="lbl">Por dentro</p>${sis}</div></div>`;
@@ -69,7 +69,7 @@ export function mapa(h){
 export const uDia = s => (s&&s.cultivo) ? "ciclo" : "día";
 
 export function tabCuerpo(s,h){
-  const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
+  const des=Object.entries(h.etapa||{}).filter(([,v])=>Math.abs(v)>=MEDIBLE);
   return `<div class="card"><h3>Mapa corporal <span>${uDia(s)} ${h.dia}</span></h3><div>
     ${mapa(h)}
     <div class="leyenda">${s.cultivo
@@ -82,7 +82,7 @@ export function tabCuerpo(s,h){
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
       return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
-        <b class="${v>0?'sube':'baja'}">${v>0?"+":""}${v} <span class="u">${enReal(id,prop,v).cambio}${vis?" · se ve":""}</span></b></div>`;
+        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v).cambio} <span class="u">${et(v)}${vis?" · se ve":""}</span></b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
@@ -90,7 +90,7 @@ export function tabCuerpo(s,h){
 
 /* ---------- medidas: el balance ---------- */
 const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
-const et = v => (v>0?"+":"")+v;
+const et = sigEt;
 
 /** Before, after and difference, in what a clinic would write down. */
 export const medicion = (id,prop,v) => { const r=enReal(id,prop,v);
@@ -109,8 +109,8 @@ export function tarjetaBalance(b){
   const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más."
     : b.tope==="hueso" ? "Frenada por hueso: no sostiene más tamaño."
     : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
-    : !b.sig ? "Está en el máximo." : "";
-  return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>etapa ${et(b.et)}</span></h3><div>
+    : "";
+  return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>${et(b.et)}</span></h3><div>
     ${medicion(b.id,b.prop,b.et)}
     <div class="kv"><span>${g("senal","Señal recibida")}</span><b class="n-senal">${ur(b.pide)}</b></div>
     ${barra(b.pide,b.dir<0?"baja":"")}
@@ -143,11 +143,11 @@ export function tablaLimites(b){
   if(!veLimites()) return b.tope ? `<div class="leyenda" style="margin:0 0 6px">Un fisiólogo en el plantel te muestra cuánto le falta y con qué subirla.</div>` : "";
   const DICE={riego:"Sangre", hueso:"Hueso"};
   const sube=k=>{ // what raises a brake, and how far it has to go for the next stage
-    const l=b.limites.find(x=>x.k===k), falta=Math.min(4,Math.abs(b.et)+1)-l.v;
+    const l=b.limites.find(x=>x.k===k), falta=Math.abs(b.sig)-l.v;
     if(falta<=0) return "";
     const mia=k==="hueso"||tieneProp(b.id,"irrigacion"), prop=k==="hueso"?"dureza":"irrigacion";
     const con=alcanzan(mia?b.id:"vasos",prop).act.filter(([,,v])=>v>0).slice(0,3).map(([,r])=>r.n).join(", ");
-    return `Para ${et(b.sig)} hay que subir ${falta} ${falta===1?"etapa":"etapas"} de ${PROP[prop].n.toLowerCase()}${
+    return `Para ${et(b.sig)} hay que subir ${falta.toFixed(1)} de ${PROP[prop].n.toLowerCase()}${
       mia?` en ${esc(nombreSlot(b.id).toLowerCase())}`:" en capilares, porque esta pieza no tiene vasos propios"}. Lo suben: ${esc(con)}.`; };
   return `<p class="lbl" style="margin:8px 0 2px">Qué la limita</p>
     <table class="izq limites">${b.limites.map(l=>`<tr class="${b.manda.includes(l.k)?"manda":""}">
@@ -162,14 +162,24 @@ export function tablaLimites(b){
 /** What the physiologist adds: the same gap, turned into a formula. */
 function consejo(b){
   const f=formulaVista();
-  if(corridaVista() || !f || !b.sig || b.tope) return "";
+  if(corridaVista() || !f) return "";
   if(b.usa && !andamiosEn(f.partes,b.id).length){
     const sirven=alcanzan(b.id,b.prop).mat.slice(0,3).map(([,r])=>r.n).join(", ");
     return `<div class="leyenda">La mezcla no tenía ningún andamio que llegue acá. Sirven: ${esc(sirven)}.</div>`;
   }
   const e=quien("fisiologo");
   if(!e && !G.sandbox) return `<div class="leyenda">Un fisiólogo en el plantel te calcula cuánto cambiar.</div>`;
-  const a=ajustar(f,b), quienDice=e?esc(e.nombre):"Cálculo";
+  const quienEs = e?esc(e.nombre):"Cálculo";
+  if(b.tope){
+    const d=destrabar(f,b,rxDestrabe(f,b)), eje=b.tope==="hueso"?"la dureza":"la irrigación";
+    if(!d) return `<div class="leyenda"><b>${quienEs}:</b> está frenada por ${
+      b.tope==="hueso"?"el hueso":"la sangre"}, y no hay con qué subir ${eje} desde esta mezcla.</div>`;
+    return `<div class="consejo"><b>${quienEs}:</b> la dosis no es el problema: está frenada por ${
+        b.tope==="hueso"?"el hueso":"la sangre"}. Para pasar de ${et(b.et)} hay que subir ${eje}, y
+      ${esc(CAT[d.suma].n.toLowerCase())} de ${(f.partes[d.suma]||0).toFixed(1)} a ${d.partes[d.suma].toFixed(1)} lo hace.
+      <button class="gh" onclick="llevarDestrabe('${b.id}|${b.prop}')">Llevar a la Mesa con eso</button></div>`;
+  }
+  const a=ajustar(f,b), quienDice=quienEs;
   if(!a) return `<div class="leyenda"><b>${quienDice}:</b> con esta mezcla no se llega a ${et(b.sig)}. Hace falta otra.</div>`;
   const cambia=[a.dosis!==f.dosis?`dosis de ${f.dosis.toFixed(2)} a ${a.dosis.toFixed(2)} DP`:"",
     a.tomas!==f.tomas?`tomas de ${f.tomas} a ${a.tomas}`:"",
@@ -178,6 +188,18 @@ function consejo(b){
   return `<div class="consejo"><b>${quienDice}:</b> para llegar a ${et(b.sig)}, ${esc(cambia.join(" y "))}.
       ${G.sujeto.cultivo?"":"Vale para este sujeto; otro puede responder distinto."}
     <button class="gh" onclick="llevarAjuste('${b.id}|${b.prop}')">Llevar a la Mesa con el ajuste</button></div>`;
+}
+/** The reagent that lifts a brake: the best one for that axis, preferring one
+ *  already in the glass so the mix does not grow a stranger. */
+export function rxDestrabe(f, b){
+  const e=destrabarEje(b); if(!e || !f) return null;
+  const cand=alcanzan(e.id,e.prop).act.filter(([,,v])=>v>0);
+  if(!cand.length) return null;
+  return (cand.find(([k])=>f.partes[k]>0) || cand[0])[0];
+}
+export function llevarDestrabe(key){
+  const h=G.sujeto.historia[G.dia], b=balance(key,h.detalle[key],h.etapa[key]||0);
+  ponerFormula(destrabar(formulaVista(), b, rxDestrabe(formulaVista(), b)));
 }
 export function llevarAjuste(key){
   const h=G.sujeto.historia[G.dia];
@@ -263,7 +285,7 @@ export function tabPropiedades(s,h){
       raras.slice(0,4).map(b=>esc(cortoSlot(b.id).toLowerCase())+" "+PROP[b.prop].n.toLowerCase()).join(", ")}: es un error del juego.</div>`:""}
   ${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
       return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(k.split("|")[0]))} · ${PROP[k.split("|")[1]].n.toLowerCase()}
-        <span>etapa ${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
+        <span>${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
         <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")
     :`<div class="card"><h3>Medidas</h3><div><div class="nada">Todavía no le llegó señal a la pieza.</div></div></div>`}
   ${s.cultivo?"":`<div class="card"><h3>Otras piezas alcanzadas <span>${otras.length} · en UR</span></h3><div>

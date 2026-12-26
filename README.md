@@ -81,7 +81,7 @@ more than doubles the harm.
 
 | Unit | Measures |
 | --- | --- |
-| **UR** — remodelling unit | Structural change: order given, material available, growth achieved, stage thresholds |
+| **UR** — remodelling unit | Structural change: order given, material available, growth achieved, magnitude thresholds (a curve, with no ceiling) |
 | **UTX** — toxicity unit | Organ load and each subject's reserve |
 | **µg/mL** | Compound circulating right now |
 | **DP** — standard dose | Quantity administered |

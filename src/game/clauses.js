@@ -9,21 +9,34 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, PROP, enReal } from '../data/body.js';
+import { nombreSlot, PROP, enReal, sigEt, MEDIBLE } from '../data/body.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
 import { visibleDesde } from '../engine/simulate.js';
 import { cualidades, CUALIDADES } from './qualities.js';
 import { desvios } from '../engine/subject.js';
 
 const etC = (s,id,prop) => (s.etapa||{})[id+"|"+prop]||0;
+/**
+ * A magnitude is a reading now, not a step, so "exactly +2" is a target with a
+ * tolerance like any clinical figure. A third of a step is about 2% of the
+ * part: tight enough to be work, loose enough to be possible.
+ */
+export const TOL_OBJ = 0.35;
+/** The tolerance in what the part is measured in, for the clause to say it. */
+const banda = (id,prop,e) => { const a=enReal(id,prop,e), b=enReal(id,prop,e+TOL_OBJ);
+  const d=Math.abs(parseFloat(b.ahora)-parseFloat(a.ahora));
+  return d>=0.05 ? `±${d.toFixed(prop==="tamano"?1:0)}${a.u?"\u00a0"+a.u:""}` : null; };
 const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`
   // a size is asked for in what it measures, not only in stages
   + (prop==="tamano" ? ` (${enReal(id,prop,e).cambio})` : "");
 
 export const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
-   txt:`Llevar ${firma(id,prop,e)}, exactamente`,
-   chk:s=>[etC(s,id,prop)===e ? 1:0, `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(etC(s,id,prop))} (pedían ${sig(e)})`]}),
+   txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
+   chk:s=>{const v=etC(s,id,prop);
+     return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${sig(e)}${
+         banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
    txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
@@ -92,7 +105,7 @@ export function revivir(c){
 export const TIPO_CL = {objetivo:"objetivo", minimo:"mínimo", prohibicion:"prohibido",
   estetica:"aspecto", integridad:"salud", plazo:"plazo"};
 
-const sig = v => (v>0?"+":"")+v;
+const sig = sigEt;
 const nombreCual = k => (CUALIDADES.find(c=>c.k===k)||{n:k}).n.toLowerCase();
 
 /** The parts and properties a contract actually asks about. */

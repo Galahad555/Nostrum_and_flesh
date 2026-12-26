@@ -157,3 +157,14 @@ the arithmetic: the physiologist turns the gap into an adjusted formula.
 Growth was capped by the capillary bed alone, so a vasodilator aimed at the
 tongue raised the tongue's irrigation to +4 and freed nothing. Supply is now the
 sum of both. Parts without vessels still depend on the capillary bed.
+
+### Nothing is capped, because nothing in a body is
+
+`-4..+4` was never a decision: `UMBRAL` had four entries and that was the
+range four entries describe. The owner caught it — "if there is a hard-coded
+maximum, the model is wrong again" — and he is right, so the threshold is a
+curve that keeps going and the magnitude is continuous. Growing far is now a
+protocol with a price: material, capillary bed, bone, and a daily maintenance
+cost to the organs that grows faster than the change itself. The measurement
+leads on screen and the magnitude rides along with one decimal, because +24%
+was always the point and "etapa 4" never was.

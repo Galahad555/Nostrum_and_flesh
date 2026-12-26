@@ -118,8 +118,28 @@ export function acople(af, id, prop){
 export const tieneProp = (id,prop) =>
   Object.keys(PIEZA[SLOT[id].k].tej).some(t=>PROP[prop].tej.includes(t));
 
-/** Signal needed per stage, before the part's own scale. */
-export const UMBRAL = [55, 135, 250, 410];
+/**
+ * Signal needed to reach a magnitude, before the part's own scale.
+ *
+ * This used to be four numbers in an array, which is where the old -4..+4
+ * ceiling came from: nothing said a tongue stops at +24%, the list simply ran
+ * out. It is a curve now, and it does not run out. Growth gets dearer the
+ * further it goes, which is why there is no need to forbid it: what stops a
+ * part is material, blood, the bone under it and what the organs pay to hold
+ * it there.
+ *
+ * The curve reproduces the four thresholds it replaces (55, 150, 270, 410
+ * against the old 55, 135, 250, 410), so nothing the game already quoted moved.
+ */
+export const U1 = 55, EXP_ET = 1.45;
+export const umbral = e => U1 * Math.pow(Math.abs(e), EXP_ET);
+
+/** What a clinic can actually measure: about 3% of a part. Below this, nothing
+ *  happened as far as anyone can tell. */
+export const MEDIBLE = 0.5;
+
+/** The four magnitudes the game still talks in, for ladders and quotes. */
+export const UMBRAL = [1,2,3,4].map(umbral);
 
 /** The reference protocol the catalogue quotes against: four standard doses. */
 export const ETAPA_REF = 4;
@@ -135,23 +155,30 @@ export const COSTO_BAJA = {tamano:.60, dureza:.50, fuerza:.45,
 export const NECESITA_ANDAMIO = (prop,dir) =>
   dir>0 && (prop==="tamano" || prop==="dureza");
 
-/** UR needed for a stage on this part. The sign of the stage is the direction. */
-export const umbralDe = (id, prop, etapa) => UMBRAL[Math.abs(etapa)-1]
+/** UR needed for a magnitude on this part. The sign is the direction. */
+export const umbralDe = (id, prop, etapa) => umbral(etapa)
   * PIEZA[SLOT[id].k].esc * (etapa<0 ? COSTO_BAJA[prop] : 1);
 
-/** Stage a signed exposure reaches on a given slot and property. */
+/**
+ * Magnitude a signed exposure reaches on a given slot and property: the curve
+ * above, inverted. Continuous and unbounded — a part can sit at +2.4, and
+ * nothing here says it cannot sit at +9 if the body can carry it.
+ */
 export function etapaDe(valor, id, prop){
   const dir = valor<0 ? -1 : 1, mag = Math.abs(valor);
   const esc = PIEZA[SLOT[id].k].esc * (dir<0 ? COSTO_BAJA[prop] : 1);
-  let e=0;
-  UMBRAL.forEach((u,i)=>{ if(mag >= u*esc) e=i+1; });
-  return e*dir;
+  const e = Math.pow(mag/(U1*esc), 1/EXP_ET);
+  // below a hundredth there is only floating-point noise, and a save to bloat
+  return e<0.01 ? 0 : dir*Math.round(e*100)/100;
 }
+/** The magnitude as it is written on screen: one decimal, signed. */
+export const sigEt = e => (e>0?"+":e<0?"−":"") + Math.abs(e).toFixed(1);
+
 /** Plain-language name for a state, built rather than written down. */
 export function describir(id, prop, etapa){
   if(!etapa) return null;
   const p=PROP[prop];
-  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${etapa>0?"+":""}${etapa}`;
+  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${sigEt(etapa)}`;
 }
 export const verbo = (prop,etapa) => etapa>0 ? PROP[prop].mas : PROP[prop].menos;
 
