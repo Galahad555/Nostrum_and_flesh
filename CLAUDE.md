@@ -9,7 +9,7 @@ same things twice.
 subject, administer it, and live with thirty days of consequences. The whole
 project exists for the model underneath: nothing is scripted.
 
-- **Public site:** https://nostrum.qrpiranet.com — deployed from `main`
+- **Public site:** https://nostrum.qrpirane.com — deployed from `main`
 - **Live build:** https://claude.ai/artifact/JXcYNsMSuMBKgp4jD7rRcu
 - **Design document (source of truth for intent):** `dev/design/game-design-doc.md`
 - **The maths in full:** `docs/model.md` · **Design notes:** `docs/design.md`

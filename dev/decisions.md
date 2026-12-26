@@ -142,5 +142,5 @@ The owner chose to drop them. A pH error costs potency and money, nothing else.
 
 ### Everything ships to `main`
 
-`main` is what nostrum.qrpiranet.com serves, so work that sits on a branch does
+`main` is what nostrum.qrpirane.com serves, so work that sits on a branch does
 not exist for the owner. Verified work is pushed straight to `main`.
