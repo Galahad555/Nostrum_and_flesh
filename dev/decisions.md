@@ -168,3 +168,13 @@ protocol with a price: material, capillary bed, bone, and a daily maintenance
 cost to the organs that grows faster than the change itself. The measurement
 leads on screen and the magnitude rides along with one decimal, because +24%
 was always the point and "etapa 4" never was.
+
+### A subject is a body, not three multipliers
+
+The owner again: not everyone has the same tongue, and the differences are not
+independent — a bigger, heavier person has bigger organs, and that is *why*
+their liver filters more. So the subject starts from a physique and everything
+else is derived: measurements per part, each following height, build and fat as
+much as that part really does; the response multipliers; the organ reserves;
+and a history the file may or may not tell you about. The reference body stays
+exactly the reference, because every figure the game quotes is written in it.

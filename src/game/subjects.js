@@ -12,7 +12,8 @@
 
 import { nuevoSujeto } from '../engine/subject.js';
 import { ORGANOS, cero } from '../data/tissues.js';
-import { PROP, nombreSlot, sigEt } from '../data/body.js';
+import { PROP, PIEZAS, nombreSlot, sigEt, enReal } from '../data/body.js';
+import { ANTEC, fisicoEnPalabras } from '../data/physique.js';
 import { desvios } from '../engine/subject.js';
 
 const ORIGENES = [
@@ -87,6 +88,12 @@ export function preparar(s){
   s.quietoAvisado = 0; s.medAnt = 0;
 }
 
+/**
+ * What the file says about them. The three multipliers are still there, but
+ * they are no longer the whole person: a subject is a body, and what you are
+ * buying is that body — how tall, how built, how old, and what it is already
+ * carrying. A file you did not pay for does not tell you the half of it.
+ */
 export function fichaSujeto(s, mio){
   const o = origenDe(s);
   const media = arr => Math.round(ORGANOS.reduce((a,x)=>a+arr[x],0)/ORGANOS.length);
@@ -94,7 +101,10 @@ export function fichaSujeto(s, mio){
   const orig = s.reservaOrig ? media(s.reservaOrig) : res;
   const rs = rasgosDe(s);
   const dato=(n,v)=>`<div><i>${n}</i><b>${v}</b></div>`;
-  return `<div class="fs">
+  return `${s.fisico?`<div class="leyenda" style="margin:0 0 5px">${fisicoEnPalabras(s.fisico)}.
+    <span class="g" onclick="event.stopPropagation();verMedidas('${s.cod}')">Ver sus medidas</span></div>
+    ${antecedentesEn(s)}`:""}
+  <div class="fs">
     ${dato("Sensibilidad","×"+rango(s.sens,s.info))}
     ${dato("Fragilidad","×"+rango(s.fragil,s.info))}
     ${dato("Nutrición","×"+rango(s.nutricion,s.info))}
@@ -104,6 +114,43 @@ export function fichaSujeto(s, mio){
     ${mio&&bonoEntrega(s)>1?dato("Entrega",`+${Math.round((bonoEntrega(s)-1)*100)}%`):""}
   </div>
   ${rs.length?`<div class="leyenda" style="margin-top:5px">Ya tiene: ${rs.join(" · ")}</div>`:""}`;
+}
+
+/**
+ * What they are already carrying. A complete file names it; a cheap one says
+ * there is something and leaves you guessing; no papers say nothing at all.
+ */
+export function antecedentesEn(s){
+  const a=(s.fisico||{}).antecedentes||[];
+  if(!a.length) return s.info>=0.6
+    ? `<div class="leyenda" style="margin:0 0 5px">Sin antecedentes.</div>` : "";
+  if(s.info<0.35) return `<div class="leyenda mal" style="margin:0 0 5px">Sin estudios: lo que traiga encima
+    lo vas a descubrir tratándolo.</div>`;
+  if(s.info<0.6) return `<div class="leyenda mal" style="margin:0 0 5px">${a.length===1
+    ? "Algo tiene, pero el parte no dice qué" : `Tiene ${a.length} antecedentes y el parte no los detalla`}.</div>`;
+  return `<div class="leyenda mal" style="margin:0 0 5px">${a.map(k=>
+    `<b>${ANTEC[k].n}</b>: ${ANTEC[k].d}`).join(" ")}</div>`;
+}
+
+/** Their own measurements, against the reference body every figure is quoted in. */
+export function verMedidas(cod){
+  const s = (G.sujetos||[]).find(x=>x.cod===cod) || (G.candidatos||[]).find(x=>x.cod===cod)
+    || (G.sujeto && G.sujeto.cod===cod ? G.sujeto : null);
+  if(!s || !s.fisico) return;
+  const f=s.fisico;
+  const fila = p => { const mio=f.med[p.k], ref=p.med[1], d=(mio/ref-1)*100;
+    return `<tr><td><span class="g">${p.c||p.n}</span><i>${p.med[0]}</i></td>
+      <td>${mio.toFixed(p.med[2]==="mm"?1:1)} ${p.med[2]}</td>
+      <td class="${d>2?"up":d<-2?"dn":""}">${Math.abs(d)<1?"igual":(d>0?"+":"−")+Math.abs(d).toFixed(0)+"%"}</td></tr>`; };
+  abrirHoja(`${s.cod} · medidas`, `
+    <p style="margin:0 0 8px">${fisicoEnPalabras(f)}. Todo lo que se mide en este cuerpo sale de ahí:
+      los largos siguen a la altura, los contornos a la contextura y a la grasa, los órganos a las dos.
+      La última columna es contra el cuerpo de referencia, que es en el que están escritos los encargos
+      y el vademécum.</p>
+    <table class="izq alcance"><tr><th>Pieza</th><th>Mide</th><th>vs. ref.</th></tr>
+      ${PIEZAS.filter(p=>p.med).map(fila).join("")}</table>
+    <div class="leyenda">Un encargo que pide dos pasos de tamaño pide un 12% de <b>esta</b> pieza,
+      así que en centímetros cada sujeto da un número distinto.</div>`);
 }
 
 /**

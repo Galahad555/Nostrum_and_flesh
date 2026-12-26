@@ -19,6 +19,7 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 export const ORDER = [
   'src/data/tissues.js',
   'src/data/body.js',
+  'src/data/physique.js',
   'src/data/reagents.js',
   'src/data/routes.js',
   'src/data/glossary.js',

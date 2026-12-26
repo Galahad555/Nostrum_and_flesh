@@ -711,6 +711,9 @@ nav#dock button.casa{font-size:12.5px;letter-spacing:0;padding:8px 7px}
 button.gh[disabled]{opacity:1;filter:none;color:#77715c}
 .phm{height:7px;margin:0 0 6px;border-width:1px}
 .phm.mal{border-color:var(--blood)}
+/* what a subject already carries: readable, not alarming */
+.leyenda.mal{color:#6e2520;background:#fbeeec;border-left:2px solid var(--blood);padding:3px 6px}
+.leyenda.mal b{color:#6e2520}
 .rx.active{border-top:0}
 table.cmp th:nth-child(2):not(:last-child){text-align:left}
 

@@ -41,7 +41,7 @@ export function resumenCambios(s, n){
     || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
   const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+
-    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa).cambio : sigEt(d.etapa));
+    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : sigEt(d.etapa));
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }
@@ -62,7 +62,7 @@ export function lanzar(seco){
     s.chip = tiene("cultivos");
     s.cod = "CULTIVO de "+cortoSlot(G.guia).toLowerCase();
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
-              s.reserva={...real.reserva}; s.cod+=" · "+real.cod; }
+              s.reserva={...real.reserva}; s.fisico=real.fisico; s.cod+=" · "+real.cod; }
   } else if(G.sandbox){
     s = G.sujetoSel ? G.sujetos.find(x=>x.cod===G.sujetoSel) : nuevoSujeto("PATRÓN",30,true);
     if(!G.sujetoSel){ s.origen="voluntario"; s.info=1; s.firmados=99; s.reservaOrig={...s.reserva}; }

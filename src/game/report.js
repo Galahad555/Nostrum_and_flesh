@@ -132,7 +132,7 @@ const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
 const signo = sigEt;
 
 /** "de 4.5 a 5.0 cm" for a size, "+36%" for the rest. */
-const conReal = (id,prop,v) => { const r=enReal(id,prop,v);
+const conReal = (id,prop,v,s) => { const r=enReal(id,prop,v,s);
   return prop==="tamano" ? `de ${r.antes} a ${r.ahora} ${r.u}` : r.cambio; };
 
 /** Parts this test was about: the target, plus whatever the contract asks for. */
@@ -176,7 +176,7 @@ export function relato(s, pieza, termino){
     const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
   for(const ls of dias.values())
     va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
+        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et,s).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
       `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
@@ -224,7 +224,7 @@ export function relato(s, pieza, termino){
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
       .map(([k,v])=>{ const [id,prop]=k.split("|");
-        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v)})`; });
+        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v,s)})`; });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
         (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."

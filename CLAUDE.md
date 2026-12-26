@@ -114,7 +114,8 @@ through `gastar()` / `ingresar()` so the ledger stays true.
 ```
 src/
   data/      body.js (parts, properties, slots) · reagents.js (53, with af/ejes)
-             tissues.js · routes.js · symptoms.js · glossary.js
+             physique.js (the body a subject arrives with) · tissues.js
+             routes.js · symptoms.js · glossary.js
   engine/    compound.js (mixing, pH) · distribution.js (dosimetry)
              subject.js · simulate.js (the resumable loop) · constants.js
   game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
@@ -139,10 +140,10 @@ two paths cannot diverge.
 ## How to work
 
 ```bash
-npm test                                      # 43 model tests
+npm test                                      # 52 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
-python3 tools/clickthrough.py                 # 27 real-tap checks, at 375 px
+python3 tools/clickthrough.py                 # 28 real-tap checks, at 375 px
 python3 tools/screens.py                      # refresh dev/screens/
 ```
 
@@ -214,13 +215,28 @@ EOF
   lab will tell the player the game contradicts itself. A test sweeps 250 random
   mixes for exactly that.
 - **Real units come from `enReal()`** and nowhere else. A part that can change
-  size needs a `med` in `body.js`; a test fails without it.
+  size needs a `med` in `body.js`; a test fails without it. Pass the subject:
+  every subject measures differently, and `enReal` without one quotes the
+  reference body on purpose (contracts, vademecum, dosimetry).
+- **A subject is a body** (`physique.js`), not three multipliers: measurements,
+  response and organ reserve are all derived from sex, age, height, build and
+  fat, and `patron` must stay exactly the reference body or every quoted figure
+  drifts. A new per-part measurement needs a row in `SIGUE` saying what it
+  follows.
 - **`prompt()`, `confirm()` and `alert()` do nothing inside an embedded page.**
   Use `abrirHoja()`.
 - **`G.historial` entries are snapshots.** Do not point one at a living subject.
 
 ## Open threads
 
+- **A missing part is not modelled.** A subject can be short a finger or a leg
+  in fiction but not in the model: every slot exists on every subject. The
+  owner raised it as something that could happen, not as something needed yet.
+  It would mean a per-subject set of slots, and every screen that walks `SLOTS`
+  would have to ask the subject first.
+- **There are no lungs.** `ORGANOS` has liver, kidney, immune, nervous and
+  heart, so a smoker pays in heart and immune system. Adding a lung means a
+  `carga` entry on every reagent that deserves one.
 - `lanzar()` multiplies a subject's reserve by `bonoReserva` on every
   treatment, so the bonus compounds. Not touched here: it is balance.
 

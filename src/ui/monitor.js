@@ -82,7 +82,7 @@ export function tabCuerpo(s,h){
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
       return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
-        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v).cambio} <span class="u">${et(v)}${vis?" · se ve":""}</span></b></div>`;
+        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v,s).cambio} <span class="u">${et(v)}${vis?" · se ve":""}</span></b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
@@ -93,7 +93,7 @@ const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
 const et = sigEt;
 
 /** Before, after and difference, in what a clinic would write down. */
-export const medicion = (id,prop,v) => { const r=enReal(id,prop,v);
+export const medicion = (id,prop,v,s) => { const r=enReal(id,prop,v,s||G.sujeto);
   return `<div class="medicion"><span>${r.n[0].toUpperCase()+r.n.slice(1)}</span>
     <b>${v?`${r.antes} → ${r.ahora}`:r.antes}${r.u&&(r.u.length<3||!v)?`&nbsp;${r.u}`:""}</b>
     <i class="${v>0?"sube":v<0?"baja":""}">${v?r.cambio:"sin cambios"}</i></div>`; };
@@ -120,7 +120,7 @@ export function tarjetaBalance(b){
         b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
-      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
+      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n,G.sujeto).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
     ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
     ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"

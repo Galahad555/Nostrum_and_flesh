@@ -14,6 +14,7 @@ import { componer } from '../src/engine/compound.js';
 import { nuevoSujeto, desvios } from '../src/engine/subject.js';
 import { tratar, visibleDesde } from '../src/engine/simulate.js';
 import { cualidades } from '../src/game/qualities.js';
+import { ANTEC, nuevoFisico, respuesta } from '../src/data/physique.js';
 
 test('every part is made of something and has at least one property', () => {
   for (const part of PIEZAS) {
@@ -333,4 +334,74 @@ test('a fractional magnitude mirrors exactly between growing and shrinking', () 
     const a = enReal('dedosmano:i', 'tamano', e), b = enReal('dedosmano:i', 'tamano', -e);
     assert.equal(parseFloat(a.cambio), -parseFloat(b.cambio), `${e} is not symmetric`);
   }
+});
+
+/* ---------- the body a subject arrives with ---------- */
+
+test('the reference body is exactly the reference, so every quoted figure holds', () => {
+  const s = nuevoSujeto('PATRON', 30, true);
+  for (const part of PIEZAS) if (part.med)
+    assert.equal(s.fisico.med[part.k], part.med[1], `${part.k} is not the reference measurement`);
+  assert.equal(s.sens, 1); assert.equal(s.nutricion, 1); assert.equal(s.fragil, 1);
+  assert.deepEqual(s.fisico.antecedentes, []);
+  // and the catalogue, which quotes against it, reads the same with or without one
+  assert.equal(enReal('lengua', 'tamano', 2).ahora, enReal('lengua', 'tamano', 2, s).ahora);
+});
+
+test('no two subjects have the same body, and every body is a possible one', () => {
+  const muchos = Array.from({ length: 200 }, (_, i) => nuevoSujeto('S' + i, 19 + (i % 34)));
+  const lenguas = new Set(muchos.map((s) => s.fisico.med.lengua));
+  assert.ok(lenguas.size > 120, `only ${lenguas.size} different tongues in 200 people`);
+  for (const s of muchos) {
+    const f = s.fisico;
+    assert.ok(f.altura > 140 && f.altura < 205, `height ${f.altura}`);
+    assert.ok(f.peso > 38 && f.peso < 165, `weight ${f.peso}`);
+    assert.ok(f.med.lengua > 2.5 && f.med.lengua < 7.5, `tongue ${f.med.lengua}`);
+    assert.ok(f.med.higado > 9 && f.med.higado < 22, `liver ${f.med.higado}`);
+    assert.ok(f.med.dedosmano > 5 && f.med.dedosmano < 11.5, `finger ${f.med.dedosmano}`);
+    for (const v of [s.sens, s.nutricion, s.fragil]) assert.ok(v > 0.6 && v < 1.4, `multiplier ${v}`);
+    for (const o of Object.keys(s.reserva)) assert.ok(s.reserva[o] >= 18, `${o} reserve ${s.reserva[o]}`);
+  }
+});
+
+test('a bigger body has bigger bones and bigger organs, and an eye is an eye', () => {
+  const muchos = Array.from({ length: 300 }, (_, i) => nuevoSujeto('S' + i, 30).fisico);
+  const corr = (a, b) => {
+    const xs = muchos.map(a), ys = muchos.map(b);
+    const mx = xs.reduce((p, c) => p + c, 0) / xs.length, my = ys.reduce((p, c) => p + c, 0) / ys.length;
+    let n = 0, dx = 0, dy = 0;
+    for (let i = 0; i < xs.length; i++) { n += (xs[i] - mx) * (ys[i] - my); dx += (xs[i] - mx) ** 2; dy += (ys[i] - my) ** 2; }
+    return n / Math.sqrt(dx * dy);
+  };
+  // the things that go together have to go together, or the body is a bag of dice
+  assert.ok(corr((f) => f.altura, (f) => f.med.columna) > 0.75, 'a spine has to follow height');
+  assert.ok(corr((f) => f.altura, (f) => f.med.higado) > 0.3, 'a taller person has a bigger liver');
+  assert.ok(corr((f) => f.peso, (f) => f.med.corazon) > 0.3, 'a heavier person has a bigger heart');
+  assert.ok(corr((f) => f.adiposo, (f) => f.med.grasa) > 0.7, 'a skinfold is mostly fat');
+  assert.ok(Math.abs(corr((f) => f.altura, (f) => f.med.ojo)) < 0.45, 'an eye barely varies at all');
+});
+
+test('what a subject already carries costs them where it should', () => {
+  let visto = 0;
+  for (let i = 0; i < 400; i++) {
+    const s = nuevoSujeto('A' + i, 45);
+    for (const k of s.fisico.antecedentes) {
+      const a = ANTEC[k];
+      for (const [org, f] of Object.entries(a.org || {})) {
+        // the penalty is on the organ it names, and it is not cosmetic
+        if (f < 0.8) { assert.ok(s.reserva[org] < 100, `${a.n} left ${org} at ${s.reserva[org]}`); visto++; }
+      }
+    }
+  }
+  assert.ok(visto > 20, `only ${visto} histories seen in 400 subjects`);
+  // and the reference subject carries nothing, so a test protocol is reproducible
+  assert.deepEqual(nuevoSujeto('P', 45, true).fisico.antecedentes, []);
+});
+
+test('the same magnitude reads as different centimetres on different people', () => {
+  const corto = nuevoSujeto('C', 30); corto.fisico.med.lengua = 3.8;
+  const largo = nuevoSujeto('L', 30); largo.fisico.med.lengua = 5.6;
+  const a = enReal('lengua', 'tamano', 2, corto), b = enReal('lengua', 'tamano', 2, largo);
+  assert.ok(parseFloat(b.cambio) > parseFloat(a.cambio), 'two stages is 12% of their own tongue');
+  assert.equal(a.antes, '3.8'); assert.equal(b.antes, '5.6');
 });

@@ -35,7 +35,8 @@ export const CL = {
    txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${sig(e)}${
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)}${
+         prop==="tamano"?` · ${enReal(id,prop,v,s).ahora} ${enReal(id,prop,v,s).u}`:""} (pedían ${sig(e)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,

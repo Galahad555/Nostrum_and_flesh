@@ -12,18 +12,21 @@
 
 import { ORGANOS, cero } from '../data/tissues.js';
 import { SLOTS, PROPIEDADES, tieneProp, MEDIBLE } from '../data/body.js';
+import { nuevoFisico, respuesta, reservas } from '../data/physique.js';
 
 export function nuevoSujeto(cod,edad,patron){
-  // un sujeto real no es el patron: tiene su reserva, su sensibilidad y su nutricion
-  const rnd=(a,b)=>patron?(a+b)/2:a+Math.random()*(b-a);
-  const s={cod,edad,vivo:true,crisis:[],auc:{},etapa:{},
+  // a subject is a body first: their measurements, how they answer a dose and
+  // what their organs hold all come out of it, instead of three loose numbers
+  const fisico = nuevoFisico(edad===undefined?30:edad, patron);
+  const r = patron ? {sens:1, nutricion:1, fragil:1} : respuesta(fisico);
+  const s={cod, edad:fisico.edad, fisico, vivo:true, crisis:[], auc:{}, etapa:{},
     carga:cero(),
-    reserva:Object.fromEntries(ORGANOS.map(o=>[o,rnd(78,122)])),
+    reserva: patron ? Object.fromEntries(ORGANOS.map(o=>[o,100])) : reservas(fisico),
     cargaPico:cero(),
-    sens:rnd(0.86,1.14), nutricion:rnd(0.86,1.14), fragil:rnd(0.84,1.16),
+    sens:r.sens, nutricion:r.nutricion, fragil:r.fragil,
     deficit:{}, topeAvisado:{},
     historia:[], detalle:{}};
-  s.reserva.corazon *= 0.78;   // el corazon avisa menos y aguanta menos
+  if(patron) s.reserva.corazon *= 0.78;   // el corazon avisa menos y aguanta menos
   for(const sl of SLOTS){
     s.auc[sl.id+"|and"]=0; s.auc[sl.id+"|pot"]=0;
     for(const pr of PROPIEDADES) if(tieneProp(sl.id,pr.k)){

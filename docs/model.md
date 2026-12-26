@@ -214,6 +214,31 @@ between two readings, not a number the body is not allowed to pass. Both emerge 
 one rule each and apply to every part. A cap stops growth at the stage it
 allows and never below 0: it does not shrink anything.
 
+## The subject
+
+A subject is a body before it is a set of multipliers. `nuevoFisico` draws sex,
+age, height (≈174/161 cm, σ 7.2), build (σ 8.5%) and adiposity (σ 26%), and
+every measurement follows from them:
+
+```
+med(part) = base · (altura/170)^alt · contextura^con · adiposo^gra · sexo · e^N(0,sd) · edad
+```
+
+with `alt`, `con`, `gra`, `sex` and `sd` per part in `SIGUE` — spine 0.90 on
+height, abdomen 0.85 on build and 0.55 on fat, eye 0.05 on anything, tongue the
+widest individual spread (13%). Weight comes out of height, build and fat.
+
+The three multipliers the engine uses are derived from that body rather than
+drawn: sensitivity falls with age and size, nutrition rises with what they have
+to build with, fragility rises with age. Each organ's reserve is its own
+measured size against the reference, aged, and cut by whatever the subject
+already carries (`ANTECEDENTES`, ten of them, each naming the organs it costs).
+
+`enReal(id, prop, magnitude, subject)` reads against that subject's own
+measurement; without a subject it quotes the reference body, which is the
+average of everything with no history — what the vademecum, the dosimetry and a
+contract's wording are written in.
+
 ## Whole-body readings
 
 Five figures are derived from the parts and stored nowhere: strength,

@@ -296,6 +296,27 @@ def _(p):
         assert p.locator("#s-ofi .card").count(), f"la pestaña {i} quedó vacía"
 
 
+@check("cada sujeto trae su propio cuerpo y se pueden ver sus medidas")
+def _(p):
+    p.evaluate("() => { ir('s-suj'); G.tabSuj='cand'; renderSuj(); }"); p.wait_for_timeout(120)
+    t = p.inner_text("#s-suj").lower()
+    assert ("varón de" in t or "mujer de" in t), "la ficha no dice quién es"
+    assert " m, " in t and " kg" in t, "la ficha no trae altura ni peso"
+    sin_corte(p, "Sujetos")
+    p.locator('#s-suj .g', has_text="Ver sus medidas").first.click(); p.wait_for_timeout(150)
+    hoja = p.inner_text(".pan")
+    assert "vs. ref" in hoja.lower(), "la hoja de medidas no compara contra la referencia"
+    assert "cm" in hoja, "las medidas no traen unidad"
+    p.click(".pan .x"); p.wait_for_timeout(100)
+    # two different people do not have the same body
+    iguales = p.evaluate("""() => { const a=G.candidatos[0].fisico, b=G.candidatos[1].fisico;
+      return JSON.stringify(a.med)===JSON.stringify(b.med) ? 1 : 0; }""")
+    assert not iguales, "dos sujetos distintos miden exactamente lo mismo"
+    # and the reference body, which every figure is quoted against, is untouched
+    assert p.evaluate("nuevoSujeto('X',30,true).fisico.med.lengua === PIEZA.lengua.med[1]"), \
+        "el cuerpo de referencia dejó de ser el de referencia"
+
+
 @check("cada decisión se aplica a su propia prueba")
 def _(p):
     p.evaluate("() => {" + LISTA + """ G.camillas = 3; G.bancadas = 4;

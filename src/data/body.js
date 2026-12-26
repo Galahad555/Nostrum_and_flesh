@@ -197,12 +197,21 @@ export function fraccion(af, id, prop){
 export const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;
 
 /**
- * A stage in real units. Size uses the part's own measurement; the rest are a
- * percentage of normal, or their own unit when they have one.
+ * A magnitude in real units. Size uses the part's own measurement; the rest
+ * are a percentage of normal, or their own unit when they have one.
  * The end value is start plus the rounded change, so what is shown adds up.
+ *
+ * `s` is the subject, when there is one: nobody's tongue measures what the
+ * reference body's tongue measures, so a reading is always against their own.
+ * Without a subject it quotes the reference body, which is what the catalogue,
+ * the dosimetry and a contract's wording do.
  */
-export function enReal(id, prop, etapa){
-  const m = prop==="tamano" && PIEZA[SLOT[id].k].med, p = PROP[prop];
+export function enReal(id, prop, etapa, s){
+  const k = SLOT[id].k;
+  let m = prop==="tamano" && PIEZA[k].med;
+  const propia = m && s && s.fisico && s.fisico.med[k];
+  if(propia) m = [m[0], propia, m[2]];
+  const p = PROP[prop];
   if(!m && p.u==="índice"){
     const c=Math.round(p.paso*etapa/p.base*100);
     return {n:p.n.toLowerCase(), antes:"100%", ahora:(100+c)+"%", cambio:(c>0?"+":"")+c+"%"};

@@ -718,6 +718,9 @@ nav#dock button.casa{font-size:12.5px;letter-spacing:0;padding:8px 7px}
 button.gh[disabled]{opacity:1;filter:none;color:#77715c}
 .phm{height:7px;margin:0 0 6px;border-width:1px}
 .phm.mal{border-color:var(--blood)}
+/* what a subject already carries: readable, not alarming */
+.leyenda.mal{color:#6e2520;background:#fbeeec;border-left:2px solid var(--blood);padding:3px 6px}
+.leyenda.mal b{color:#6e2520}
 .rx.active{border-top:0}
 table.cmp th:nth-child(2):not(:last-child){text-align:left}
 
@@ -1001,12 +1004,21 @@ function fraccion(af, id, prop){
 const medida = (prop, etapa) => PROP[prop].base + PROP[prop].paso*etapa;
 
 /**
- * A stage in real units. Size uses the part's own measurement; the rest are a
- * percentage of normal, or their own unit when they have one.
+ * A magnitude in real units. Size uses the part's own measurement; the rest
+ * are a percentage of normal, or their own unit when they have one.
  * The end value is start plus the rounded change, so what is shown adds up.
+ *
+ * `s` is the subject, when there is one: nobody's tongue measures what the
+ * reference body's tongue measures, so a reading is always against their own.
+ * Without a subject it quotes the reference body, which is what the catalogue,
+ * the dosimetry and a contract's wording do.
  */
-function enReal(id, prop, etapa){
-  const m = prop==="tamano" && PIEZA[SLOT[id].k].med, p = PROP[prop];
+function enReal(id, prop, etapa, s){
+  const k = SLOT[id].k;
+  let m = prop==="tamano" && PIEZA[k].med;
+  const propia = m && s && s.fisico && s.fisico.med[k];
+  if(propia) m = [m[0], propia, m[2]];
+  const p = PROP[prop];
   if(!m && p.u==="índice"){
     const c=Math.round(p.paso*etapa/p.base*100);
     return {n:p.n.toLowerCase(), antes:"100%", ahora:(100+c)+"%", cambio:(c>0?"+":"")+c+"%"};
@@ -1014,6 +1026,202 @@ function enReal(id, prop, etapa){
   const [n,base,u] = m || [p.n.toLowerCase(), p.base, p.u], d = m ? 1 : 0;
   const c = +(base*p.paso*etapa/(m?100:base)).toFixed(d);
   return {n, u, antes:base.toFixed(d), ahora:(base+c).toFixed(d), cambio:(c>0?"+":"")+c.toFixed(d)+"\u00a0"+u};   // never split from its unit
+}
+
+/* ====== src/data/physique.js ====== */
+/**
+ * Who the subject is before you touch them.
+ *
+ * Every subject used to be the same body with three multipliers bolted on: the
+ * same 4.5 cm tongue, the same 15 cm liver, a sensitivity drawn out of a hat
+ * for no reason. Two people do not have the same tongue, and the differences
+ * are not independent either — a taller, heavier person has longer bones and
+ * bigger organs, and that is why their liver filters more.
+ *
+ * So a subject starts from a physique: sex, age, height, build and how much
+ * fat they carry. Every measurement the body can have is derived from those,
+ * each part following them as much as that part really does — the spine almost
+ * entirely with height, a thigh's girth mostly with build, an eye with nothing
+ * at all — plus the individual variation left over. The three multipliers the
+ * engine already used are derived from the same place, so a frail subject is
+ * frail for a reason you can read on their file.
+ *
+ * Nothing here is a trait or a treatment: this is the body the protocol
+ * arrives at. The reference body (`patron`) is the average of all of it, which
+ * is what the catalogue and the dosimetry quote against.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+
+/** The reference body every quoted figure is measured against. */
+const ALTURA_REF = 170;
+
+/**
+ * How much each part's measurement follows the physique, and how much is just
+ * this person. `alt` height, `con` build, `gra` fat, `sex` how much bigger it
+ * runs in men, `sd` the individual spread that is left.
+ */
+const SIGUE = {
+  nariz:      {alt:.20, sex:.05, sd:.09},
+  oreja:      {alt:.20, sex:.04, sd:.08},
+  mandibula:  {alt:.30, sex:.06, sd:.05},
+  lengua:     {alt:.25, sex:.05, sd:.13},   // la que mas varia de todas
+  ojo:        {alt:.05, sd:.02},            // un ojo es un ojo
+  craneo:     {alt:.35, sex:.04, sd:.04},
+  cuello:     {alt:.25, con:.50, sex:.09, sd:.05},
+  torax:      {alt:.40, con:.70, gra:.20, sex:.06, sd:.05},
+  abdomen:    {alt:.30, con:.85, gra:.55, sd:.06},
+  columna:    {alt:.90, sd:.03},
+  brazo:      {alt:.30, con:.70, gra:.20, sex:.08, sd:.06},
+  antebrazo:  {alt:.35, con:.60, sex:.08, sd:.06},
+  mano:       {alt:.60, sex:.05, sd:.04},
+  dedosmano:  {alt:.60, sex:.05, sd:.06},
+  muslo:      {alt:.30, con:.80, gra:.35, sd:.06},
+  pantorrilla:{alt:.35, con:.65, gra:.20, sd:.06},
+  pie:        {alt:.70, sex:.05, sd:.04},
+  dedospie:   {alt:.60, sd:.07},
+  grasa:      {gra:1.60, con:.30, sd:.16},  // un pliegue de piel es casi todo grasa
+  corazon:    {alt:.50, con:.35, sex:.05, sd:.06},
+  higado:     {alt:.45, con:.35, sd:.07},
+  rinon:      {alt:.40, con:.20, sd:.06}
+};
+
+/**
+ * What a subject can already come with. Each one is a real thing a body can
+ * have before anybody treats it, and it says what it costs: which organ holds
+ * less, and how the subject answers a dose.
+ */
+const ANTECEDENTES = [
+ {k:"higadograso", n:"Hígado graso", org:{higado:.70}, nut:.94, peso:1.06,
+  d:"El hígado filtra menos de lo que su tamaño sugiere."},
+ {k:"hipertension", n:"Hipertensión", org:{corazon:.80, rinon:.90}, edad:38,
+  d:"El corazón trabaja de más desde antes de que llegue nada."},
+ {k:"arritmia", n:"Arritmia", org:{corazon:.74},
+  d:"Un episodio cardíaco de más lo encuentra peor parado."},
+ {k:"rinonunico", n:"Riñón único", org:{rinon:.58},
+  d:"Le queda uno. Todo lo que se elimina por orina pasa por ahí."},
+ {k:"fumador", n:"Fumador de años", org:{corazon:.88, inmune:.86}, sens:1.05,
+  d:"Menos reserva y peor irrigación de base."},
+ {k:"anemia", n:"Anemia", org:{inmune:.86}, nut:.90,
+  d:"Poca médula de donde sacar, y se cansa antes."},
+ {k:"neuropatia", n:"Neuropatía", org:{nervioso:.72}, edad:35,
+  d:"El nervio ya viene dañado: lo que se le pida al nervio arranca en falta."},
+ {k:"diabetes", n:"Diabetes", org:{rinon:.80, inmune:.88}, nut:.90, edad:34, peso:1.08,
+  d:"Cicatriza peor y el riñón aguanta menos."},
+ {k:"hepatitis", n:"Hepatitis vieja", org:{higado:.66}, edad:30,
+  d:"Hígado con cicatriz. Cualquier cosa que lo cargue, lo carga el doble."},
+ {k:"desnutricion", n:"Desnutrición", org:{inmune:.80}, nut:.78, peso:.86, frag:1.10,
+  d:"No tiene de dónde sacar material para construir nada."}
+];
+const ANTEC = Object.fromEntries(ANTECEDENTES.map(a=>[a.k,a]));
+
+/* ---------- random helpers: normal enough, and always bounded ---------- */
+const gauss = () => { let u=0,v=0; while(!u) u=Math.random(); while(!v) v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+const acotado = (sd, max) => { const z=Math.max(-max,Math.min(max,gauss())); return z*sd; };
+
+/**
+ * A body. `patron` returns the reference one: the average of everything, no
+ * history, which is what the dosimetry and the catalogue are quoted against.
+ */
+function nuevoFisico(edad, patron){
+  const sexo = patron ? "m" : (Math.random()<0.5 ? "f" : "m");
+  const h = sexo==="m" ? 174 : 161;
+  const altura = patron ? ALTURA_REF : Math.round(h + acotado(7.2, 2.6));
+  // build and fat are what is left of a body after its height
+  const contextura = patron ? 1 : +(1 + acotado(0.085, 2.4)).toFixed(3);
+  const adiposo = patron ? 1 : +Math.max(0.45, 1 + acotado(0.26, 2.4)).toFixed(3);
+
+  const ant = patron ? [] : sortearAntecedentes(edad);
+  const extra = ant.reduce((a,k)=>a*(ANTEC[k].peso||1), 1);
+
+  const f = {sexo, edad, altura, contextura, adiposo:+(adiposo*extra).toFixed(3),
+             antecedentes:ant, med:{}};
+  for(const p of PIEZAS){
+    if(!p.med) continue;
+    const r = SIGUE[p.k] || {sd:.06};
+    // the reference body is the average of both sexes, so no factor applies to it
+    const s = (r.sex && !patron) ? (sexo==="m" ? 1+r.sex : 1-r.sex) : 1;
+    const v = p.med[1]
+      * Math.pow(altura/ALTURA_REF, r.alt||0)
+      * Math.pow(contextura,        r.con||0)
+      * Math.pow(f.adiposo,         r.gra||0)
+      * s
+      * (patron ? 1 : Math.exp(acotado(r.sd, 2.5)))
+      * envejecer(p.k, edad);
+    f.med[p.k] = +v.toFixed(p.med[2]==="mm" ? 1 : 2);
+  }
+  f.peso = Math.max(40, Math.round(22.5*Math.pow(altura/100,2)*contextura*(0.78+0.22*f.adiposo)
+                      * (sexo==="m"?1.04:0.96)));
+  return f;
+}
+
+/** Organs lose a little size with age; bones and soft tissue do not. */
+const envejecer = (k, edad) =>
+  ORGANOS.includes(k) || k==="corazon" || k==="higado" || k==="rinon"
+    ? 1 - Math.max(0, edad-45)*0.0022 : 1;
+
+/** What they already carry. Most people carry nothing; age brings company. */
+function sortearAntecedentes(edad){
+  const out=[];
+  const p = 0.30 + Math.max(0, edad-28)*0.016;      // 30% at twenty, over half at fifty
+  for(let i=0; i<2; i++){
+    if(Math.random() > (i ? p*0.35 : p)) break;
+    const pool = ANTECEDENTES.filter(a=>!out.includes(a.k) && edad >= (a.edad||18));
+    if(!pool.length) break;
+    out.push(pool[Math.floor(Math.random()*pool.length)].k);
+  }
+  return out;
+}
+
+/**
+ * The three numbers the engine has always used, derived from the body instead
+ * of drawn at random: how hard the subject answers a dose, what they have to
+ * build with, and how badly their organs take it.
+ */
+function respuesta(f){
+  const ant = f.antecedentes.map(k=>ANTEC[k]);
+  const mult = (campo, d) => ant.reduce((a,x)=>a*(x[campo]||1), d);
+  // a leaner, younger body answers a dose harder; a big one dilutes it
+  const sens = (1 + (30-f.edad)*0.0042) * Math.pow(f.contextura,-0.45)
+             * Math.pow(f.altura/ALTURA_REF,-0.25) * mult("sens",1) * Math.exp(acotado(.05,2));
+  // material to build with comes from what they eat and what their liver does
+  const nut  = (0.92 + 0.14*Math.min(1.35,f.adiposo)) * mult("nut",1) * Math.exp(acotado(.05,2));
+  // organs take it worse with age and with a history
+  const frag = (1 + Math.max(0,f.edad-32)*0.0075) * mult("frag",1) * Math.exp(acotado(.05,2));
+  const corte = (v,a,b) => +Math.max(a,Math.min(b,v)).toFixed(3);
+  return {sens:corte(sens,.70,1.32), nutricion:corte(nut,.66,1.26), fragil:corte(frag,.74,1.34)};
+}
+
+/** How much each organ holds, before anything is done to it. */
+function reservas(f){
+  const ant = f.antecedentes.map(k=>ANTEC[k]);
+  const out = {};
+  for(const o of ORGANOS){
+    // an organ you can measure carries in proportion to its own size
+    const tam = f.med[o] && PIEZA[o] ? f.med[o]/PIEZA[o].med[1] : 1;
+    const edad = 1 - Math.max(0, f.edad-30)*0.0045;
+    const golpe = ant.reduce((a,x)=>a*((x.org||{})[o]||1), 1);
+    out[o] = +Math.max(18, 100*tam*edad*golpe*Math.exp(acotado(.07,2.2))).toFixed(1);
+  }
+  out.corazon *= 0.78;        // el corazon avisa menos y aguanta menos
+  out.corazon = +out.corazon.toFixed(1);
+  return out;
+}
+
+/** The measurement of a part on this subject, or on the reference body. */
+const baseMed = (s, k) => (s && s.fisico && s.fisico.med[k]) ||
+  (PIEZA[k] && PIEZA[k].med ? PIEZA[k].med[1] : null);
+
+/** The file in words: "mujer de 34, 1,63 m, 58 kg, contextura chica". */
+function fisicoEnPalabras(f){
+  const con = f.contextura<0.93 ? "contextura chica" : f.contextura>1.08 ? "contextura grande" : "contextura mediana";
+  const gra = f.adiposo<0.75 ? "muy flaco" : f.adiposo>1.3 ? "con sobrepeso" : null;
+  return `${f.sexo==="m"?"varón":"mujer"} de ${f.edad}, ${(f.altura/100).toFixed(2)} m, `+
+    `${f.peso} kg, ${con}${gra?", "+gra:""}`
+    .replace("varón de","varón de");
 }
 
 /* ====== src/data/reagents.js ====== */
@@ -1556,16 +1764,18 @@ function reparto(ef, via, guia, sel){
  * code, comments and documentation are English.
  */
 function nuevoSujeto(cod,edad,patron){
-  // un sujeto real no es el patron: tiene su reserva, su sensibilidad y su nutricion
-  const rnd=(a,b)=>patron?(a+b)/2:a+Math.random()*(b-a);
-  const s={cod,edad,vivo:true,crisis:[],auc:{},etapa:{},
+  // a subject is a body first: their measurements, how they answer a dose and
+  // what their organs hold all come out of it, instead of three loose numbers
+  const fisico = nuevoFisico(edad===undefined?30:edad, patron);
+  const r = patron ? {sens:1, nutricion:1, fragil:1} : respuesta(fisico);
+  const s={cod, edad:fisico.edad, fisico, vivo:true, crisis:[], auc:{}, etapa:{},
     carga:cero(),
-    reserva:Object.fromEntries(ORGANOS.map(o=>[o,rnd(78,122)])),
+    reserva: patron ? Object.fromEntries(ORGANOS.map(o=>[o,100])) : reservas(fisico),
     cargaPico:cero(),
-    sens:rnd(0.86,1.14), nutricion:rnd(0.86,1.14), fragil:rnd(0.84,1.16),
+    sens:r.sens, nutricion:r.nutricion, fragil:r.fragil,
     deficit:{}, topeAvisado:{},
     historia:[], detalle:{}};
-  s.reserva.corazon *= 0.78;   // el corazon avisa menos y aguanta menos
+  if(patron) s.reserva.corazon *= 0.78;   // el corazon avisa menos y aguanta menos
   for(const sl of SLOTS){
     s.auc[sl.id+"|and"]=0; s.auc[sl.id+"|pot"]=0;
     for(const pr of PROPIEDADES) if(tieneProp(sl.id,pr.k)){
@@ -1974,7 +2184,8 @@ const CL = {
    txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${sig(e)}${
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)}${
+         prop==="tamano"?` · ${enReal(id,prop,v,s).ahora} ${enReal(id,prop,v,s).u}`:""} (pedían ${sig(e)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
@@ -2532,6 +2743,7 @@ function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco();
 
 
 
+
 const ORIGENES = [
   {k:"voluntario", n:"Voluntario pago", precio:170000, info:0.90, tratos:3, calor:0,
    nota:"Historia clínica completa y consentimiento firmado."},
@@ -2602,6 +2814,13 @@ function preparar(s){
   s.frenoAvisado = {}; s.topeAvisado = {}; s.historia = []; s.log = null;
   s.quietoAvisado = 0; s.medAnt = 0;
 }
+
+/**
+ * What the file says about them. The three multipliers are still there, but
+ * they are no longer the whole person: a subject is a body, and what you are
+ * buying is that body — how tall, how built, how old, and what it is already
+ * carrying. A file you did not pay for does not tell you the half of it.
+ */
 function fichaSujeto(s, mio){
   const o = origenDe(s);
   const media = arr => Math.round(ORGANOS.reduce((a,x)=>a+arr[x],0)/ORGANOS.length);
@@ -2609,7 +2828,10 @@ function fichaSujeto(s, mio){
   const orig = s.reservaOrig ? media(s.reservaOrig) : res;
   const rs = rasgosDe(s);
   const dato=(n,v)=>`<div><i>${n}</i><b>${v}</b></div>`;
-  return `<div class="fs">
+  return `${s.fisico?`<div class="leyenda" style="margin:0 0 5px">${fisicoEnPalabras(s.fisico)}.
+    <span class="g" onclick="event.stopPropagation();verMedidas('${s.cod}')">Ver sus medidas</span></div>
+    ${antecedentesEn(s)}`:""}
+  <div class="fs">
     ${dato("Sensibilidad","×"+rango(s.sens,s.info))}
     ${dato("Fragilidad","×"+rango(s.fragil,s.info))}
     ${dato("Nutrición","×"+rango(s.nutricion,s.info))}
@@ -2619,6 +2841,43 @@ function fichaSujeto(s, mio){
     ${mio&&bonoEntrega(s)>1?dato("Entrega",`+${Math.round((bonoEntrega(s)-1)*100)}%`):""}
   </div>
   ${rs.length?`<div class="leyenda" style="margin-top:5px">Ya tiene: ${rs.join(" · ")}</div>`:""}`;
+}
+
+/**
+ * What they are already carrying. A complete file names it; a cheap one says
+ * there is something and leaves you guessing; no papers say nothing at all.
+ */
+function antecedentesEn(s){
+  const a=(s.fisico||{}).antecedentes||[];
+  if(!a.length) return s.info>=0.6
+    ? `<div class="leyenda" style="margin:0 0 5px">Sin antecedentes.</div>` : "";
+  if(s.info<0.35) return `<div class="leyenda mal" style="margin:0 0 5px">Sin estudios: lo que traiga encima
+    lo vas a descubrir tratándolo.</div>`;
+  if(s.info<0.6) return `<div class="leyenda mal" style="margin:0 0 5px">${a.length===1
+    ? "Algo tiene, pero el parte no dice qué" : `Tiene ${a.length} antecedentes y el parte no los detalla`}.</div>`;
+  return `<div class="leyenda mal" style="margin:0 0 5px">${a.map(k=>
+    `<b>${ANTEC[k].n}</b>: ${ANTEC[k].d}`).join(" ")}</div>`;
+}
+
+/** Their own measurements, against the reference body every figure is quoted in. */
+function verMedidas(cod){
+  const s = (G.sujetos||[]).find(x=>x.cod===cod) || (G.candidatos||[]).find(x=>x.cod===cod)
+    || (G.sujeto && G.sujeto.cod===cod ? G.sujeto : null);
+  if(!s || !s.fisico) return;
+  const f=s.fisico;
+  const fila = p => { const mio=f.med[p.k], ref=p.med[1], d=(mio/ref-1)*100;
+    return `<tr><td><span class="g">${p.c||p.n}</span><i>${p.med[0]}</i></td>
+      <td>${mio.toFixed(p.med[2]==="mm"?1:1)} ${p.med[2]}</td>
+      <td class="${d>2?"up":d<-2?"dn":""}">${Math.abs(d)<1?"igual":(d>0?"+":"−")+Math.abs(d).toFixed(0)+"%"}</td></tr>`; };
+  abrirHoja(`${s.cod} · medidas`, `
+    <p style="margin:0 0 8px">${fisicoEnPalabras(f)}. Todo lo que se mide en este cuerpo sale de ahí:
+      los largos siguen a la altura, los contornos a la contextura y a la grasa, los órganos a las dos.
+      La última columna es contra el cuerpo de referencia, que es en el que están escritos los encargos
+      y el vademécum.</p>
+    <table class="izq alcance"><tr><th>Pieza</th><th>Mide</th><th>vs. ref.</th></tr>
+      ${PIEZAS.filter(p=>p.med).map(fila).join("")}</table>
+    <div class="leyenda">Un encargo que pide dos pasos de tamaño pide un 12% de <b>esta</b> pieza,
+      así que en centímetros cada sujeto da un número distinto.</div>`);
 }
 
 /**
@@ -3030,7 +3289,7 @@ const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
 const signo = sigEt;
 
 /** "de 4.5 a 5.0 cm" for a size, "+36%" for the rest. */
-const conReal = (id,prop,v) => { const r=enReal(id,prop,v);
+const conReal = (id,prop,v,s) => { const r=enReal(id,prop,v,s);
   return prop==="tamano" ? `de ${r.antes} a ${r.ahora} ${r.u}` : r.cambio; };
 
 /** Parts this test was about: the target, plus whatever the contract asks for. */
@@ -3074,7 +3333,7 @@ function relato(s, pieza, termino){
     const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
   for(const ls of dias.values())
     va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
+        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et,s).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
       `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
@@ -3122,7 +3381,7 @@ function relato(s, pieza, termino){
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
       .map(([k,v])=>{ const [id,prop]=k.split("|");
-        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v)})`; });
+        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v,s)})`; });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
         (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
@@ -3176,7 +3435,7 @@ function resumenCambios(s, n){
     || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
   const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+
-    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa).cambio : sigEt(d.etapa));
+    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : sigEt(d.etapa));
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }
@@ -3197,7 +3456,7 @@ function lanzar(seco){
     s.chip = tiene("cultivos");
     s.cod = "CULTIVO de "+cortoSlot(G.guia).toLowerCase();
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
-              s.reserva={...real.reserva}; s.cod+=" · "+real.cod; }
+              s.reserva={...real.reserva}; s.fisico=real.fisico; s.cod+=" · "+real.cod; }
   } else if(G.sandbox){
     s = G.sujetoSel ? G.sujetos.find(x=>x.cod===G.sujetoSel) : nuevoSujeto("PATRÓN",30,true);
     if(!G.sujetoSel){ s.origen="voluntario"; s.info=1; s.firmados=99; s.reservaOrig={...s.reserva}; }
@@ -4292,7 +4551,7 @@ function tabCuerpo(s,h){
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
       return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
-        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v).cambio} <span class="u">${et(v)}${vis?" · se ve":""}</span></b></div>`;
+        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v,s).cambio} <span class="u">${et(v)}${vis?" · se ve":""}</span></b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
@@ -4303,7 +4562,7 @@ const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
 const et = sigEt;
 
 /** Before, after and difference, in what a clinic would write down. */
-const medicion = (id,prop,v) => { const r=enReal(id,prop,v);
+const medicion = (id,prop,v,s) => { const r=enReal(id,prop,v,s||G.sujeto);
   return `<div class="medicion"><span>${r.n[0].toUpperCase()+r.n.slice(1)}</span>
     <b>${v?`${r.antes} → ${r.ahora}`:r.antes}${r.u&&(r.u.length<3||!v)?`&nbsp;${r.u}`:""}</b>
     <i class="${v>0?"sube":v<0?"baja":""}">${v?r.cambio:"sin cambios"}</i></div>`; };
@@ -4330,7 +4589,7 @@ function tarjetaBalance(b){
         b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
-      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
+      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n,G.sujeto).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
     ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
     ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"

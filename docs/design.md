@@ -400,3 +400,46 @@ describe; nothing in the body said why a tongue stops at +24%.
   small number, so a question that used to be "is it non-zero" is now "is it
   measurable": `MEDIBLE` (0.5, around 3% of a part) is what a clinic can read,
   and that is what clauses, side-effect lists and conspicuousness count.
+
+## Every subject is a different body
+
+Written before the code. The owner: "not everyone has the same tongue, that
+measures the same sticking out of their mouth, nor anything else. Same with the
+bones or the organs. Obviously a bigger, heavier person is going to have other
+things that go together — bigger organs maybe — than a younger one, or a woman.
+Height, all of that. Make the subject models better and more realistic:
+different weights, nutrition that has to do with other things, the strength
+they already come with, the sensitivity they already have for different
+reasons, they can already have heart problems, liver, lung, whatever."
+
+A subject used to be the reference body with three loose multipliers bolted on.
+The same 4.5 cm tongue and the same 15 cm liver for everybody, and a
+sensitivity drawn out of a hat for no reason.
+
+- **A subject is a physique first** (`src/data/physique.js`): sex, age, height,
+  build and how much fat they carry. Everything else is derived from those.
+- **Every measurement follows the physique as much as that part really does.**
+  `SIGUE` says it per part: the spine almost entirely with height, a thigh's
+  girth mostly with build and fat, the organs with both, an eye with nothing at
+  all. What is left is that person's own variation — widest on the tongue,
+  which is exactly the case he raised. Nothing is independent of anything it
+  should not be independent of.
+- **The three multipliers are now consequences.** Sensitivity falls with age
+  and with body size, nutrition comes from what they have to build with,
+  fragility rises with age and with what they are carrying. A frail subject is
+  frail for a reason that is written on their file.
+- **Organ reserve is the organ's own size.** A big liver filters more, an aged
+  one filters less, and a history cuts into the organ it names.
+- **They can already be broken.** `ANTECEDENTES`: fatty liver, hypertension,
+  arrhythmia, a single kidney, years of smoking, anaemia, neuropathy, diabetes,
+  an old hepatitis, malnutrition. Each one says which organ holds less and how
+  the subject answers a dose. Older candidates carry more of them.
+- **The file is what you paid for.** A complete record names the history; a
+  cheap one says there is something and not what; no papers say nothing, and
+  you find out by treating them.
+- **A reading is always against their own body.** `enReal` takes the subject:
+  two stages of size is 12% of *their* tongue, so the same protocol reads as
+  different centimetres on different people. The reference body (`patron`) is
+  the average of all of it, with no history, which is what the vademecum, the
+  dosimetry and a contract's wording are quoted against — so the figures the
+  game promises stay true while no two subjects are alike.
