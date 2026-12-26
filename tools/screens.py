@@ -24,7 +24,8 @@ TELEFONO = {"width": 412, "height": 915}
 
 def app(pg, sid):
     """Reach a screen the way a player does: home, then the icon."""
-    pg.click("nav#dock button.casa")
+    if pg.locator("nav#dock button.casa").count():
+        pg.click("nav#dock button.casa")
     pg.wait_for_timeout(130)
     pg.click(f'#s-inicio button.app[onclick*="{sid}"]')
     pg.wait_for_timeout(280)
@@ -56,40 +57,38 @@ def main():
 
         app(pg, "s-correo")
         pg.locator("#s-correo .msg").first.click()
-        pg.wait_for_timeout(250)
         tomar(pg, "02-correo")
-
         app(pg, "s-plata")
-        tomar(pg, "03-transferencias")
-
+        tomar(pg, "03-cuenta")
         app(pg, "s-exp")
-        tomar(pg, "04-casos")
+        tomar(pg, "04-encargos")
 
         app(pg, "s-banco")
-        tomar(pg, "05-mesa")
-
-        # el vademécum, dos niveles adentro
-        pg.locator("#s-banco button.gh").first.click()
-        pg.wait_for_timeout(300)
-        pg.locator("#sh-b .vd").first.click()
-        pg.wait_for_timeout(300)
-        tomar(pg, "06-vademecum-pieza")
-        pg.click("#sheet .x")
-        pg.wait_for_timeout(200)
+        for i, nombre in enumerate(["donde", "mezcla", "pauta", "probar"]):
+            pg.locator("#fija .tb").nth(i).click()
+            pg.wait_for_timeout(250)
+            tomar(pg, f"05-mesa-{i + 1}-{nombre}")
 
         app(pg, "s-suj")
-        tomar(pg, "07-sujetos")
+        tomar(pg, "06-sujetos")
 
-        # dos cultivos a la vez, para que corridas tenga algo que mostrar
-        pg.evaluate("() => { lanzar(true); G.guia = 'nariz'; lanzar(true); avanzarDia(); }")
-        pg.wait_for_timeout(400)
-        app(pg, "s-corridas")
-        tomar(pg, "08-corridas")
-
-        pg.evaluate("() => { for (let i = 0; i < 4 && G.corridas.length; i++) avanzarDia(); }")
-        pg.wait_for_timeout(400)
-        app(pg, "s-inf")
-        tomar(pg, "09-informe")
+        # two dishes and a person at once, so the lists have something to show
+        pg.evaluate("""() => { tomar(0); lanzar(true); G.guia='nariz'; lanzar(true);
+          const s=nuevoCandidato('voluntario'); G.sujetos.push(s); G.sujetoSel=s.cod;
+          Object.assign(G,{guia:'dedosmano:i',usaGuia:true,dosis:1.6}); lanzar(false); avanzarDia(); }""")
+        app(pg, "s-pruebas")
+        tomar(pg, "07-pruebas")
+        pg.locator("#s-pruebas .run").last.click()
+        pg.wait_for_timeout(200)
+        tomar(pg, "08-informe-en-curso")
+        pg.evaluate("""() => { for (let i=0;i<200&&G.corridas.length;i++)
+          pendientes().length ? decidir('seguir', pendientes()[0].id) : avanzarDia(); }""")
+        app(pg, "s-pruebas")
+        pg.locator("#s-pruebas .hist").first.click()
+        for i, nombre in enumerate(["registro", "cuerpo", "medidas", "capacidades", "organos", "sustancias"]):
+            pg.locator("#s-inf .tb").nth(i).click()
+            pg.wait_for_timeout(200)
+            tomar(pg, f"09-informe-{i + 1}-{nombre}")
 
         app(pg, "s-ofi")
         tomar(pg, "10-oficina")

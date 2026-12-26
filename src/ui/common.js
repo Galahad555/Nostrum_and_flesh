@@ -35,3 +35,8 @@ export function cerrarG(ev){
   if(ev && ev.target.id!=="sheet" && !ev.target.classList.contains("x")) return;
   $("#sheet").classList.remove("on");
 }
+
+/** Tabs as a grid: every one always on screen, none hidden to the side. */
+export const solapas = (lista, actual, accion, cols) =>
+  `<div class="rowtab" style="grid-template-columns:${cols?`repeat(${cols},1fr)`:`repeat(${lista.length},auto)`}">${
+    lista.map(([k,n])=>`<button class="tb ${actual===k?"on":""}" onclick="${accion.replace("$k",k)}">${n}</button>`).join("")}</div>`;

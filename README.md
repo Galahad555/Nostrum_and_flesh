@@ -207,6 +207,7 @@ engine need a test that pins the behaviour, and any tuning change must keep
 
 ## Credits
 
-The pixel typeface is [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans),
-licensed under the SIL Open Font License 1.1 (see `src/ui/fonts/OFL.txt`). It is
+The pixel typefaces are VT323 (peter.hull@oikoi.com) and
+[Jersey 10](https://github.com/scfried/soft-type-jersey), licensed under the SIL
+Open Font License 1.1 (see `src/ui/fonts/OFL.txt`). They are
 embedded in the build, so the game never loads anything from the network.

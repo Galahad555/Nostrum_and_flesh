@@ -59,7 +59,7 @@ export function stripModuleSyntax(source) {
 
 /** Inline the pixel fonts as base64 so the build stays a single file. */
 function styles() {
-  const font = (w) => readFileSync(join(root, `src/ui/fonts/PixelifySans-${w}.woff2`)).toString('base64');
+  const font = (w) => readFileSync(join(root, `src/ui/fonts/${w === 700 ? 'Jersey10' : 'VT323'}-400.woff2`)).toString('base64');
   return read('src/ui/styles.css')
     .replace('__FONT_400__', () => font(400))
     .replace('__FONT_700__', () => font(700));
@@ -76,7 +76,7 @@ export function bundle() {
     // the handset is handed over once, with the opening transfer in it
     'if (!G.arrancado) { G.arrancado = 1; primerCorreo(); guardar(); }',
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();',
-    'renderCorreo(); renderPlata(); renderCorridas();',
+    'renderCorreo(); renderPlata(); renderPruebas();',
     'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', ''
   ].join('\n');
   // the replacements are functions on purpose: a plain string would let the

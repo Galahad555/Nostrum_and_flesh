@@ -214,3 +214,47 @@ A level I contract pays 180.000–250.000 against a 14.000 formula and a
 28.000–95.000 subject, so the first delivery is the first real money. Four
 salaries come to 182.000 a month against a 250.000 runway, which is why nothing
 else had to be done to stop the player hiring everyone on day one.
+
+## Playing it on a phone: the second pass on the handset
+
+Written before the code, after playing the previous build end to end at 390 px.
+
+**One word per thing.** A *corrida* meant nothing to a player: it is a
+**prueba**. A contract is an **encargo**; **expediente** is only the heat score
+(it used to be both). *Transferencias* is **Cuenta**. Report tabs are
+Registro, Cuerpo, Medidas, Capacidades, Órganos, Sustancias.
+
+**Every test in one place.** *Pruebas* lists everything in flight, the free
+places, and everything finished; each row opens its report. The report is not
+an app any more, it is what a test looks like from inside, and it carries a
+switcher with every test in flight. The home screen shows the same rows.
+
+**Nothing opens by itself.** Launching a test takes you to the list with the
+new one marked, not into a report. A test finishing raises a badge and a mail,
+never a screen. A decision card answers for its own test, never for whichever
+one happens to be first.
+
+**Registro is the first tab**, because "what happened" is the first question.
+The verdict sits on top of it, then the log grouped by day, one tagged line per
+event. Twelve parts short of material on the same day are one line, not twelve.
+The day scrubber belongs to the other tabs: the log is already every day.
+
+**No sideways scrolling, and little of the other kind.** Tabs are a grid that
+always fits. The bench is four steps (Dónde, Mezcla, Pauta, Probar) instead of
+one page seven screens long; the office is four tabs. Time controls live in
+the dock, so passing a day never needs a scroll. `100vh` is divided by the body
+zoom, otherwise every screen scrolls over nothing.
+
+**Sliders do not redraw the screen they are on.** Replacing the input under a
+finger ends the drag after one step. `oninput` patches labels; `onchange`
+redraws.
+
+**Type has to survive numbers.** Pixelify Sans draws 5 like S, 2 like Z and B
+like G. The interface is VT323 (text) and Jersey 10 (bold): still pixel type,
+but $250.000 reads as $250.000.
+
+**A report is a snapshot.** A finished test keeps its own copy of the subject,
+so treating the same person again does not rewrite the previous report. Saves
+drop the per-hour detail nobody reads, contracts are stored as clause names
+plus arguments and rebuilt on load, and the free laboratory parks the campaign
+instead of erasing it.

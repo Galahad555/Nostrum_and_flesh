@@ -11,6 +11,7 @@
  */
 
 let proximoMsg = 1;
+export const seguirMsgs = () => { proximoMsg = Math.max(0,...G.correo.map(m=>m.id))+1; };
 
 export const sinLeer = () => G.correo.filter(m=>!m.leido).length;
 

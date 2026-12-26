@@ -25,286 +25,366 @@ def check(nombre):
     return deco
 
 
-def drenar(p):
-    """Let every run in flight finish, so the report has a full history."""
-    p.evaluate("""() => { for (let i = 0; i < 80 && G.corridas.length; i++) {
-        if (pendientes().length) break; avanzarHasta(); } }""")
-    p.wait_for_timeout(300)
+LISTA = """G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
+  Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
+  Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});"""
 
 
 def abrir(p, sid):
     """Go home, then tap the app's icon, the way a player reaches a screen."""
-    p.click("nav#dock button.casa"); p.wait_for_timeout(120)
-    p.click(f'#s-inicio button.app[onclick*="{sid}"]'); p.wait_for_timeout(160)
+    if p.locator("nav#dock button.casa").count():
+        p.click("nav#dock button.casa"); p.wait_for_timeout(80)
+    p.click(f'#s-inicio button.app[onclick*="{sid}"]'); p.wait_for_timeout(120)
 
 
-@check("el escritorio abre las ocho aplicaciones")
+def paso(p, n):
+    """Open one of the bench's four steps."""
+    p.locator("#fija .tb").nth(n).click(); p.wait_for_timeout(120)
+
+
+def sin_corte(p, donde):
+    """Nothing may need a sideways scroll, nor be cut by its own box."""
+    malos = p.evaluate("""() => {
+      const out = [];
+      if (document.documentElement.scrollWidth > innerWidth) out.push('la página entera');
+      for (const e of document.querySelectorAll('section.on *, #fija.on *, #dock *')) {
+        const r = e.getBoundingClientRect(); if (!r.width) continue;
+        if (r.right > innerWidth + 1) out.push('sale: ' + e.textContent.trim().slice(0, 30));
+        if (e.matches('button, .tb') && e.scrollWidth > e.clientWidth + 1) out.push('corta: ' + e.textContent.trim().slice(0, 30));
+      } return out.slice(0, 4); }""")
+    assert not malos, f"{donde}: {malos}"
+
+
+def terminar(p):
+    """Finish everything in flight, answering 'carry on' to every question."""
+    for _ in range(80):
+        if not p.evaluate("G.corridas.length"):
+            return
+        if p.locator("nav#dock .alerta").count():
+            p.click("nav#dock .alerta"); p.wait_for_timeout(60)
+            p.locator("#s-inf .card.ev button.go").last.click()
+        else:
+            if not p.locator("nav#dock .dia").count():
+                abrir(p, "s-pruebas")
+            p.locator("nav#dock .dia").nth(1).click()
+        p.wait_for_timeout(60)
+    raise AssertionError("las pruebas no terminan nunca")
+
+
+@check("el escritorio abre las siete aplicaciones y entra sin deslizar")
 def _(p):
     assert p.is_visible("#s-inicio"), "el aparato no arrancó en el escritorio"
-    assert p.locator("#s-inicio button.app").count() == 8, "faltan iconos"
-    for sid in ["s-correo", "s-exp", "s-banco", "s-suj",
-                "s-corridas", "s-inf", "s-ofi", "s-plata"]:
+    assert p.locator("#s-inicio button.app").count() == 7, "faltan iconos"
+    alto = p.evaluate("document.documentElement.scrollHeight - innerHeight")
+    assert alto <= 1, f"el inicio desliza {alto}px"
+    for sid in ["s-correo", "s-exp", "s-banco", "s-suj", "s-pruebas", "s-ofi", "s-plata"]:
         abrir(p, sid)
         assert p.is_visible("#" + sid), f"{sid} no se mostró"
-    p.click("nav#dock button.casa"); p.wait_for_timeout(120)
+        sin_corte(p, sid)
+    p.click("nav#dock button.casa"); p.wait_for_timeout(100)
     assert p.is_visible("#s-inicio"), "el botón de inicio no vuelve"
 
 
 @check("el primer correo trae el alta y la transferencia")
 def _(p):
     abrir(p, "s-correo")
-    assert p.locator("#s-correo .msg").count() >= 1, "la bandeja llegó vacía"
     assert "bienvenido" in p.inner_text("#s-correo").lower(), "falta el correo de alta"
-    p.locator("#s-correo .msg").first.click(); p.wait_for_timeout(200)
+    p.locator("#s-correo .msg").first.click(); p.wait_for_timeout(150)
     assert "terminal de datos" in p.inner_text("#s-correo").lower(), "el mensaje no se abrió"
     abrir(p, "s-plata")
     assert "250.000" in p.inner_text("#s-plata .saldo"), "el saldo no es el de alta"
     assert "transferencia de alta" in p.inner_text("#s-plata").lower(), "falta el movimiento"
 
 
-@check("una corrida arranca, ocupa bancada y avanza por ciclos")
+@check("lanzar deja en la lista, sin abrir otra cosa, y se ven todas juntas")
 def _(p):
-    abrir(p, "s-banco")
-    p.locator('#s-banco button.go.seco').first.click(); p.wait_for_timeout(400)
-    assert p.is_visible("#s-inf"), "no saltó al informe"
-    abrir(p, "s-corridas")
-    assert p.locator("#s-corridas .run").count() == 1, "la corrida no figura"
-    assert "1 de 2 ocupadas" in p.inner_text("#s-corridas").lower(), "no tomó la bancada"
+    for n, pieza in enumerate(["Dedos mano", "Nariz"], 1):
+        abrir(p, "s-banco"); paso(p, 0)
+        p.locator("#piezas .pick", has_text=pieza).first.click()
+        paso(p, 3)
+        p.locator("#s-banco button.go").first.click(); p.wait_for_timeout(200)
+        assert p.is_visible("#s-pruebas"), "lanzar no dejó en la lista de pruebas"
+        assert p.locator("#s-pruebas .run").count() == n, "la prueba no figura"
+        assert p.locator("#s-pruebas .run.recien").count() == 1, "no se marca la recién lanzada"
+    assert p.locator("#s-pruebas .lugar").count() == 1, "tendría que quedar solo la camilla libre"
+    p.click("nav#dock button.casa"); p.wait_for_timeout(80)
+    assert p.locator("#s-inicio .run").count() == 2, "el inicio no muestra las dos"
+
+
+@check("se entra a cada prueba y se pasa de una a otra desde el informe")
+def _(p):
+    p.locator("#s-inicio .run").nth(0).click(); p.wait_for_timeout(120)
+    assert "Dedos" in p.inner_text("#s-inf .card h3"), "abrió otra prueba"
+    assert p.locator("#s-inf .conmuta .pick").count() == 2, "falta el conmutador"
+    p.locator("#s-inf .conmuta .pick").nth(1).click(); p.wait_for_timeout(120)
+    assert "Nariz" in p.inner_text("#s-inf .card h3"), "el conmutador no cambió de prueba"
     antes = p.inner_text("#b-fecha")
-    p.locator('#s-corridas button.go').first.click(); p.wait_for_timeout(400)
+    p.locator("nav#dock .dia").first.click(); p.wait_for_timeout(150)
     assert p.inner_text("#b-fecha") != antes, "el calendario no avanzó"
-    assert "ciclo" in p.inner_text("#s-corridas .run").lower(), "el cultivo cuenta en días"
+    assert "Nariz" in p.inner_text("#s-inf .card h3"), "pasar un día cambió de prueba"
+    assert p.evaluate("G.dia") == p.evaluate("G.sujeto.historia.length-1"), "el informe quedó en un día viejo"
+    assert "ciclo" in p.inner_text("#s-inf .registro").lower(), "el cultivo cuenta en días"
 
 
-@check("dejar correr termina el ensayo y avisa por correo")
+@check("las pruebas terminan, quedan en la lista y avisan sin cambiar de pantalla")
 def _(p):
-    abrir(p, "s-corridas")
-    p.locator('#s-corridas button.go.seco').first.click(); p.wait_for_timeout(900)
-    assert p.locator("#s-corridas .run").count() == 0, "la corrida no terminó"
+    p.click("nav#dock .atras"); p.wait_for_timeout(80)
+    terminar(p)
+    assert p.is_visible("#s-pruebas"), "terminar una prueba cambió de pantalla"
+    assert p.locator("#s-pruebas .hist.nueva").count() == 2, "no se marcan las nuevas"
+    p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
+    p.click("nav#dock .atras"); p.wait_for_timeout(80)
+    assert p.locator("#s-pruebas .hist.nueva").count() == 1, "abrirla no la marcó como vista"
     abrir(p, "s-correo")
-    assert "ensayo terminado" in p.inner_text("#s-correo").lower(), "no avisó el fin"
+    assert "cultivo terminado" in p.inner_text("#s-correo").lower(), "no avisó el fin"
+
+
+@check("el informe de un cultivo dice qué es y no muestra lo que no tiene")
+def _(p):
+    abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
+    tabs = p.locator("#s-inf .tb").all_inner_texts()
+    assert tabs == ["Registro", "Cuerpo", "Medidas", "Sustancias"], f"pestañas de más: {tabs}"
+    p.locator("#s-inf .aviso-c .g").click(); p.wait_for_timeout(120)
+    assert "acelerado" in p.inner_text("#sh-b").lower(), "no explica la aceleración"
+    p.click("#sheet .x")
+    assert p.evaluate("Math.max(...Object.values(G.sujeto.cargaPico))") == 0, "reportó carga sin chip"
+    fuera = p.evaluate("Object.keys(G.sujeto.etapa).filter(k=>k.split('|')[0]!==G.sujeto.cultivo)")
+    assert not fuera, f"reportó piezas que no estaban en el plato: {fuera[:3]}"
 
 
 @check("el vademécum abre, baja dos niveles y vuelve")
 def _(p):
-    abrir(p, "s-banco"); p.wait_for_timeout(50)
-    p.click("#s-banco button.gh"); p.wait_for_timeout(200)
-    assert p.is_visible("#sheet.on"), "la hoja no abrió"
-    assert "vadem" in p.inner_text("#sh-t").lower(), "título equivocado"
-
-    p.locator("#sh-b .vd").first.click(); p.wait_for_timeout(250)
+    abrir(p, "s-banco"); paso(p, 1)
+    p.locator("#s-banco button.gh", has_text="Vadem").click(); p.wait_for_timeout(150)
+    p.locator("#sh-b .vd").first.click(); p.wait_for_timeout(200)
     assert p.is_visible("#sheet.on"), "la hoja se cerró al tocar una pieza"
     pieza = p.inner_text("#sh-t")
     assert "vadem" not in pieza.lower(), "el título no cambió al entrar a la pieza"
-
-    p.locator("#sh-b .vd").first.click(); p.wait_for_timeout(900)
-    assert p.is_visible("#sheet.on"), "la hoja se cerró al tocar una propiedad"
+    p.locator("#sh-b .vd").first.click(); p.wait_for_timeout(700)
     assert "UR" in p.inner_text("#sh-b"), "la ficha no trae rendimiento en UR"
-
-    p.locator("#sh-b .volver").first.click(); p.wait_for_timeout(250)
+    p.locator("#sh-b .volver").first.click(); p.wait_for_timeout(150)
     assert p.inner_text("#sh-t") == pieza, "volver no regresó a la pieza"
-    p.locator("#sh-b .volver").first.click(); p.wait_for_timeout(250)
-    assert "vadem" in p.inner_text("#sh-t").lower(), "volver no regresó al índice"
-
-
-@check("la hoja cierra con la cruz y con el fondo")
-def _(p):
-    p.click("#s-banco button.gh"); p.wait_for_timeout(250)
-    p.click("#sheet .x"); p.wait_for_timeout(200)
+    p.click("#sheet .x"); p.wait_for_timeout(100)
     assert not p.is_visible("#sheet.on"), "la cruz no cerró"
-    p.click("#s-banco button.gh"); p.wait_for_timeout(200)
+
+
+@check("la hoja cierra con el fondo y el glosario abre su explicación")
+def _(p):
+    p.locator("#s-banco .g").first.click(); p.wait_for_timeout(120)
+    assert p.inner_text("#sh-b").strip(), "el glosario abrió vacío"
     caja = p.locator("#sheet .pan").bounding_box()
-    assert caja["y"] > 40, "el panel no deja fondo para tocar"
-    p.mouse.click(210, int(caja["y"] / 2)); p.wait_for_timeout(200)
+    p.mouse.click(180, int(caja["y"] / 2)); p.wait_for_timeout(120)
     assert not p.is_visible("#sheet.on"), "el fondo no cerró"
 
 
-@check("una palabra del glosario abre su explicación")
+@check("el estante se pliega, filtra por tejido y busca sin perder el foco")
 def _(p):
-    p.locator("#s-banco .g").first.click(); p.wait_for_timeout(200)
-    assert p.is_visible("#sheet.on"), "el glosario no abrió"
-    assert p.inner_text("#sh-b").strip(), "el glosario abrió vacío"
-    p.click("#sheet .x"); p.wait_for_timeout(150)
-
-
-@check("las familias de reactivos se pliegan")
-def _(p):
-    antes = p.locator("#s-banco .rx").count()
-    p.locator("#s-banco .fam-h:not(.vaso)").first.click(); p.wait_for_timeout(200)
-    assert p.locator("#s-banco .rx").count() != antes, "plegar la familia no cambió nada"
-
-
-@check("el filtro por tejido deja solo lo que llega a ese tejido")
-def _(p):
-    p.locator("#tejidos .pick").nth(3).click(); p.wait_for_timeout(250)
-    tejido = p.evaluate("G.tejido")
-    assert tejido, "el filtro no se activó"
-    # every reagent on screen has to reach it, or be one already in the glass
-    sobran = p.evaluate("""(t) => [...document.querySelectorAll('#s-banco .rx')]
-        .map(e => e.querySelector('.rx-n b').textContent)
-        .filter(n => { const k = Object.keys(CAT).find(x => CAT[x].n === n);
-                       return k && !(CAT[k].af[t] > 0) && !(G.partes[k] > 0); })""", tejido)
+    p.evaluate("() => { G.guia = 'mano:i'; renderBanco(); }")
+    antes = p.locator("#estante .rx").count()
+    p.locator("#estante .fam-h").first.click(); p.wait_for_timeout(100)
+    assert p.locator("#estante .rx").count() != antes, "desplegar la familia no cambió nada"
+    p.select_option("#tejidos", index=3); p.wait_for_timeout(120)
+    sobran = p.evaluate("""() => [...document.querySelectorAll('#estante .rx-n b')].map(e => e.textContent)
+        .filter(n => { const k = Object.keys(CAT).find(x => CAT[x].n === n); return !(CAT[k].af[G.tejido] > 0); })""")
     assert not sobran, f"el filtro dejó pasar {sobran[:3]}"
-    p.locator("#tejidos .pick").nth(0).click(); p.wait_for_timeout(250)
-    assert p.evaluate("G.tejido") is None, "no volvió a Todos"
-
-
-@check("el buscador filtra")
-def _(p):
-    p.fill("#rx-q", "adrenalina"); p.wait_for_timeout(250)
-    n = p.locator("#s-banco .rx").count()
-    assert 1 <= n <= 4, f"el buscador devolvió {n} filas"
-    p.fill("#rx-q", ""); p.wait_for_timeout(250)
-
-
-@check("la ficha de un reactivo trae su rendimiento")
-def _(p):
-    p.locator("#s-banco .rx-n").first.click(); p.wait_for_timeout(600)
-    assert p.locator("#s-banco .det").count(), "no abrió la ficha"
+    p.select_option("#tejidos", index=0)
+    p.click("#rx-q"); p.keyboard.type("adrena", delay=20); p.wait_for_timeout(100)
+    assert p.input_value("#rx-q") == "adrena", "escribir en el buscador pierde letras"
+    assert 1 <= p.locator("#estante .rx").count() <= 4, "el buscador no filtró"
+    p.locator("#estante .rx-n").first.click(); p.wait_for_timeout(500)
     assert "UR" in p.inner_text("#s-banco .det"), "la ficha no trae UR por DP"
+    p.locator("#estante .step button", has_text="+").first.click(); p.wait_for_timeout(100)
+    assert "Adrenalina" in p.inner_text("#vaso"), "el + no lo puso en el vaso"
+    p.locator("#vaso .rx", has_text="Adrenalina").locator("button").first.click()
 
 
-@check("elegir una pieza cambia el destino")
+@check("los deslizadores se arrastran de punta a punta")
 def _(p):
-    chips = p.locator("#piezas .pick")
-    assert chips.count() == p.evaluate("SLOTS.length"), "faltan piezas en el selector"
-    chips.nth(2).click(); p.wait_for_timeout(250)
-    antes = p.evaluate("G.guia")
-    chips.nth(9).click(); p.wait_for_timeout(250)
-    ahora = p.evaluate("G.guia")
-    assert ahora != antes, "la pieza no cambió"
-    assert "dónde" in p.inner_text("#piezas h3").lower(), "el encabezado no dice a dónde apunta"
+    """The old screen redrew itself under the finger: drags died on step one."""
+    def arrastrar(sel, leer):
+        c = p.locator(sel); c.evaluate("e => e.scrollIntoView({block: 'center'})"); b = c.bounding_box()
+        y = b["y"] + b["height"] / 2
+        p.mouse.move(b["x"] + b["width"] * .3, y); p.mouse.down()
+        for i in range(4, 10):
+            p.mouse.move(b["x"] + b["width"] * i / 10, y); p.wait_for_timeout(15)
+        p.mouse.up(); p.wait_for_timeout(80)
+        return p.evaluate(leer)
+    assert arrastrar('#s-banco input[type=range]', "G.ph") > 8, "el pH no se arrastra"
+    p.evaluate("G.ph=7.2"); paso(p, 2)
+    assert arrastrar('#s-banco input[aria-label="Dosis por toma"]', "G.dosis") > 4, "la dosis no se arrastra"
+    assert arrastrar('#s-banco input[aria-label="Cantidad de tomas"]', "G.tomas") > 15, "las tomas no se arrastran"
+    assert "después del día" in p.inner_text("#calendario"), "no avisa que hay tomas fuera del plazo"
 
 
-@check("la proyección lista piezas y el + suma dosis")
+@check("se puede apuntar a las 37 piezas")
 def _(p):
-    assert p.locator("#s-banco .pr").count(), "la proyección está vacía"
-    antes = p.evaluate("Object.values(G.partes).reduce((a,b)=>a+b,0)")
-    p.locator("#s-banco .step button", has_text="+").first.click(); p.wait_for_timeout(200)
-    assert p.evaluate("Object.values(G.partes).reduce((a,b)=>a+b,0)") > antes, "el + no sumó"
+    paso(p, 0)
+    vistas = set()
+    for i in range(p.locator("#piezas .piezas .pick").count()):
+        p.locator("#piezas .piezas .pick").nth(i).click()
+        vistas.add(p.evaluate("G.guia"))
+        for x in range(p.locator("#lado .pick").count()):
+            p.locator("#lado .pick").nth(x).click(); vistas.add(p.evaluate("G.guia"))
+    assert len(vistas) == p.evaluate("SLOTS.length"), f"solo se llega a {len(vistas)}"
 
 
-@check("el ensayo en cultivo avisa qué es y no reporta lo que no tiene")
+@check("tomar un encargo lo activa y lleva a formular su pieza")
 def _(p):
-    p.evaluate("""() => {
-      G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
-      Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
-      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});
-      renderBanco(); }""")
-    p.locator("#s-banco button.go.seco").first.click(); p.wait_for_timeout(1300)
-    aviso = p.inner_text("#s-inf .card.cultivo")
-    assert "acelerado" in aviso.lower(), "el informe no explica la aceleración"
-    assert str(p.evaluate("DIAS_SECO")) in aviso, "no dice cuántos días de calendario pasan"
-    # a dish has no organs and holds one part: neither may be reported
-    assert p.evaluate("Math.max(...Object.values(G.sujeto.cargaPico))") == 0, \
-        "el cultivo reportó carga de órganos sin chip"
-    fuera = p.evaluate("Object.keys(G.sujeto.etapa).filter(k=>k.split('|')[0]!==G.sujeto.cultivo)")
-    assert not fuera, f"el cultivo reportó piezas que no estaban en el plato: {fuera[:3]}"
-    assert p.locator("#s-inf .tb").count() == 5, "la pestaña de órganos tendría que estar oculta"
-    # and the calendar only moves by what the assay costs
-    dia = p.evaluate("G.fecha.d")
-    assert dia is not None
+    abrir(p, "s-exp")
+    p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(150)
+    assert "encargo activo" in p.inner_text("#s-exp").lower(), "no se activó el encargo"
+    p.locator("#s-exp button.go").first.click(); p.wait_for_timeout(150)
+    assert p.evaluate("G.guia") == p.evaluate("pedidoDe(G.activo)[0]"), "no apuntó a la pieza pedida"
 
 
-@check("el monitor llena todas sus pestañas")
+@check("contratar no muestra pedazos de otra pantalla")
 def _(p):
-    p.evaluate("""() => {
-      G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
-      Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
-      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});
-      renderBanco(); }""")
-    n = p.locator("#s-inf .tb").count()
-    assert n >= 5, f"el informe trae {n} pestañas"
-    for i in range(n):
-        p.locator("#s-inf .tb").nth(i).click(); p.wait_for_timeout(250)
+    p.evaluate("() => { G.caja = 4000000; ir('s-suj'); }")
+    p.locator("#s-suj .suj .mas").first.click(); p.wait_for_timeout(150)
+    assert p.evaluate("G.sujetos.length") == 1, "no se contrató el sujeto"
+    assert not p.is_visible("#fija"), "aparecieron los pasos de la mesa en Sujetos"
+    abrir(p, "s-ofi")
+    p.locator("#s-ofi .emp button.mas").first.click(); p.wait_for_timeout(150)
+    assert p.evaluate("G.plantel.length") == 1, "no se contrató el empleado"
+    assert not p.is_visible("#fija"), "aparecieron los pasos de la mesa en Oficina"
+    p.evaluate("G.plantel=[]")
+    for i in range(4):
+        p.locator("#s-ofi .tb").nth(i).click(); p.wait_for_timeout(60)
+        assert p.locator("#s-ofi .card").count(), f"la pestaña {i} quedó vacía"
+
+
+@check("cada decisión se aplica a su propia prueba")
+def _(p):
+    p.evaluate("() => {" + LISTA + """ G.camillas = 3; G.bancadas = 4;
+      while (G.sujetos.length < 3) G.sujetos.push(nuevoCandidato('voluntario'));
+      G.sujetos.forEach(s => { s.firmados = 3; G.sujetoSel = s.cod; lanzar(false); });
+      const falso = {t:'De prueba', d:'', op:[{k:'suspender',t:'Suspender'},{k:'seguir',t:'Seguir'}]};
+      G.corridas[0].evento = {...falso}; G.corridas[2].evento = {...falso}; ir('s-pruebas'); }""")
+    ids = p.evaluate("G.corridas.map(c=>c.id)")
+    p.locator("#s-pruebas .run").nth(2).click(); p.wait_for_timeout(120)
+    p.locator("#s-inf .card.ev button.go", has_text="Suspender").click(); p.wait_for_timeout(150)
+    assert p.evaluate("G.corridas.map(c=>c.id)") == ids[:2], "la decisión cayó en otra prueba"
+    assert p.evaluate("!!G.corridas[0].evento"), "respondió también la otra"
+
+
+@check("un tratamiento termina con resultado y el encargo se cobra una sola vez")
+def _(p):
+    terminar(p)
+    p.evaluate("() => {" + LISTA + """ const s = nuevoCandidato('voluntario');
+      s.reserva = Object.fromEntries(ORGANOS.map(o => [o, 400])); s.sens = 1; s.nutricion = 1;
+      G.sujetos.push(s); G.sujetoSel = s.cod; lanzar(false); }""")
+    terminar(p)
+    abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(150)
+    assert p.locator("#s-inf .stamp.ok").count(), "el protocolo de referencia no cumplió"
+    caja = p.evaluate("G.caja"); pago = p.evaluate("G.activo.pago")
+    p.locator("#s-inf button.go", has_text="cobrar").click(); p.wait_for_timeout(150)
+    assert p.evaluate("G.caja") == caja + pago, "no cobró lo pactado"
+    abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
+    assert not p.locator("#s-inf button.go", has_text="cobrar").count(), "ofrece cobrar de nuevo"
+    p.evaluate("entregar()")
+    assert p.evaluate("G.caja") == caja + pago, "se pudo cobrar dos veces"
+
+
+@check("el informe abre en Registro y llena todas sus pestañas sin cortes")
+def _(p):
+    p.evaluate("G.tab='reg'"); abrir(p, "s-pruebas")
+    p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
+    t = p.locator("#s-inf .tb")
+    assert t.count() == 6 and t.first.inner_text() == "Registro", "Registro no es la primera"
+    dias = [int(x) for x in p.locator("#s-inf .rg-d b").all_inner_texts()]
+    assert dias == sorted(set(dias), reverse=True), f"días repetidos o desordenados: {dias}"
+    assert not p.is_visible("#s-inf .scrub"), "el registro no necesita elegir día"
+    for i in range(6):
+        t.nth(i).click(); p.wait_for_timeout(100)
         assert p.locator("#monitor .card").count(), f"la pestaña {i} quedó vacía"
-        assert "on" in (p.locator("#s-inf .tb").nth(i).get_attribute("class") or ""), \
-            f"la pestaña {i} no quedó marcada"
+        assert "on" in t.nth(i).get_attribute("class"), f"la pestaña {i} no quedó marcada"
+        sin_corte(p, f"pestaña {i}")
 
 
-@check("el mapa corporal responde al toque")
+@check("el día se elige con botones, arrastrando y con reproducción")
 def _(p):
-    p.evaluate("() => { G.tab='cue'; pintar(); }"); p.wait_for_timeout(250)
-    p.locator("#monitor svg g").first.click(); p.wait_for_timeout(250)
-    assert p.is_visible("#sheet.on"), "tocar una pieza del mapa no abrió nada"
-    p.click("#sheet .x"); p.wait_for_timeout(150)
-    p.locator("#monitor .sisb").first.click(); p.wait_for_timeout(250)
-    assert p.is_visible("#sheet.on"), "tocar un órgano sistémico no abrió nada"
-    p.click("#sheet .x"); p.wait_for_timeout(150)
-
-
-@check("el scrubber mueve el día")
-def _(p):
-    drenar(p)
-    abrir(p, "s-inf")
-    p.evaluate("() => irDia(0)"); p.wait_for_timeout(250)
-    p.locator("#s-inf .scrub button").nth(1).click(); p.wait_for_timeout(300)   # ▶
-    assert p.evaluate("G.dia") == 1, "el día no avanzó"
-    p.locator("#s-inf .scrub button").nth(0).click(); p.wait_for_timeout(300)   # ◀
-    assert p.evaluate("G.dia") == 0, "el día no retrocedió"
-    p.locator("#s-inf .scrub button").nth(2).click(); p.wait_for_timeout(1900)  # ▶▶
+    p.locator("#s-inf .tb").nth(1).click(); p.evaluate("irDia(0)")
+    b = p.locator("#s-inf .scrub button")
+    b.nth(1).click(); assert p.evaluate("G.dia") == 1, "el día no avanzó"
+    b.nth(0).click(); assert p.evaluate("G.dia") == 0, "el día no retrocedió"
+    c = p.locator("#s-inf .scrub input").bounding_box(); y = c["y"] + c["height"] / 2
+    p.mouse.move(c["x"] + 8, y); p.mouse.down()
+    for i in range(1, 9):
+        p.mouse.move(c["x"] + c["width"] * i / 10, y); p.wait_for_timeout(15)
+    p.mouse.up()
+    assert p.evaluate("G.dia") > 18, "el día no se arrastra"
+    p.evaluate("irDia(0)"); b.nth(2).click(); p.wait_for_timeout(1200)
     assert p.evaluate("G.dia") > 0, "la reproducción no corrió"
-    p.locator("#s-inf .scrub button").nth(2).click(); p.wait_for_timeout(300)   # pausa
-    quieto = p.evaluate("G.dia"); p.wait_for_timeout(1700)
+    b.nth(2).click(); quieto = p.evaluate("G.dia"); p.wait_for_timeout(1100)
     assert p.evaluate("G.dia") == quieto, "la reproducción no se detuvo"
+    p.locator("#monitor svg g").first.click(); p.wait_for_timeout(120)
+    assert p.is_visible("#sheet.on"), "tocar una pieza del mapa no abrió nada"
 
 
-@check("tomar un contrato activa el expediente")
+@check("tratar de nuevo al mismo sujeto no cambia el informe anterior")
 def _(p):
-    abrir(p, "s-exp"); p.wait_for_timeout(200)
-    p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(300)
-    assert "expediente activo" in p.inner_text("#s-exp").lower(), "no se activó el expediente"
+    r = p.evaluate("() => {" + LISTA + """ const s = nuevoCandidato('voluntario');
+      s.reserva = Object.fromEntries(ORGANOS.map(o => [o, 400])); G.sujetos.push(s); G.sujetoSel = s.cod;
+      const correr = () => { lanzar(false); for (let i=0;i<200&&G.corridas.length;i++)
+        pendientes().length ? decidir('seguir', pendientes()[0].id) : avanzarDia(); };
+      correr(); const h = G.historial.at(-1), a = JSON.stringify(h.sujeto.log);
+      G.guia = 'nariz'; G.sujetoSel = s.cod; correr();
+      return [a === JSON.stringify(h.sujeto.log), G.historial.at(-1).sujeto.log.length > 0,
+              h.sujeto.historia.length]; }""")
+    assert r == [True, True, 30], f"el informe viejo cambió: {r}"
 
 
-@check("se contrata un sujeto y un empleado")
+@check("recargar conserva encargo, ofertas, pruebas y numeración")
 def _(p):
-    abrir(p, "s-suj"); p.wait_for_timeout(200)
-    p.locator("#s-suj .suj button.gh").first.click(); p.wait_for_timeout(300)
-    assert p.evaluate("G.sujetos.length"), "no se contrató el sujeto"
-    abrir(p, "s-ofi"); p.wait_for_timeout(200)
-    p.locator("#s-ofi .emp button.mas").first.click(); p.wait_for_timeout(300)
-    assert p.evaluate("G.plantel.length"), "no se contrató el empleado"
+    p.evaluate("() => {" + LISTA + """ G.usados = CONTRATOS.map(c => c.cod); G.ofertas = []; reponerOfertas();
+      tomar(0); const s = nuevoCandidato('voluntario'); G.sujetos.push(s); G.sujetoSel = s.cod;
+      lanzar(false); lanzar(true); avanzarDia(); }""")
+    ver = """() => JSON.stringify([G.activo.cod, G.activo.cl.map(x => x.txt), G.ofertas.map(o => o.cod),
+      G.corridas.map(c => [c.id, c.s.cod, c.s.historia.length, c.contrato && c.contrato.cod]), G.caja, G.historial.length])"""
+    antes = p.evaluate(ver); p.reload(); p.wait_for_selector("#s-inicio button.app")
+    assert p.evaluate(ver) == antes, "la partida volvió distinta"
+    assert p.evaluate("G.corridas.filter(c=>c.tipo==='real').every(c => G.sujetos.includes(c.s))"), \
+        "el sujeto en tratamiento quedó duplicado"
+    p.evaluate("() => { G.guia = 'nariz'; lanzar(true); }")
+    ids = p.evaluate("G.corridas.map(c=>c.id)")
+    assert len(ids) == len(set(ids)), f"dos pruebas con el mismo número: {ids}"
+    terminar(p)
+    kb = p.evaluate("localStorage.nostrum_flesh_v2.length/1024/G.historial.length")
+    assert kb < 60, f"cada prueba pesa {kb:.0f} KB en el guardado"
 
 
-@check("un tratamiento se detiene a preguntar y la decisión lo reanuda")
+@check("el laboratorio libre da el resultado al instante y devuelve la clínica intacta")
 def _(p):
-    p.evaluate("""() => {
-      G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
-      Object.assign(G.partes, {retinoico:1, hidroxiapatita:1.5, salina:2});
-      Object.assign(G, {via:'local', guia:'dedosmano:i', usaGuia:true, tomas:4, cada:2, dosis:1.6});
-      G.caja = 4000000; G.camillas = 2;
-      lanzar(false); }""")
-    p.wait_for_timeout(900)
-    assert p.evaluate("G.corridas.length") == 1, "el tratamiento no arrancó"
-    vueltas = 0
-    while p.evaluate("G.corridas.length"):
-        vueltas += 1
-        assert vueltas <= 60, "la corrida no termina nunca"
-        p.evaluate("() => avanzarHasta()"); p.wait_for_timeout(350)
-        if p.evaluate("pendientes().length"):
-            abrir(p, "s-corridas")
-            assert p.locator("#s-corridas .card.ev button.go").count(), "la tarjeta no trae opciones"
-            p.locator("#s-corridas .card.ev button.go").last.click(); p.wait_for_timeout(400)
-    assert p.evaluate("(G.res||[]).length") or not p.evaluate("G.sujeto.vivo"), "no hubo dictamen"
-
-
-@check("el laboratorio libre entra, barre y vuelve")
-def _(p):
-    abrir(p, "s-ofi"); p.wait_for_timeout(200)
-    p.locator("#s-ofi button.gh", has_text="Laboratorio libre").first.click(); p.wait_for_timeout(350)
+    ver = "JSON.stringify([G.caja, G.fecha, G.activo && G.activo.cod, G.historial.length, G.sujetos.length])"
+    antes = p.evaluate(ver)
+    abrir(p, "s-ofi"); p.locator("#s-ofi .tb").nth(3).click()
+    p.locator("#s-ofi button.gh", has_text="Laboratorio libre").click(); p.wait_for_timeout(200)
     assert p.evaluate("G.sandbox"), "no entró al modo libre"
-    abrir(p, "s-banco"); p.wait_for_timeout(250)
-    p.locator("#s-banco .card", has_text="Barrido").locator(".pick").first.click()
-    p.wait_for_timeout(2200)
+    abrir(p, "s-banco"); paso(p, 3)
+    p.locator("#s-banco .card", has_text="Barrido").locator(".pick").first.click(); p.wait_for_timeout(1500)
     assert p.locator("#s-banco table.cmp tr").count(), "el barrido no dio tabla"
-    abrir(p, "s-ofi"); p.wait_for_timeout(250)
-    p.locator("#s-ofi button.gh", has_text="Volver a la clínica").first.click(); p.wait_for_timeout(350)
-    assert not p.evaluate("G.sandbox"), "no salió del modo libre"
+    p.locator("#s-banco button.go").last.click(); p.wait_for_timeout(500)
+    assert p.is_visible("#s-inf") and p.evaluate("G.sujeto.historia.length") == 30, "no dio el resultado"
+    abrir(p, "s-exp"); p.locator("#s-exp button.gh", has_text="referencia").click(); p.wait_for_timeout(120)
+    assert "Etapas logradas" in p.inner_text("#s-exp"), "el comparador no anda"
+    p.reload(); p.wait_for_selector("#s-inicio button.app")
+    abrir(p, "s-ofi"); p.locator("#s-ofi .tb").nth(3).click()
+    p.locator("#s-ofi button.gh", has_text="Volver a la clínica").click(); p.wait_for_timeout(200)
+    assert p.evaluate(ver) == antes, "la clínica no volvió como estaba"
+
+
+@check("empezar de nuevo pide confirmación y borra")
+def _(p):
+    abrir(p, "s-ofi"); p.locator("#s-ofi .tb").nth(3).click()
+    p.locator("#s-ofi button.gh", has_text="Borrar").click(); p.wait_for_timeout(100)
+    p.locator("#sh-b button.go").click(); p.wait_for_selector("#s-inicio button.app"); p.wait_for_timeout(300)
+    assert p.evaluate("[G.caja, G.historial.length]") == [250000, 0], "no empezó de cero"
 
 
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
-    page = nav.new_page(viewport={"width": 420, "height": 860})
+    page = nav.new_page(viewport={"width": 375, "height": 667})
+    page.set_default_timeout(5000)
     page.on("pageerror", lambda e: consola.append("uncaught " + str(e)[:200]))
     page.on("console", lambda m: m.type == "error" and consola.append(m.text[:200]))
     page.goto(URL)

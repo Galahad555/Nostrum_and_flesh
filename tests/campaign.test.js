@@ -48,12 +48,14 @@ for (const contract of CONTRATOS) {
   });
 
   test(`${contract.cod} survives subject variation`, () => {
+    // 40 subjects made this fail one run in eight by luck alone
+    const N = 400;
     let won = 0;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < N; i++) {
       const { s, log } = correr(plan, false);
       if (contract.cl.every((clause) => clause.chk(s, log)[0])) won++;
     }
-    assert.ok(won >= 28, `${contract.cod} won ${won}/40 — too fragile`);
+    assert.ok(won >= N * 0.7, `${contract.cod} won ${won}/${N} — too fragile`);
   });
 }
 

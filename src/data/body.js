@@ -52,40 +52,42 @@ export const PIEZAS = [
  {k:"oreja",      n:"Oreja",        gr:"Cabeza", par:1, tej:{cartilago:.80,dermico:.20}, esc:.45, vis:.95},
  {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90},
  {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25},
- {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60},
+ {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60},
  {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50},
 
  {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80},
- {k:"torax",      n:"Caja torácica",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60},
+ {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60},
  {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65},
  {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20},
 
- {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80},
- {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80},
+ {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80},
+ {k:"antebrazo",  n:"Antebrazo",    gr:"Brazos", par:1, masc:1, tej:{muscular:.45,oseo:.30,nervioso:.25}, esc:.80, vis:.80},
  {k:"mano",       n:"Mano",         gr:"Brazos", par:1, tej:{oseo:.35,cartilago:.25,muscular:.20,nervioso:.20}, esc:.55, vis:.90},
- {k:"dedosmano",  n:"Dedos de la mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90},
+ {k:"dedosmano",  n:"Dedos de la mano", c:"Dedos mano", gr:"Brazos", par:1, tej:{cartilago:.55,oseo:.30,nervioso:.15}, esc:.35, vis:.90},
 
- {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50},
+ {k:"muslo",      n:"Muslo",        gr:"Piernas", par:1, masc:1, tej:{muscular:.65,oseo:.20,adiposo:.15}, esc:1.40, vis:.50},
  {k:"pantorrilla",n:"Pantorrilla",  gr:"Piernas", par:1, tej:{muscular:.70,oseo:.30}, esc:1.00, vis:.60},
- {k:"pie",        n:"Pie",          gr:"Piernas", par:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30},
- {k:"dedospie",   n:"Dedos del pie",gr:"Piernas", par:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15},
+ {k:"pie",        n:"Pie",          gr:"Piernas", par:1, masc:1, tej:{oseo:.45,cartilago:.30,dermico:.25}, esc:.70, vis:.30},
+ {k:"dedospie",   n:"Dedos del pie", c:"Dedos pie",gr:"Piernas", par:1, masc:1, tej:{cartilago:.55,oseo:.45}, esc:.30, vis:.15},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
- {k:"grasa",      n:"Tejido adiposo",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55},
+ {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55},
  {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0},
  {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0},
- {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, tej:{visceral:1}, esc:.70, vis:0},
- {k:"medula",     n:"Médula ósea",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
+ {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0},
+ {k:"medula",     n:"Médula ósea", c:"Médula",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
  {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
- {k:"vasos",      n:"Lecho capilar",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
+ {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
 ];
 export const PIEZA = Object.fromEntries(PIEZAS.map(p=>[p.k,p]));
 
 /** A slot is a part, or one side of a paired part. This is what the engine addresses. */
 export const SLOTS = [];
 for(const p of PIEZAS){
-  if(p.par){ SLOTS.push({id:p.k+":i", k:p.k, lado:"izquierda"},
-                        {id:p.k+":d", k:p.k, lado:"derecha"}); }
+  // Spanish agrees in gender: "mano izquierda", but "pie izquierdo"
+  const o = p.masc ? "o" : "a";
+  if(p.par){ SLOTS.push({id:p.k+":i", k:p.k, lado:"izquierd"+o},
+                        {id:p.k+":d", k:p.k, lado:"derech"+o}); }
   else SLOTS.push({id:p.k, k:p.k, lado:null});
 }
 export const SLOT = Object.fromEntries(SLOTS.map(s=>[s.id,s]));
@@ -93,9 +95,10 @@ export const nombreSlot = id => {
   const s=SLOT[id]; if(!s) return id;
   return PIEZA[s.k].n + (s.lado?" "+s.lado:"");
 };
+export const cortoPieza = k => PIEZA[k].c||PIEZA[k].n;
 export const cortoSlot = id => {
   const s=SLOT[id]; if(!s) return id;
-  return PIEZA[s.k].n + (s.lado?" "+s.lado[0].toUpperCase():"");
+  return cortoPieza(s.k) + (s.lado?(s.lado[0]==="i"?" izq.":" der."):"");
 };
 
 /**

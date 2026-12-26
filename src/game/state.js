@@ -8,7 +8,7 @@
 const G = {
   fecha:{d:4,m:3,a:2030}, caja:0, hechos:0,
   app:"s-inicio", correo:[], movs:[],
-  corridas:[], verCorrida:null, ultimoFin:null,
+  corridas:[], verCorrida:null, verHist:null, recien:null, ultimoFin:null,
   bancadas:2, camillas:1,
   prestigio:0, expediente:0,
   formulas:[], plantel:[], historial:[], candidatos:[], sujetos:[],
@@ -18,8 +18,9 @@ const G = {
   purificado:{},
   ph:7.2, via:"local", guia:"dedosmano:i", sel:0, tomas:4, cada:2, dosis:1.0,
   usaGuia:false, sujetoSel:null, abierto:null,
-  buscar:"", tejido:null, fam:{tamano:1, andamio:1},
-  sujeto:null, log:null, res:null, resContrato:null, dia:0, tab:"cue",
+  buscar:"", tejido:null, fam:null,
+  paso:"donde", tabOfi:"plantel", tabSuj:null, verTerm:8, campana:null,
+  sujeto:null, log:null, res:null, resContrato:null, dia:0, tab:"reg",
   seco:false, barrido:null, comparar:null, sandbox:false
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});

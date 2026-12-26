@@ -1,5 +1,5 @@
 /**
- * Runs in flight.
+ * Tests in flight (`corridas` in code, *pruebas* on screen).
  *
  * A protocol used to swallow thirty days whole: you pressed the button and
  * the calendar jumped a month. Now time moves one day at a time and every
@@ -16,6 +16,8 @@
  */
 
 let proximoId = 1;
+/** After a load, ids carry on from the highest one in the save. */
+export const seguirIds = () => { proximoId = Math.max(0,...G.corridas.map(c=>c.id))+1; };
 
 export const corridasDe = tipo => G.corridas.filter(c=>c.tipo===tipo);
 export const corridaDe = id => G.corridas.find(c=>c.id===id);
@@ -29,11 +31,26 @@ export const avance = c => Math.min(1, c.opc.estado.hora/(c.total*24));
 /** A culture counts cycles; a person counts days. */
 export const unidad = c => c.tipo==="cultivo" ? "ciclo" : "día";
 
+/** What a test is called everywhere: where it is running, and on what part. */
+export const nombrePrueba = c =>
+  (c.tipo==="cultivo" ? "Cultivo" : c.s.cod)+" · "+cortoSlot(c.pieza);
+
+/** The outcome in a few words: the strongest changes, by name. */
+export function resumenCambios(s, n){
+  const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa));
+  if(!des.length) return "sin cambios";
+  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+(d.etapa>0?"+":"")+d.etapa;
+  const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
+  return t[0].toUpperCase()+t.slice(1);
+}
+/** Last day (or cycle) on record. The first one is number 0. */
+export const ultimoDia = c => Math.max(0, c.s.historia.length-1);
+
 /** Put a protocol on the bench or on the table. Returns the run, or null. */
 export function lanzar(seco){
   const c = seco ? costoSeco() : costo();
   if(c>G.caja) return null;
-  if(seco ? libreBancada()<=0 : libreCamilla()<=0) return null;
+  if(!G.sandbox && (seco ? libreBancada()<=0 : libreCamilla()<=0)) return null;
 
   let s;
   if(seco){
@@ -67,9 +84,16 @@ export function lanzar(seco){
   G.corridas.push(run);
   // the first dose goes in the day the protocol starts, so the report has
   // something to show at once; the remaining steps belong to the calendar
-  paso(run);
-  verRun(run.id);
-  guardar(); pintarTodo(); ir("s-inf");
+  let sigue = paso(run);
+  if(G.sandbox){
+    // no calendar in here: the whole thing runs now, and the report is the point
+    while(sigue) sigue = paso(run);
+    guardar(); abrirHist(G.historial.length-1);
+    return run;
+  }
+  // the list, not the report: launching one thing should not open another
+  G.recien = run.id;
+  guardar(); ir("s-pruebas");
   return run;
 }
 
@@ -77,7 +101,7 @@ export function lanzar(seco){
 export function verRun(id){
   const c = corridaDe(id); if(!c) return;
   G.verCorrida = id; G.sujeto = c.s; G.log = c.s.log||[];
-  G.seco = c.tipo==="cultivo"; G.res = null;
+  G.seco = c.tipo==="cultivo"; G.res = null; G.resContrato = null; G.verHist = null;
   G.dia = Math.max(0, c.s.historia.length-1);
 }
 /** The run the report is currently showing, if it is still going. */
@@ -88,9 +112,12 @@ export const corridaVista = () => corridaDe(G.verCorrida);
 /** One calendar day: rent if it lands on the first, then every run moves. */
 export function avanzarDia(){
   if(G.sandbox || pendientes().length) return false;
-  G.fecha = sumarDias(G.fecha,1);
+  G.fecha = sumarDias(G.fecha,1); G.recien = null;
+  const cv = corridaVista(), alDia = cv && G.dia >= ultimoDia(cv);
   if(G.fecha.d===1) cobrarMes();
   for(const c of G.corridas.slice()) avanzarCorrida(c);
+  // a report that was on the latest day stays on the latest day
+  if(alDia && corridaVista()) G.dia = ultimoDia(cv);
   revisarVencimiento();
   guardar(); pintarTodo();
   return true;
@@ -116,9 +143,10 @@ function paso(c){
   c.dia = Math.floor(c.opc.estado.hora/24);
   // a dish has no organs: strip what it cannot know as the run goes, not only at the end
   if(c.tipo==="cultivo") recortarCultivo(c.s);
+  aligerar(c.s);
   if(c.opc.estado.hora >= c.total*24 || !c.s.vivo){ terminarCorrida(c); return false; }
   // a dish has nothing to decide: no organs, no subject, no one to ask
-  if(c.tipo==="real"){
+  if(c.tipo==="real" && !G.sandbox){
     const ev = detectar(c.s, c);
     if(ev){ c.evento = ev; avisar("Hay que decidir algo", `${c.s.cod}: ${ev.t}.`, "aviso"); return false; }
   }
@@ -132,12 +160,12 @@ function avanzarCorrida(c){
 }
 
 /** Apply a decision and let the run carry on from where it stopped. */
-export function decidir(k){
-  const c = pendientes()[0] || corridaVista(); if(!c || !c.evento) return;
+export function decidir(k, id){
+  const c = corridaDe(id); if(!c || !c.evento) return;
   const ev = c.evento, op = (ev.op||[]).find(o=>o.k===k);
   if(op && op.costo){ if(op.costo>G.caja) return; gastar(op.costo, "Intervención en "+c.s.cod); }
   c.evento = null;
-  if(k==="suspender"){ c.suspendido=true; return terminarCorrida(c), pintarTodo(); }
+  if(k==="suspender"){ c.suspendido=true; terminarCorrida(c); guardar(); return pintarTodo(); }
   if(k==="saltear"){
     const prox = tomasRestantes(c)[0];
     if(prox!==undefined) c.dias = c.dias.filter(d=>d!==prox);
@@ -151,7 +179,7 @@ export function decidir(k){
     c.s.crisis = c.s.crisis.filter(o=>o!==ev.org);
     c.s.carga[ev.org]*=0.5; c.s.vivo=true;
     c.s.log.push({d:c.dia,tipo:"hallazgo",
-      t:`${quien("medico").nombre} corta el episodio de ${ev.org}. La carga baja a la mitad.`});
+      t:`${quien("medico").nombre} corta el episodio de ${NOMBRE_ORG[ev.org]}. La carga baja a la mitad.`});
   }
   // the day the decision was taken is spent on it; the run resumes tomorrow
   guardar(); pintarTodo();
@@ -167,10 +195,14 @@ export function terminarCorrida(c){
   const act = Object.entries(c.partes).filter(([,d])=>d>0)
     .map(([k])=>CAT[k].n.split(" ")[0]).join("+");
 
+  // the report keeps its own copy: the person goes on living and may be treated again
+  const copia = JSON.parse(JSON.stringify({...s, auc:undefined, deficit:undefined}));
+  aligerar(copia);
   G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:c.seco?"seco":"real", ok,
+    pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
       (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
-    sujeto:s, log, res, contrato:c.contrato});
+    sujeto:copia, log, res, contrato:c.contrato});
 
   if(c.tipo==="real" && !G.sandbox){
     const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
@@ -187,14 +219,28 @@ export function terminarCorrida(c){
          : `${s.cod} no cumple ${c.contrato.cod}. Mirá el informe para ver cuál falló.`,
       ok?"bueno":"malo");
   } else if(c.tipo==="cultivo"){
-    avisar("Ensayo terminado", `Listo el cultivo de ${cortoSlot(c.pieza).toLowerCase()}.`, "aviso");
+    avisar("Cultivo terminado", `Listo el cultivo de ${nombreSlot(c.pieza).toLowerCase()}: ${resumenCambios(s,2).toLowerCase()}.`, "aviso");
   }
 
   G.corridas = G.corridas.filter(x=>x!==c);
-  G.ultimoFin = {cod:s.cod, ok, res, sujeto:s, log, contrato:c.contrato};
+  G.ultimoFin = 1;
   if(G.verCorrida===c.id){
-    G.sujeto=s; G.log=log; G.res=res; G.resContrato=c.contrato;
-    G.dia=Math.max(0,s.historia.length-1); G.verCorrida=null;
+    G.sujeto=copia; G.log=log; G.res=res; G.resContrato=c.contrato;
+    G.dia=Math.max(0,copia.historia.length-1); G.verCorrida=null;
+    G.verHist=G.historial.length-1;
+  }
+  if(c.tipo==="real") { s.historia=[]; s.log=[]; }
+}
+
+/** Drop from a finished record what no screen reads: it is most of its weight. */
+export function aligerar(s){
+  for(const h of s.historia){
+    delete h.pico; delete h.medidas;
+    for(const [k,d] of Object.entries(h.detalle||{})){
+      if(!h.etapa[k]) delete h.detalle[k];
+      else h.detalle[k] = {senal:Math.round(d.senal*10)/10, tope:d.tope||undefined};
+    }
+    for(const k of Object.keys(h.etapa)) if(!h.etapa[k]) delete h.etapa[k];
   }
 }
 

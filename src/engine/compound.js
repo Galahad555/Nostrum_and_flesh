@@ -19,7 +19,7 @@ export function componer(partes, ph, pureza){
     const dist=Math.min(Math.abs(ph-lo),Math.abs(ph-hi));
     const f=Math.max(.05, 1-dist*.55);
     ef[k]={r:{...r,pur:pur(k)},d,f};
-    notas.push(`${r.n} degrada a ${Math.round(f*100)}% — fuera de su ventana de pH`);
+    notas.push(`${r.n} se degradó al ${Math.round(f*100)}%: el pH estaba fuera de su ventana.`);
     if((r.mec==="regulador"||r.mec==="inhibidor") && f<.6){
       const inv = r.mec==="regulador" ? "inhibidor" : "regulador";
       const cod = "SB-"+(1000+Math.abs(hash(k+ph))%9000);
@@ -35,7 +35,7 @@ export function componer(partes, ph, pureza){
   const dil=1+vol*0.35;
   for(const o of Object.values(ef)) o.dil=dil;
   if(vol>0.05) notas.push(`Volumen de base ${vol.toFixed(1)}: el pico baja a ${Math.round(100/dil)}% `+
-    `y la liberacion se estira ${dil.toFixed(2)}×. La exposicion total no cambia.`);
+    `y la liberación se estira ${dil.toFixed(2)}×. La exposición total no cambia.`);
   return {ef,notas,dil};
 }
 export function hash(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0}return h}

@@ -49,7 +49,7 @@ export function detectar(s, T){
           quedan && {k:"saltear", t:"Saltear la próxima toma",
             sub:`Pierde una de las ${quedan} que quedan.`},
           {k:"proteger", t:"Agregar protector al resto del protocolo",
-            sub:"N-acetilcisteína en cada toma que quede.", costo:9000, dias:1},
+            sub:"N-acetilcisteína en cada toma que quede.", costo:9000},
           {k:"suspender", t:"Suspender el tratamiento ahora", sub:"Cortar por lo sano."},
           {k:"seguir", t:"Seguir igual", sub:"Aguantar y ver."}
         ].filter(Boolean)};
@@ -75,16 +75,16 @@ export function detectar(s, T){
     visto["tope:"+key]=1;
     const [id,prop]=key.split("|");
     const riego = d.tope==="riego";
-    return {k:"tope", t:`${nombreSlot(id)} dejó de crecer`,
+    return {k:"tope", t:`No crece más: ${nombreSlot(id).toLowerCase()}`,
       d:riego
         ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba la irrigación, no pasa de acá."
         : "El hueso no acompaña el volumen que le estás colgando encima. Si sigue, se parte.",
       op:[
         {k:riego?"riego":"hueso",
          t:riego?"Agregar minoxidil al resto del protocolo":"Agregar calcitriol al resto del protocolo",
-         sub:riego?"Abre el capilar y destraba el crecimiento. Cuesta plata y un día."
-                  :"Mineraliza el hueso para que pueda sostenerlo. Cuesta plata y un día.",
-         costo:riego?12000:10000, dias:1},
+         sub:riego?"Abre el capilar y destraba el crecimiento."
+                  :"Mineraliza el hueso para que pueda sostenerlo.",
+         costo:riego?12000:10000},
         {k:"suspender", t:"Suspender acá", sub:"Quedarte con lo que hay."},
         {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."}
       ]};

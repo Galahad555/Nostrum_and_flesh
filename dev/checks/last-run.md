@@ -12,32 +12,27 @@ Fecha: 2026-12-26. Vale para el árbol tal como quedó en el commit que trae est
 
 ## python3 tools/clickthrough.py
 ```
-  ok    el escritorio abre las ocho aplicaciones
+  ok    el escritorio abre las siete aplicaciones y entra sin deslizar
   ok    el primer correo trae el alta y la transferencia
-  ok    una corrida arranca, ocupa bancada y avanza por ciclos
-  ok    dejar correr termina el ensayo y avisa por correo
+  ok    lanzar deja en la lista, sin abrir otra cosa, y se ven todas juntas
+  ok    se entra a cada prueba y se pasa de una a otra desde el informe
+  ok    las pruebas terminan, quedan en la lista y avisan sin cambiar de pantalla
+  ok    el informe de un cultivo dice qué es y no muestra lo que no tiene
   ok    el vademécum abre, baja dos niveles y vuelve
-  ok    la hoja cierra con la cruz y con el fondo
-  ok    una palabra del glosario abre su explicación
-  ok    las familias de reactivos se pliegan
-  ok    el filtro por tejido deja solo lo que llega a ese tejido
-  ok    el buscador filtra
-  ok    la ficha de un reactivo trae su rendimiento
-  ok    elegir una pieza cambia el destino
-  ok    la proyección lista piezas y el + suma dosis
-  ok    el ensayo en cultivo avisa qué es y no reporta lo que no tiene
-  ok    el monitor llena todas sus pestañas
-  ok    el mapa corporal responde al toque
-  ok    el scrubber mueve el día
-  ok    tomar un contrato activa el expediente
-  ok    se contrata un sujeto y un empleado
-  ok    un tratamiento se detiene a preguntar y la decisión lo reanuda
-  ok    el laboratorio libre entra, barre y vuelve
+  ok    la hoja cierra con el fondo y el glosario abre su explicación
+  ok    el estante se pliega, filtra por tejido y busca sin perder el foco
+  ok    los deslizadores se arrastran de punta a punta
+  ok    se puede apuntar a las 37 piezas
+  ok    tomar un encargo lo activa y lleva a formular su pieza
+  ok    contratar no muestra pedazos de otra pantalla
+  ok    cada decisión se aplica a su propia prueba
+  ok    un tratamiento termina con resultado y el encargo se cobra una sola vez
+  ok    el informe abre en Registro y llena todas sus pestañas sin cortes
+  ok    el día se elige con botones, arrastrando y con reproducción
+  ok    tratar de nuevo al mismo sujeto no cambia el informe anterior
+  ok    recargar conserva encargo, ofertas, pruebas y numeración
+  ok    el laboratorio libre da el resultado al instante y devuelve la clínica intacta
+  ok    empezar de nuevo pide confirmación y borra
 
 21/21 pasaron
-```
-
-## node build.mjs
-```
-dist/index.html — 230.4 KB
 ```

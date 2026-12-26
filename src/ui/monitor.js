@@ -9,10 +9,13 @@
 const $$ = q => document.querySelector(q);
 let reloj = null;
 
-const TABS = [["cue","Cuerpo"],["pro","Medidas"],["cua","Lectura"],
-              ["vit","Órganos"],["cmp","Mezcla"],["reg","Registro"]];
-/** A dish with no organ modules has nothing to show on the organ tab. */
-const tabsDe = s => TABS.filter(([k])=>!(k==="vit" && s.cultivo && !s.chip));
+/** What happened comes first; what it means part by part comes after. */
+const TABS = [["reg","Registro"],["cue","Cuerpo"],["pro","Medidas"],
+              ["cua","Capacidades"],["vit","Órganos"],["cmp","Sustancias"]];
+/** A dish is one part with no body around it: no whole-body reading, and no
+ *  organs unless there are organ modules. */
+const tabsDe = s => TABS.filter(([k])=>
+  !(s.cultivo && (k==="cua" || (k==="vit" && !s.chip))));
 
 /** Where each part sits on the figure. Systemic parts are listed below it. */
 const MAPA = {
@@ -57,10 +60,8 @@ export function mapa(h){
     return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verPieza('${s.id}')">
       ${esc(cortoSlot(s.id))}${v?`<b>${v>0?"+":""}${v}</b>`:""}</button>`;
   }).join("");
-  return `<svg viewBox="0 0 220 272" style="width:100%;max-width:210px;display:block;margin:0 auto">
-      ${cuerpo}</svg>
-    <p class="lbl" style="margin:10px 0 4px">Sistémico</p>
-    <div class="sisrow">${sis}</div>`;
+  return `<div class="figura"><svg viewBox="58 6 104 264">${cuerpo}</svg>
+    <div class="sisrow"><p class="lbl">Por dentro</p>${sis}</div></div>`;
 }
 
 /* ---------- pestañas ---------- */
@@ -89,9 +90,9 @@ export function tabCuerpo(s,h){
 
 export function tabPropiedades(s,h,p){
   const des=Object.entries(h.etapa||{}).filter(([,v])=>v!==0);
-  if(!des.length) return `<div class="card"><h3>Propiedades</h3><div>
+  if(!des.length) return `<div class="card"><h3>Medidas</h3><div>
     <div class="empty" style="padding:14px">Nada medible todavía.</div></div></div>`;
-  return `<div class="card"><h3>Lecturas <span>100 = sin tratar</span></h3><div>
+  return `<div class="card"><h3>Medidas <span>100 = sin tratar</span></h3><div>
     <table class="izq"><tr><th>Pieza</th><th>Propiedad</th><th>Etapa</th><th>Medida</th></tr>
     ${des.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,v])=>{
       const [id,prop]=k.split("|");
@@ -118,7 +119,7 @@ export function tabPropiedades(s,h,p){
 export function tabCualidades(s,h){
   const falso={etapa:h.etapa};
   const c=cualidades(falso);
-  return `<div class="card"><h3>Lectura de cuerpo entero <span>${uDia(s)} ${h.dia}</span></h3><div>
+  return `<div class="card"><h3>Cuerpo entero <span>${uDia(s)} ${h.dia}</span></h3><div>
     ${CUALIDADES.map(q=>{const v=c[q.k];
       const ancho=Math.min(100,Math.abs(v)/4*100);
       return `<div style="margin-bottom:11px">
@@ -134,13 +135,13 @@ export function tabCualidades(s,h){
 }
 
 export function tabVitales(s,h,p){
-  return `<div class="card"><h3>Carga orgánica <span>en UTX · reserva propia</span></h3><div>
+  return `<div class="card"><h3>Carga por órgano <span>UTX</span></h3><div>
     ${ORGANOS.map(o=>{const v=h.carga[o], r=s.reserva[o], pct=Math.min(100,v/r*100);
       const d=p?v-p.carga[o]:0;
       return `<div style="margin-bottom:9px">
         <div class="kv"><span>${NOMBRE_ORG[o]}${h.crisis.includes(o)?' <b style="color:var(--blood)">CRISIS</b>':""}</span>
-          <b>${v.toFixed(0)} <s style="color:var(--faint)">de ${r.toFixed(0)}</s>
-          ${d?`<span class="${d>0?'baja':'sube'}">${d>0?"+":""}${d.toFixed(0)}</span>`:""}</b></div>
+          <b>${v.toFixed(0)} <span class="u">de ${r.toFixed(0)}</span>
+          ${Math.abs(d)>=0.5?`<span class="${d>0?'baja':'sube'}">${d>0?"+":""}${d.toFixed(0)}</span>`:""}</b></div>
         <div class="bar"><i class="${pct>85?'max':pct>60?'hi':''}" style="width:${pct}%"></i></div></div>`}).join("")}
     ${h.prot>0.5?`<div class="kv"><span>Protector circulante</span><b>${h.prot.toFixed(0)}</b></div>`:""}
     <div class="leyenda">Cuando la carga pasa la reserva hay crisis. Dos crisis y el sujeto no vuelve.</div>
@@ -165,134 +166,161 @@ export function tabCompuesto(s,h){
   </div></div>`;
 }
 
-export function tabRegistro(s,h){
-  const hasta=(s.log||[]).filter(l=>l.d<=h.dia);
-  return `<div class="card"><h3>Registro <span>hasta el ${uDia(s)} ${h.dia}</span></h3><div>
-    ${hasta.length?hasta.slice().reverse().map(l=>`<div class="l-${l.tipo}">
-      <span class="d">${uDia(s)} ${l.d}</span><span class="t">${esc(l.t)}</span></div>`).join("")
-    :`<div class="empty" style="padding:12px">Sin novedades.</div>`}
+/* ---------- registro ---------- */
+const RUBRO = {dosis:"Dosis", sintoma:"Síntoma", vis:"Cambio", rasgo:"Cambio", hallazgo:"Aviso",
+               sintesis:"Mezcla", crisis:"Crisis", muerte:"Muerte", medicion:"Medida"};
+
+/** The log as days, newest first, with repeated shortages folded into one line. */
+export function porDia(log){
+  const dias=new Map();
+  for(const l of log||[]){ if(!dias.has(l.d)) dias.set(l.d,[]); dias.get(l.d).push(l); }
+  return [...dias.entries()].sort((a,b)=>b[0]-a[0]).map(([d,ls])=>{
+    const falta=[...new Set(ls.filter(l=>l.falta).map(l=>l.falta))];
+    const otras=ls.filter(l=>!l.falta);
+    if(falta.length) otras.push({tipo:"hallazgo", t:"Falta material para crecer en "+
+      falta.slice(0,3).map(id=>cortoSlot(id).toLowerCase()).join(", ")+
+      (falta.length>3?` y ${falta.length-3} piezas más`:"")+". Hace falta más andamio."});
+    return [d,otras];
+  });
+}
+
+export function tabRegistro(s){
+  const dias=porDia(s.log);
+  return `<div class="card registro"><h3>Registro <span>${dias.length?`${dias.length} ${dias.length===1?"entrada":"entradas"}`:""}</span></h3><div>
+    ${dias.length?dias.map(([d,ls])=>`<div class="rg">
+      <div class="rg-d">${uDia(s)}<b>${d}</b></div>
+      <div class="rg-l">${ls.map(l=>`<div class="rg-i r-${l.tipo}">
+        <span class="rg-t">${RUBRO[l.tipo]||"Nota"}</span>${esc(l.t)}</div>`).join("")}</div>
+    </div>`).join("")
+    :`<div class="nada">Sin novedades todavía.</div>`}
   </div></div>`;
 }
 
 /* ---------- la pantalla ---------- */
 export function renderInf(){
-  if(!G.log||!G.sujeto||!G.sujeto.historia.length){
-    $$("#s-inf").innerHTML=`<div class="empty">Sin informe.<br>Ejecutá un protocolo en el banco.</div>`;
+  const s=G.sujeto;
+  if(!s||!s.historia||!s.historia.length){
+    $$("#s-inf").innerHTML=`<div class="empty">No hay ninguna prueba abierta.</div>
+      <button class="gh" onclick="ir('s-pruebas')">Ver las pruebas</button>`;
     return;
   }
-  const s=G.sujeto, H=s.historia, ult=H.length-1;
-  if(G.dia===undefined||G.dia>ult) G.dia=0;
+  const H=s.historia, ult=H.length-1, cv=corridaVista(), T=tabsDe(s);
+  if(G.dia===undefined||G.dia>ult) G.dia=ult;
+  if(!T.some(([k])=>k===G.tab)) G.tab="reg";
+  const pieza = cv ? cv.pieza : (G.historial[G.verHist]||{}).pieza || s.cultivo;
   $$("#s-inf").innerHTML=`
-    ${avisoCultivo(s)}
-    ${tarjetaEvento()}
-    <div class="card"><h3>Monitor <span>${s.origen==="cultivo"?"cultivo de tejido":s.cod+" · "+s.edad+" años"}</span></h3><div>
-      <div class="scrub">
-        <button onclick="irDia(G.dia-1)" ${G.dia<=0?"disabled":""}>◀</button>
-        <div class="sd"><b>${uDia(s)} ${H[G.dia].dia}</b><s>de ${H[ult].dia}</s></div>
-        <button onclick="irDia(G.dia+1)" ${G.dia>=ult?"disabled":""}>▶</button>
-        <button onclick="auto()">${reloj?"❚❚":"▶▶"}</button>
+    ${cv?tarjetaEventoDe(cv):""}
+    ${conmutador()}
+    <div class="card ${s.cultivo?"cultivo":""}"><h3>${s.cultivo?"Cultivo":esc(s.cod)}${pieza?" · "+esc(cortoSlot(pieza)):""}
+      <span>${estadoInf(s,cv)}</span></h3><div>
+      ${avisoCultivo(s)}
+      ${solapas(T,G.tab,"G.tab='$k';renderInf()",T.length===4?2:3)}
+      <div class="scrub" ${G.tab==="reg"?"hidden":""}>
+        <button onclick="irDia(G.dia-1)" aria-label="Día anterior">◀</button>
+        <div class="sd"><b></b><input type="range" min="0" max="${Math.max(1,ult)}" value="${G.dia}"
+          ${ult?"":"disabled"} oninput="irDia(+this.value)"></div>
+        <button onclick="irDia(G.dia+1)" aria-label="Día siguiente">▶</button>
+        <button onclick="auto()" aria-label="Reproducir">${reloj?"❚❚":"▶▶"}</button>
       </div>
-      <input type="range" min="0" max="${ult}" value="${G.dia}" oninput="irDia(+this.value)">
-      <div class="rowtab">${tabsDe(s).map(([k,n])=>
-        `<button class="tb ${G.tab===k?'on':''}" onclick="G.tab='${k}';pintar()">${n}</button>`).join("")}</div>
     </div></div>
-    <div id="monitor"></div><div id="post"></div>`;
+    ${!cv&&G.tab==="reg"?dictamen():""}
+    <div id="monitor"></div>`;
   pintar();
 }
+/** Every test in flight, one tap away from the one being read. */
+export function conmutador(){
+  const cv=corridaVista();
+  if(!G.corridas.length || (G.corridas.length===1 && cv)) return "";
+  return `<div class="conmuta">${G.corridas.map(c=>`<button class="pick ${c===cv?"on":""}"
+    onclick="verRun(${c.id});renderInf()"><b>${esc(nombrePrueba(c))}</b>
+    <i>${c.evento?"hay que decidir":unidad(c)+" "+ultimoDia(c)}</i></button>`).join("")}</div>`;
+}
+function estadoInf(s,cv){
+  if(cv) return cv.evento ? "detenida" : "en curso";
+  if(!s.vivo) return "murió";
+  if(!G.res||!G.res.length) return "terminada";
+  return G.res.every(r=>r[0]) ? "cumple" : "no cumple";
+}
+/** Moves the day without touching the slider: replacing the input under a
+ *  finger ends the drag. */
 export function irDia(n){
   if(!G.sujeto || !G.sujeto.historia.length) return;
   const ult=G.sujeto.historia.length-1;
   G.dia=Math.max(0,Math.min(ult,n));
-  if(G.dia>=ult){ clearInterval(reloj); reloj=null; }
-  renderInf();
+  if(G.dia>=ult && reloj){ clearInterval(reloj); reloj=null; return renderInf(); }
+  pintar();
 }
 export function auto(){
   if(reloj){ clearInterval(reloj); reloj=null; renderInf(); return; }
+  if(G.dia>=G.sujeto.historia.length-1) G.dia=0;
   reloj=setInterval(()=>{
-    if(!G.sujeto || !G.sujeto.historia.length){ clearInterval(reloj); reloj=null; return; }
-    const ult=G.sujeto.historia.length-1;
-    if(G.dia>=ult){ clearInterval(reloj); reloj=null; renderInf(); return; }
-    G.dia++; renderInf();
-  },1400);
+    if(G.app!=="s-inf" || !G.sujeto || !G.sujeto.historia.length){ clearInterval(reloj); reloj=null; return; }
+    irDia(G.dia+1);
+  },900);
   renderInf();
 }
 export function pintar(){
   const s=G.sujeto, H=s.historia, h=H[G.dia], p=G.dia>0?H[G.dia-1]:null, ult=H.length-1;
-  if(!tabsDe(s).some(([k])=>k===G.tab)) G.tab="cue";
   const f={cue:tabCuerpo, pro:tabPropiedades, cua:tabCualidades,
-           vit:tabVitales, cmp:tabCompuesto, reg:tabRegistro}[G.tab]||tabCuerpo;
+           vit:tabVitales, cmp:tabCompuesto, reg:tabRegistro}[G.tab];
   $$("#monitor").innerHTML=f(s,h,p);
-  const tabs=tabsDe(s);
-  document.querySelectorAll("#s-inf .tb").forEach((b,i)=>
-    b.classList.toggle("on", tabs[i][0]===G.tab));
-  const cv = corridaVista();
-  $$("#post").innerHTML = cv && cv.evento
-    ? `<div class="leyenda">El tratamiento está detenido en el día ${cv.dia}.
-        Resolvé la tarjeta de arriba para que siga.</div>`
-    : cv
-    ? `<div class="leyenda">Esta corrida sigue. Va por el ${uDia(s)} ${Math.floor(cv.opc.estado.hora/24)}
-        de ${cv.total}: dejá pasar los días desde Inicio o desde Corridas.</div>`
-    : G.dia>=ult ? dictamen()
-    : `<button class="gh" onclick="irDia(${ult})">Saltar al final y ver el dictamen</button>`;
+  const sc=$$("#s-inf .scrub"), b=sc.querySelectorAll("button"), r=sc.querySelector("input");
+  sc.querySelector("b").innerHTML=`${uDia(s)} ${h.dia} <span class="u">de ${H[ult].dia}</span>`;
+  b[0].disabled=G.dia<=0; b[1].disabled=G.dia>=ult; b[2].disabled=ult<1;
+  if(+r.value!==G.dia) r.value=G.dia;
 }
 
-/** Says plainly what a culture run is, and what it is not. */
+/** One line in the report; the whole explanation is a tap away. */
 export function avisoCultivo(s){
   if(!s.cultivo) return "";
-  return `<div class="card cultivo"><h3>Ensayo en cultivo <span>${DIAS_SECO} días de calendario</span></h3><div>
-    <p style="margin:0 0 8px;font-size:12.5px">El biorreactor corre <b>acelerado</b>: hace
-    ${CICLOS_DIA} <b>ciclos</b> por cada día de calendario, así que los ${duracion()} ciclos de tejido
-    que ves acá pasan en ${DIAS_SECO} días. Un ciclo no es un día: es lo que el plato envejece
-    en poco más de una hora y media. Por eso sale casi nada y lo podés repetir todas las veces
-    que quieras.</p>
-    <div class="kv"><span>En el plato hay</span><b>${esc(nombreSlot(s.cultivo))}, y nada más</b></div>
-    <div class="kv"><span>Órganos</span><b>${s.chip
-      ? "chip perfundido: la carga es una estimación"
-      : "ninguno — un plato no tiene hígado"}</b></div>
-    <div class="leyenda">Lo que no está en el plato, el ensayo no lo puede ver: ni lo que la dosis
-      le hace al resto del cuerpo${s.chip?"":", ni lo que le cuesta a los órganos"}. Eso se averigua
-      en una persona${s.chip?"":", o contratando un técnico de cultivos"}.</div>
-  </div></div>`;
+  return `<div class="leyenda aviso-c">Solo tejido de ${esc(nombreSlot(s.cultivo).toLowerCase())}${
+    s.chip?", con chip de órganos":", sin órganos"}. <span class="g" onclick="verCultivo(${s.chip?1:0})">Qué mide un cultivo</span></div>`;
+}
+export function verCultivo(chip){
+  abrirHoja("Ensayo en cultivo", `<p style="margin:0 0 8px">El biorreactor corre <b>acelerado</b>:
+    hace ${CICLOS_DIA} <b>ciclos</b> por cada día de calendario, así que los ${duracion()} ciclos pasan
+    en ${DIAS_SECO} días. Un ciclo no es un día: es lo que el plato envejece en poco más de una hora
+    y media.</p>
+    <p style="margin:0">En el plato hay una sola pieza${chip?" y un chip que estima la carga de los órganos"
+      :" y ningún órgano"}. No te puede decir qué le hace la dosis al resto del cuerpo${chip?"":
+      " ni cuánto le cuesta a los órganos: eso se averigua en una persona, o contratando un técnico de cultivos"}.</p>`);
 }
 
-export const tarjetaEvento = () => { const c=corridaVista(); return c?tarjetaEventoDe(c):""; };
 export function tarjetaEventoDe(c){
   const e=c.evento; if(!e) return "";
-  return `<div class="card ev ${e.grave?'grave':''}"><h3>${esc(e.t)}
+  return `<div class="card ev ${e.grave?'grave':''}"><h3>Hay que decidir
     <span>${esc(c.s.cod)} · día ${c.dia}</span></h3><div>
-    <p style="margin:0 0 10px;font-size:12.5px">${esc(e.d)}</p>
-    ${e.op.map(o=>`<button class="go ${o.k==="seguir"?"seco":""}" style="margin-bottom:6px"
-      onclick="decidir('${o.k}')" ${o.costo&&o.costo>G.caja?"disabled":""}>
-      ${esc(o.t)}${o.costo?" · "+fmt(o.costo):""}${o.dias?" · "+o.dias+"d":""}</button>
-      <div class="leyenda" style="margin:-3px 0 9px">${esc(o.sub||"")}</div>`).join("")}
+    <p style="margin:0 0 10px;font-size:12.5px"><b>${esc(e.t)}.</b> ${esc(e.d)}</p>
+    ${e.op.map(o=>`<button class="go ${o.k==="seguir"?"seco":""}"
+      onclick="decidir('${o.k}',${c.id})" ${o.costo&&o.costo>G.caja?"disabled":""}>
+      ${esc(o.t)}${o.costo?" · "+fmt(o.costo):""}</button>
+      <div class="leyenda" style="margin:2px 0 9px">${esc(o.sub||"")}</div>`).join("")}
   </div></div>`;
 }
 
-const CTM = () => G.resContrato||G.activo;
+/** The verdict against the contract the test was launched under. */
 export function dictamen(){
-  const s=G.sujeto;
-  if(!s.vivo) return `<div class="card"><h3>Dictamen</h3><div>
+  const s=G.sujeto, CT=G.resContrato;
+  // a contract is settled once: an old report cannot collect it again
+  const abierto = CT && G.activo && G.activo.cod===CT.cod;
+  if(!s.vivo) return `<div class="card"><h3>Resultado</h3><div>
     <div class="stamp">El sujeto murió</div>
     <p style="font-size:12px;color:var(--dim);margin:8px 0 0">No hay nada que entregar.</p>
-    ${CTM()?`<button class="gh" onclick="reintentar()">Volver a intentar</button>
-      <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`:""}
+    ${abierto?`<div class="par"><button class="gh" onclick="reintentar()">Volver a intentar</button>
+      <button class="gh" onclick="perderContrato()">Abandonar el encargo</button></div>`:""}
   </div></div>`;
-  const CT = G.resContrato||G.activo;
-  if(!G.res||!G.res.length) return G.seco
-    ? `<div class="card"><h3>Fin del ensayo</h3><div>
-        <div class="leyenda" style="margin-top:0">Era tejido de cultivo: no hay cláusulas que
-          verificar. Ajustá la fórmula y volvé a probar.</div></div></div>` : "";
+  if(!G.res||!G.res.length) return "";
   const ok=G.res.every(r=>r[0]);
-  return `<div class="card"><h3>Dictamen</h3><div>
+  return `<div class="card"><h3>Resultado <span>${CT?CT.cod:""}</span></h3><div>
     ${G.res.map(([v,t])=>`<div class="cl-r ${v?'ok':'no'}">
       <span>${v?"✔":"✕"}</span><span>${esc(t)}</span></div>`).join("")}
-    ${ok?`<div class="stamp ok">Aceptado · ${fmt(CT.pago)}</div>
-         <button class="gh" onclick="entregar()">Cobrar y volver al tablero</button>`
-       :`<div class="stamp">Rechazado</div>
-         ${CT.pagaFallo?`<button class="gh" onclick="cobrarDatos()">Cobrar el informe ·
+    <div class="stamp ${ok?"ok":""}">${ok?"Cumple":"No cumple"}</div>
+    ${!abierto?`<div class="leyenda" style="margin-top:8px">Este encargo ya se cerró.</div>`
+      :ok?`<button class="go" style="margin-top:10px" onclick="entregar()">Entregar y cobrar ${fmt(CT.pago)}</button>`
+      :`${CT.pagaFallo?`<button class="go" style="margin-top:10px" onclick="cobrarDatos()">Vender el informe ·
            ${fmt(Math.round(CT.pago*0.35/5000)*5000)}</button>`:""}
-         <button class="gh" onclick="reintentar()">Volver a intentar</button>
-         <button class="gh" onclick="perderContrato()">Dar de baja el expediente</button>`}
+        <div class="par"><button class="gh" onclick="reintentar()">Volver a intentar</button>
+        <button class="gh" onclick="perderContrato()">Abandonar el encargo</button></div>`}
   </div></div>`;
 }
 export const barrita = (v,max,col) =>

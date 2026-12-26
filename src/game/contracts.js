@@ -66,6 +66,7 @@ export const CLIENTES = [
 
 const elegir = a => a[Math.floor(Math.random()*a.length)];
 let contador = 1200;
+export const contadorMR = n => n===undefined ? contador : (contador = Math.max(contador, n));
 
 /** Every part-and-property a contract could be about, with what it costs to move. */
 export function objetivosPosibles(nivel){

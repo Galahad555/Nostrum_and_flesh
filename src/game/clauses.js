@@ -9,7 +9,8 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, PROP, verbo } from '../data/body.js';
+import { nombreSlot, PROP } from '../data/body.js';
+import { NOMBRE_ORG } from '../data/tissues.js';
 import { visibleDesde } from '../engine/simulate.js';
 import { cualidades, CUALIDADES } from './qualities.js';
 import { desvios } from '../engine/subject.js';
@@ -33,7 +34,7 @@ export const CL = {
    txt:`No tocar ninguna otra parte del cuerpo`,
    chk:s=>{const otros=desvios(s).filter(d=>d.id!==id);
      return [otros.length?0:1, otros.length
-       ? `Se movieron además: ${otros.slice(0,3).map(d=>nombreSlot(d.id).toLowerCase()+" "+d.prop).join(", ")}`
+       ? `Se movieron además: ${otros.slice(0,3).map(d=>nombreSlot(d.id).toLowerCase()+" "+PROP[d.prop].n.toLowerCase()).join(", ")}`
        : "No se movió nada más"]}}),
 
  reversible:(id,prop)=>({tipo:"estetica", slot:id, prop,
@@ -69,7 +70,7 @@ export const CL = {
 
  sinCrisis:()=>({tipo:"integridad",
    txt:`Sin ninguna crisis orgánica`,
-   chk:s=>[s.crisis.length?0:1, s.crisis.length?`Hubo crisis de ${s.crisis.join(", ")}`:"Sin crisis"]}),
+   chk:s=>[s.crisis.length?0:1, s.crisis.length?`Hubo crisis de ${s.crisis.map(o=>NOMBRE_ORG[o]).join(", ")}`:"Sin crisis"]}),
 
  plazo:(d)=>({tipo:"plazo", dias:d,
    txt:`Entregar antes del día ${d}`,
@@ -77,6 +78,17 @@ export const CL = {
      const ult=ok.length?ok[ok.length-1].d:0;
      return [ult<=d?1:0, `Último cambio el día ${ult} (tope ${d})`]}})
 };
+
+/* A clause carries functions, so a save keeps its name and arguments and
+   `revivir` builds it again. */
+for(const [k,f] of Object.entries(CL)) CL[k] = (...a) => ({...f(...a), k, a});
+export function revivir(c){
+  if(!c || !(c.cl||[]).every(x=>CL[x.k])) return null;
+  return {...c, cl:c.cl.map(x=>CL[x.k](...x.a))};
+}
+/** What each clause type is called on screen. */
+export const TIPO_CL = {objetivo:"objetivo", minimo:"mínimo", prohibicion:"prohibido",
+  estetica:"aspecto", integridad:"salud", plazo:"plazo"};
 
 const sig = v => (v>0?"+":"")+v;
 const nombreCual = k => (CUALIDADES.find(c=>c.k===k)||{n:k}).n.toLowerCase();

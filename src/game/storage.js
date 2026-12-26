@@ -6,60 +6,104 @@
  * code, comments and documentation are English.
  */
 
-function guardar(){
-  try{ localStorage.setItem("nostrum_flesh_v2", JSON.stringify({
+const RANURA = "nostrum_flesh_v2";
+
+/** Contracts carry functions; only what rebuilds them goes into the save. */
+const plano = c => c ? {...c, cl:c.cl.map(x=>({k:x.k, a:x.a}))} : null;
+
+function empacar(){
+  return JSON.stringify({
     fecha:G.fecha, caja:G.caja, formulas:G.formulas, plantel:G.plantel,
-    hechos:G.hechos, contadorSJ, prestigio:G.prestigio, expediente:G.expediente,
+    hechos:G.hechos, contadorSJ, contadorMR:contadorMR(),
+    prestigio:G.prestigio, expediente:G.expediente,
     purificado:G.purificado, usados:G.usados, sandbox:G.sandbox,
-    activo:G.activo?G.activo.cod:null, vence:G.vence,
-    historial:G.historial.map(h=>({...h, hist:null})),
-    candidatos:G.candidatos, sujetos:G.sujetos,
+    contrato:plano(G.activo), ofertas:(G.ofertas||[]).map(plano),
+    vence:G.vence, avisoVence:G.avisoVence||0,
+    historial:G.historial.map(h=>({...h, contrato:plano(h.contrato)})),
+    candidatos:G.candidatos, sujetos:G.sujetos, sujetoSel:G.sujetoSel,
     correo:G.correo, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
-    arrancado:1, app:G.app,
-    corridas:G.corridas.map(c=>({...c, contrato:undefined, conContrato:!!c.contrato})),
+    arrancado:1, campana:G.campana,
+    corridas:G.corridas.map(c=>({...c, contrato:plano(c.contrato)})),
     mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
             usaGuia:G.usaGuia, tomas:G.tomas, cada:G.cada, dosis:G.dosis}
-  })); }catch(e){}
+  });
+}
+
+/**
+ * Write the save. If the browser runs out of room, the oldest reports lose
+ * their day-by-day record and the write is tried again: losing an old chart
+ * is better than silently not saving anything from then on.
+ */
+function guardar(){
+  for(let i=0; i<200; i++){
+    try{ localStorage.setItem(RANURA, empacar()); return true; }
+    catch(e){
+      const viejo = G.historial.find(h=>h.sujeto);
+      if(!viejo) return false;
+      viejo.sujeto = null; viejo.log = null;
+    }
+  }
+  return false;
 }
 export function cargar(){
   try{
-    const d=JSON.parse(localStorage.getItem("nostrum_flesh_v2")||localStorage.getItem("vesalio_v2")||"null");
-    if(!d) return false;
-    /* saves from the first prototype start in 1987: carry them to 2030 */
-    const shift = d.fecha && d.fecha.a<2030 ? 2030-1987 : 0;
-    if(shift){
-      d.fecha.a += shift;
-      (d.historial||[]).forEach(h=>{ if(typeof h.fecha==="string")
-        h.fecha=h.fecha.replace(/\/(\d{4})$/,(m,y)=>"/"+(+y+shift)); });
-    }
-    Object.assign(G,{fecha:d.fecha,caja:d.caja,formulas:d.formulas||[],
-      plantel:d.plantel||[],hechos:d.hechos||0,
-      prestigio:d.prestigio||0, expediente:d.expediente||0,
-      purificado:d.purificado||{}, usados:d.usados||[], sandbox:!!d.sandbox,
-      vence:d.vence||null,
-      historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[],
-      correo:d.correo||[], movs:d.movs||[],
-      bancadas:d.bancadas||2, camillas:d.camillas||1,
-      corridas:d.corridas||[], arrancado:!!d.arrancado});
-    // contracts carry functions, so only the code is stored: rebuild from it
-    if(d.activo){
-      G.activo = CONTRATOS.find(c=>c.cod===d.activo) ||
-        (G.usados.includes(d.activo) ? null : null);
-      if(!G.activo) G.vence=null;
-    }
-    // subjects saved before persistence existed have no original reserve on file
-    G.sujetos.forEach(s=>{ if(!s.reservaOrig) s.reservaOrig={...s.reserva};
-      if(s.firmados===undefined) s.firmados=1;
-      if(s.gastado) s.usos=Math.max(s.usos||0,s.firmados); });
-    // a run in flight points at the contract it was launched under
-    G.corridas.forEach(c=>{ if(c.conContrato) c.contrato=G.activo; delete c.conContrato; });
-    contadorSJ=d.contadorSJ||7100;
-    if(d.mezcla) Object.assign(G,d.mezcla);
-    return true;
+    const t = localStorage.getItem(RANURA)||localStorage.getItem("vesalio_v2");
+    return t ? desempacar(t) : false;
   }catch(e){ return false; }
 }
-export function borrarPartida(){
-  if(!confirm("¿Borrar la partida y empezar de nuevo?")) return;
-  try{ localStorage.removeItem("nostrum_flesh_v2"); localStorage.removeItem("vesalio_v2"); }catch(e){}
+function desempacar(texto){
+  const d=JSON.parse(texto);
+  if(!d) return false;
+  /* saves from the first prototype start in 1987: carry them to 2030 */
+  const shift = d.fecha && d.fecha.a<2030 ? 2030-1987 : 0;
+  if(shift){
+    d.fecha.a += shift;
+    if(d.vence) d.vence.a += shift;
+    (d.historial||[]).forEach(h=>{ if(typeof h.fecha==="string")
+      h.fecha=h.fecha.replace(/\/(\d{4})$/,(m,y)=>"/"+(+y+shift)); });
+  }
+  // older saves kept only the code of the active contract
+  const viejo = cod => CONTRATOS.find(c=>c.cod===cod) || null;
+  const volver = c => c && c.cl && c.cl.every(x=>x.k) ? revivir(c) : c && c.cod ? viejo(c.cod) : null;
+  Object.assign(G,{fecha:d.fecha,caja:d.caja,formulas:d.formulas||[],
+    plantel:d.plantel||[],hechos:d.hechos||0,
+    prestigio:d.prestigio||0, expediente:d.expediente||0,
+    purificado:d.purificado||{}, usados:d.usados||[], sandbox:!!d.sandbox,
+    vence:d.vence||null, avisoVence:d.avisoVence||0,
+    activo:d.contrato ? revivir(d.contrato) : viejo(d.activo),
+    ofertas:(d.ofertas||[]).map(revivir).filter(Boolean),
+    historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[],
+    sujetoSel:d.sujetoSel||null,
+    correo:d.correo||[], movs:d.movs||[],
+    bancadas:d.bancadas||2, camillas:d.camillas||1,
+    corridas:d.corridas||[], arrancado:!!d.arrancado, campana:d.campana||null,
+    verCorrida:null, verHist:null, sujeto:null, log:null, res:null, resContrato:null});
+  if(!G.activo) G.vence=null;
+  G.historial.forEach(h=>{ h.contrato=volver(h.contrato);
+    if(h.sujeto && h.sujeto.auc){ delete h.sujeto.auc; aligerar(h.sujeto); } });
+  // subjects saved before persistence existed have no original reserve on file
+  G.sujetos.forEach(s=>{ if(!s.reservaOrig) s.reservaOrig={...s.reserva};
+    if(s.firmados===undefined) s.firmados=1;
+    if(s.gastado) s.usos=Math.max(s.usos||0,s.firmados); });
+  if(!G.sujetos.some(s=>s.cod===G.sujetoSel && !agotado(s))) G.sujetoSel=null;
+  G.corridas.forEach(c=>{
+    c.contrato = c.contrato ? volver(c.contrato) : c.conContrato ? G.activo : null;
+    delete c.conContrato;
+    // JSON made two people out of one: the one on the table is the one on file
+    if(c.tipo==="real"){ const i=G.sujetos.findIndex(s=>s.cod===c.s.cod);
+      if(i>=0) G.sujetos[i]=c.s; }
+  });
+  contadorSJ=d.contadorSJ||7100;
+  contadorMR(d.contadorMR||1200);
+  if(d.mezcla) Object.assign(G,d.mezcla);
+  seguirIds(); seguirMsgs();
+  return true;
+}
+export function borrarPartida(seguro){
+  // an in-app sheet: confirm() does nothing inside an embedded page
+  if(!seguro) return abrirHoja("Empezar de nuevo",
+    `<p style="margin:0 0 10px">Se borra toda la partida: plata, sujetos, pruebas y encargos. No se puede deshacer.</p>
+     <button class="go" onclick="borrarPartida(true)">Borrar todo</button>`);
+  try{ localStorage.removeItem(RANURA); localStorage.removeItem("vesalio_v2"); }catch(e){}
   location.reload();
 }

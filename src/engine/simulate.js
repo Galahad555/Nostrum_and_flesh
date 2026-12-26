@@ -9,9 +9,9 @@
  * code, comments and documentation are English.
  */
 
-import { ORGANOS, cero } from '../data/tissues.js';
+import { ORGANOS, NOMBRE_ORG, cero } from '../data/tissues.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, fraccion, tieneProp,
-         etapaDe, medida, nombreSlot, verbo, NECESITA_ANDAMIO } from '../data/body.js';
+         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO } from '../data/body.js';
 import { VIAS } from '../data/routes.js';
 import { SINT_ORG, SINT_PROP, SINT_RX } from '../data/symptoms.js';
 import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA } from './constants.js';
@@ -73,7 +73,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         const bd=Math.min(1,VIAS[via].b+VIAS[via].l*o.r.lip);
         prot[clave]=(prot[clave]||0)+(o.r.pot/100)*dosis*100*o.d*o.f*o.r.pur*bd/dil;
       }
-      log.push({d:dia,tipo:"dosis",t:`Dosis administrada — ${VIAS[via].n.toLowerCase()}, ${dosis.toFixed(2)}×`});
+      log.push({d:dia,tipo:"dosis",t:`${dosis.toFixed(2)} DP, vía ${VIAS[via].n.toLowerCase()}.`});
     }
     for(const key of Object.keys(conc)){
       const [clave,id]=key.split("@");
@@ -156,7 +156,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           s.detalle[key]={senal:a, material, et, mult, tope};
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
-            log.push({d:dia,tipo:"hallazgo",
+            log.push({d:dia,tipo:"hallazgo", falta:sl.id,
               t:`${nombreSlot(sl.id)}: la señal supera al material disponible. `+
                 `El cuerpo lo saca de otro lado.`});
           }
@@ -172,8 +172,8 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             s.etapa[key]=et;
             const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
             log.push({d:dia, tipo:vis?"vis":"rasgo",
-              t:`${nombreSlot(sl.id)} ${verbo(pr.k,et)} · ${PROP[pr.k].n.toLowerCase()} `+
-                `${et>0?"+":""}${et}${vis?"  ·  SE NOTA A SIMPLE VISTA":""}`});
+              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${et>0?"+":""}${et}.`+
+                `${vis?" Se nota a simple vista.":""}`});
           }
         }
       }
@@ -208,7 +208,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         if(s.carga[org]>s.reserva[org] && !s.crisis.includes(org)){
           s.crisis.push(org);
           log.push({d:dia,tipo:"crisis",
-            t:`CRISIS DE ${org.toUpperCase()} — la carga pasó la reserva del sujeto`});
+            t:`Crisis de ${NOMBRE_ORG[org]}: la carga pasó la reserva del sujeto.`});
           if(s.crisis.length>=2){
             s.vivo=false;
             log.push({d:dia,tipo:"muerte",t:"El sujeto no resistió el segundo episodio."});

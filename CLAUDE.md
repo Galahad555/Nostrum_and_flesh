@@ -76,7 +76,8 @@ Enough to orient; `docs/model.md` has the arithmetic.
 The engine is **resumable**: `tratar(…, opc)` takes `opc.estado` and
 `opc.hasta` and advances exactly one day. Everything else is built on that.
 
-- `G.corridas` holds every protocol in flight. `avanzarDia()` moves the
+- `G.corridas` holds every protocol in flight (on screen they are *pruebas*;
+  the player never reads the word *corrida*). `avanzarDia()` moves the
   calendar one day and steps each of them inside it; `avanzarHasta()` keeps
   going until something needs the player.
 - A **culture advances `CICLOS_DIA` (15) cycles per calendar day** — the report
@@ -88,10 +89,12 @@ The engine is **resumable**: `tratar(…, opc)` takes `opc.estado` and
 ### The PDA
 
 The shell is a company handset: a home screen of app icons over graph-paper
-wallpaper, one app per screen, a dock with a home button. The fiction is
+wallpaper, one app per screen, a dock with a home button and, where time is what you are
+watching, the time controls. The report (`s-inf`) is not an app: it is a test
+opened from *Pruebas*. The fiction is
 load-bearing — the outfit is illegal, so the device is issued *instead of* a
 trail: no signal, no messaging, no going to the lab. Its own two services are
-**Correo** (the welcome, results, inspections) and **Transferencias** (opening
+**Correo** (the welcome, results, inspections) and **Cuenta** (opening
 capital and the ledger). Notifications go through `avisar()`; money moves only
 through `gastar()` / `ingresar()` so the ledger stays true.
 
@@ -108,8 +111,8 @@ src/
   game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
              calendar.js · state.js · contracts.js · clauses.js · events.js
              staff.js · subjects.js · qualities.js · formulas.js · storage.js
-  ui/        shell.html · styles.css · common.js · home.js (PDA, correo, plata,
-             corridas) · case.js · bench.js · monitor.js · office.js
+  ui/        shell.html · styles.css · common.js · home.js (PDA, correo, cuenta,
+             pruebas) · case.js · bench.js · monitor.js · office.js
 tests/       engine.test.js · campaign.test.js · runs.test.js
 tools/       clickthrough.py (real taps) · screens.py (dev/screens/*.png)
 dev/         design doc, decisions, screenshots — see dev/README.md
@@ -129,7 +132,7 @@ two paths cannot diverge.
 npm test                                      # 34 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
-python3 tools/clickthrough.py                 # 21 real-tap checks
+python3 tools/clickthrough.py                 # 21 real-tap checks, at 375 px
 python3 tools/screens.py                      # refresh dev/screens/
 ```
 
@@ -183,14 +186,28 @@ EOF
 
 ---
 
+- **`100vh` ignores the body's `zoom:1.2`**: write `calc(100vh / 1.2 - …)` or
+  every screen scrolls over nothing.
+- **Never redraw a slider from its own `oninput`.** The drag dies on the first
+  step. Patch the labels (`moverRegla`, `pintarVaso`, `pintar`).
+- **Tabs and buttons never scroll sideways or clip.** Use `solapas()`; the
+  click-through's `sin_corte` checks it on every screen.
+- **Contracts hold functions.** Saving goes through `plano()`, loading through
+  `revivir()`; a new clause type needs to be in `CL` and nothing else.
+- **`G.historial` entries are snapshots.** Do not point one at a living subject.
+
 ## Open threads
+
+- By-products never happen: `componer()` only spawns them for the old
+  `regulador`/`inhibidor` mechanisms, and since the parts-and-properties
+  rewrite every active reagent is `activo`. The glossary still explains them.
+- `guardarFormula()` and friends exist but no screen calls them.
+- `lanzar()` multiplies a subject's reserve by `bonoReserva` on every
+  treatment, so the bonus compounds. Not touched here: it is balance.
 
 - Generated tier III/IV contracts are only tested for being well formed and
   paying more, not for being solvable. Balance across 26 parts × 6 properties
   is untested.
-- Two treatments finished against the same contract overwrite each other's
-  verdict on screen (both survive in `G.historial`). A pending-results tray
-  would fix it.
 - Employee pricing was left alone on purpose: the smaller opening economy
   already makes a four-person payroll impossible early. Revisit only if that
   stops being true.

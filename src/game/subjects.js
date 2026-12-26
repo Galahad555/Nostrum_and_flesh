@@ -93,20 +93,17 @@ export function fichaSujeto(s, mio){
   const res = Math.round(media(s.reserva)*bonoReserva(s));
   const orig = s.reservaOrig ? media(s.reservaOrig) : res;
   const rs = rasgosDe(s);
-  return `<div class="det" style="border:0;padding:4px 0 0">
-    <div class="kv"><span>Edad</span><b>${s.edad} años</b></div>
-    <div class="kv"><span>Procedencia</span><b>${o.n}</b></div>
-    <div class="kv"><span>Sensibilidad a la señal</span><b>×${rango(s.sens,s.info)}</b></div>
-    <div class="kv"><span>Fragilidad orgánica</span><b>×${rango(s.fragil,s.info)}</b></div>
-    <div class="kv"><span>Nutrición</span><b>×${rango(s.nutricion,s.info)}</b></div>
-    <div class="kv"><span>Reserva media</span><b>${s.info>0.6
-      ? res+" UTX"+(mio&&res<orig?` <s style="color:var(--amber)">de ${orig}</s>`:"")
-      : "sin estudios"}</b></div>
-    ${mio?`<div class="kv"><span>Tratamientos</span><b>${s.usos||0} de ${s.firmados} firmados</b></div>`:""}
-    ${mio&&bonoEntrega(s)>1?`<div class="kv"><span>Entrega</span>
-      <b class="pago">+${Math.round((bonoEntrega(s)-1)*100)}% por vascularización</b></div>`:""}
-    ${rs.length?`<div class="kv"><span>Ya instalado</span><b>${rs.join(" · ")}</b></div>`:""}
-  </div>`;
+  const dato=(n,v)=>`<div><i>${n}</i><b>${v}</b></div>`;
+  return `<div class="fs">
+    ${dato("Sensibilidad","×"+rango(s.sens,s.info))}
+    ${dato("Fragilidad","×"+rango(s.fragil,s.info))}
+    ${dato("Nutrición","×"+rango(s.nutricion,s.info))}
+    ${dato("Reserva media", s.info>0.6
+      ? res+" UTX"+(mio&&res<orig?` <span class="u">de ${orig}</span>`:"") : "sin estudios")}
+    ${mio?dato("Tratamientos",`${s.usos||0} de ${s.firmados}`):dato("Acepta",`${s.firmados} ${s.firmados===1?"tratamiento":"tratamientos"}`)}
+    ${mio&&bonoEntrega(s)>1?dato("Entrega",`+${Math.round((bonoEntrega(s)-1)*100)}%`):""}
+  </div>
+  ${rs.length?`<div class="leyenda" style="margin-top:5px">Ya tiene: ${rs.join(" · ")}</div>`:""}`;
 }
 
 /**

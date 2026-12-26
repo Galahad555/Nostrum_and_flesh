@@ -12,7 +12,7 @@ const G_ICONOS = {
  casos:    ["..####....",".#....#...",".######...",".#....#...",".#.###.#..",".#....#...",".#.###.#..",".#....#...",".######...",".........."],
  mesa:     ["..#....#..","..#....#..","..#....#..","..##..##..","...####...","...#..#...","...####...","..######..","..######..",".........."],
  sujetos:  ["...####...","..######..","..######..","...####...","..######..","##########","##########","##.####.##","..#....#..","..#....#.."],
- corridas: [".#......#.",".#......#.",".##....##.","..#....#..","..#.##.#..","..#.##.#..",".##.##.##.",".#.####.#.",".########.",".........."],
+  corridas: [".#......#.",".#......#.",".##....##.","..#....#..","..#.##.#..","..#.##.#..",".##.##.##.",".#.####.#.",".########.",".........."],
  informe:  [".#........",".#........",".#....##..",".#....##..",".#.##.##..",".#.##.##..",".#.##.##.#",".#.##.##.#",".#########",".........."],
  oficina:  ["##########","#.#....#.#","##########","#.#....#.#","##########","#.#....#.#","##########","#..####..#","#..####..#","##########"],
  plata:    ["..........","##########","#........#","#..####..#","#.#....#.#","#.#....#.#","#..####..#","#........#","##########",".........."],
@@ -27,73 +27,73 @@ const icono = (k,cls) => {
 
 /** Every app, in the order they sit on the screen. */
 export const APPS = [
- {id:"s-correo",   k:"correo",   n:"Correo",   d:"Lo que manda Operaciones"},
- {id:"s-exp",      k:"casos",    n:"Casos",    d:"Encargos y expediente activo"},
- {id:"s-banco",    k:"mesa",     n:"Mesa",     d:"Formular y poner a correr"},
- {id:"s-suj",      k:"sujetos",  n:"Sujetos",  d:"Quién hay y quién se consigue"},
- {id:"s-corridas", k:"corridas", n:"Corridas", d:"Lo que está en curso ahora"},
- {id:"s-inf",      k:"informe",  n:"Informe",  d:"Día por día de una corrida"},
- {id:"s-ofi",      k:"oficina",  n:"Oficina",  d:"Plantel, reputación, instalaciones"},
- {id:"s-plata",    k:"plata",    n:"Transfer.",d:"Saldo y movimientos"}
+ {id:"s-correo",   k:"correo",   n:"Correo"},
+ {id:"s-exp",      k:"casos",    n:"Encargos"},
+ {id:"s-banco",    k:"mesa",     n:"Mesa"},
+ {id:"s-suj",      k:"sujetos",  n:"Sujetos"},
+ {id:"s-pruebas",  k:"informe",  n:"Pruebas"},
+ {id:"s-ofi",      k:"oficina",  n:"Oficina"},
+ {id:"s-plata",    k:"plata",    n:"Cuenta"}
 ];
-const APP = Object.fromEntries(APPS.map(a=>[a.id,a]));
+/** The report is not an app: it is a test seen from inside. */
+const APP = {...Object.fromEntries(APPS.map(a=>[a.id,a])), "s-inf":{id:"s-inf", n:"Informe"}};
+
+/** Finished tests nobody has opened yet. */
+export const sinVer = () => G.historial.filter(h=>h.nuevo && h.sujeto).length;
 
 /** The number on an app's corner. */
 export function insignia(id){
   if(id==="s-correo")   return sinLeer();
-  if(id==="s-corridas") return pendientes().length;
+  if(id==="s-pruebas")  return pendientes().length + sinVer();
   if(id==="s-exp")      return G.activo ? 0 : (G.ofertas||[]).length;
-  if(id==="s-inf")      return G.ultimoFin ? 1 : 0;
   return 0;
 }
 
 export function renderInicio(){
-  const ap = G.corridas.length;
   $("#s-inicio").innerHTML=`
   <div class="escritorio">
-    <div class="reloj"><b>${fFecha(G.fecha)}</b>
-      <span>${G.sandbox?"laboratorio libre":"NF·LabOS · terminal de servicio"}</span></div>
+    <div class="reloj"><b>${G.sandbox?"Laboratorio libre":fFecha(G.fecha)}</b>
+      <span>${G.sandbox?"nada cuesta y nada queda":`${g("prestigio","Prestigio")} ${G.prestigio} ·
+        ${g("expediente","Expediente")} ${G.expediente}`}</span></div>
     <div class="rejilla">
       ${APPS.map(a=>{const n=insignia(a.id);
         return `<button class="app" onclick="ir('${a.id}')">
           ${icono(a.k)}<b>${a.n}</b>${n?`<s>${n}</s>`:""}</button>`}).join("")}
     </div>
-    ${G.sandbox?"":`<div class="tiempo">
-      <button class="go" onclick="avanzarDia();renderInicio()"
-        ${pendientes().length?"disabled":""}>Pasar un día</button>
-      <button class="go seco" onclick="avanzarHasta();renderInicio()"
-        ${pendientes().length?"disabled":""}>Dejar correr hasta que pase algo</button>
-      <div class="leyenda" style="margin:6px 0 0">${
-        pendientes().length ? "Hay una decisión esperando en Corridas. El tiempo no avanza hasta que la resuelvas."
-        : ap ? `${ap} ${ap===1?"corrida en curso":"corridas en curso"}. Mientras el tiempo pasa, podés poner otra cosa a correr.`
-        : "No hay nada corriendo. Los días pasan igual, y el alquiler también."}</div>
-    </div>`}
-    <div class="sello"><b>NF · unidad ${String(2200+G.hechos*7).slice(0,4)}</b>
-      Propiedad de la empresa · no extraviar<br>Sin señal · sin mensajería · sin registro</div>
+    ${G.sandbox?"":`<div class="card ahora"><h3>En curso <span>${G.corridas.length}</span></h3><div>
+      ${G.corridas.length ? G.corridas.map(filaCorrida).join("")
+        : `<div class="nada">Nada en marcha. Los días pasan igual, y el alquiler también.</div>`}
+    </div></div>`}
+    ${G.corridas.length>1?"":`<div class="sello"><b>NF · unidad ${String(2200+G.hechos*7).slice(0,4)}</b>
+      Propiedad de la empresa · no extraviar</div>`}
   </div>`;
   pintarBarra();
 }
 
+/**
+ * The dock. Home is always there; the time controls live here on the screens
+ * where time is what you are watching, so passing a day never needs a scroll.
+ */
+const CON_TIEMPO = ["s-inicio","s-pruebas","s-inf"];
 export function renderDock(){
-  $("#dock").innerHTML = G.app==="s-inicio"
-    ? `<button class="casa" onclick="ir('s-inicio')">${icono("corridas","ico-s")}<span>NOSTRUM &amp; FLESH</span></button>`
-    : `<button class="casa" onclick="ir('s-inicio')">◀ Inicio</button>
-       <span class="appnom">${APP[G.app]?APP[G.app].n:""}</span>
-       ${G.app!=="s-corridas"&&pendientes().length
-         ? `<button class="alerta" onclick="ir('s-corridas')">${pendientes().length} esperando</button>`:""}`;
+  const espera = pendientes().length;
+  const reloj = CON_TIEMPO.includes(G.app) && !G.sandbox;
+  $("#dock").innerHTML =
+    (G.app==="s-inicio" ? "" : `<button class="casa" onclick="ir('s-inicio')">Inicio</button>`)+
+    (G.app==="s-inf" ? `<button class="atras" onclick="ir('s-pruebas')">◀ Pruebas</button>` : "")+
+    (espera ? `<button class="alerta" onclick="irDecision()">${espera===1?"Hay que decidir":espera+" por decidir"}</button>`
+      : reloj ? `<button class="dia" onclick="avanzarDia()">+1 día</button>
+        <button class="dia" onclick="avanzarHasta()">${G.app==="s-inf"?"Novedad ▶▶":"Hasta que pase algo ▶▶"}</button>`
+      : `<span class="appnom">${G.corridas.length?G.corridas.length+" en curso":""}</span>`);
 }
+/** Straight to the test that is holding the calendar. */
+export function irDecision(){ const c=pendientes()[0]; if(c) abrirPrueba(c.id); }
 
 export function pintarBarra(){
   $("#b-fecha").textContent = G.sandbox ? "LIBRE" : fCorta(G.fecha);
-  $("#h-caja").textContent = G.sandbox ? "—" : fmt(G.caja);
-  $("#h-prest").textContent = G.prestigio;
-  $("#h-exp").textContent = G.expediente;
-  $("#h-rep").style.display = G.sandbox?"none":"";
-  $("#h-exp").style.color = G.expediente>=40?"#ffb4ae":"";
-  $("#h-corr").textContent = G.corridas.length ? G.corridas.length+" EN CURSO" : "";
-  const a = APP[G.app];
-  $("#h-titulo").textContent = a ? a.n.toUpperCase() : "NOSTRUM & FLESH";
-  $("#h-sub").textContent = a ? a.d : "LabOS 2030";
+  $("#h-caja").textContent = G.sandbox ? "" : fmt(G.caja);
+  $("#h-caja").className = G.caja<0 ? "rojo" : "";
+  $("#h-titulo").textContent = G.app==="s-inicio"||!APP[G.app] ? "Nostrum & Flesh" : APP[G.app].n;
 }
 
 /* ---------- correo ---------- */
@@ -135,38 +135,49 @@ export function renderPlata(){
   pintarBarra();
 }
 
-/* ---------- corridas ---------- */
-export function renderCorridas(){
-  const hay=G.corridas.length;
-  $("#s-corridas").innerHTML=`
-  ${pendientes().map(c=>tarjetaEventoDe(c)).join("")}
-  <div class="card"><h3>En curso <span>${hay}</span></h3><div>
-    ${hay?G.corridas.map(c=>{const pct=Math.round(avance(c)*100);
-      return `<div class="run ${c.evento?"espera":""}" onclick="verRun(${c.id});ir('s-inf')">
-        <div class="sh"><b>${esc(c.s.cod)}</b>
-          <span>${c.tipo==="cultivo"?"cultivo":"sujeto"}</span></div>
-        <div class="kv"><span>${unidad(c)} ${Math.floor(c.opc.estado.hora/24)} de ${c.total}</span>
-          <b>${c.evento?'<span class="baja">espera decisión</span>':pct+"%"}</b></div>
-        <div class="bar"><i class="${c.evento?"max":""}" style="width:${pct}%"></i></div>
-        <div class="leyenda" style="margin:3px 0 0">${esc(cortoSlot(c.pieza))} ·
-          ${c.dias.length} tomas de ${c.dosis.toFixed(2)} DP${
-          c.contrato?" · "+c.contrato.cod:""}</div>
-      </div>`}).join("")
-    :`<div class="empty" style="padding:14px">No hay nada corriendo.</div>`}
-  </div></div>
-  <div class="card"><h3>Capacidad</h3><div>
-    <div class="kv"><span>Bancadas de cultivo</span>
-      <b>${corridasDe("cultivo").length} de ${G.bancadas} ocupadas</b></div>
-    <div class="kv"><span>Camillas</span>
-      <b>${corridasDe("real").length} de ${G.camillas} ocupadas</b></div>
-    <div class="leyenda">Cada cultivo ocupa una bancada y cada sujeto una camilla, desde que arranca
-      hasta que termina. Se compran más en Oficina.</div>
-  </div></div>
-  ${G.sandbox?"":`<div class="card"><h3>Tiempo</h3><div>
-    <button class="go" onclick="avanzarDia();renderCorridas()"
-      ${pendientes().length?"disabled":""}>Pasar un día</button>
-    <button class="go seco" onclick="avanzarHasta();renderCorridas()"
-      ${pendientes().length?"disabled":""}>Dejar correr hasta que pase algo</button>
-  </div></div>`}`;
+/* ---------- pruebas ---------- */
+export function abrirPrueba(id){ verRun(id); ir("s-inf"); }
+
+/** One test in flight, in three lines. The same row on the home screen and here. */
+export function filaCorrida(c){
+  const u=ultimoDia(c), quedan=c.total-1-u;
+  const pico=Math.max(...ORGANOS.map(o=>c.s.carga[o]/c.s.reserva[o]));
+  return `<div class="run ${c.evento?"espera":""} ${G.recien===c.id?"recien":""}" onclick="abrirPrueba(${c.id})">
+    <div class="sh"><b>${esc(nombrePrueba(c))}</b>
+      <span>${c.evento?"decidir":G.recien===c.id?"nueva":`${unidad(c)} ${u}`}</span></div>
+    <div class="bar"><i class="${c.evento?"max":""}" style="width:${Math.round(avance(c)*100)}%"></i></div>
+    <div class="run-p"><span>${c.evento?esc(c.evento.t):esc(resumenCambios(c.s,1))}</span>
+      <span>${c.tipo==="real"&&pico>0.05?`carga ${Math.round(pico*100)}% · `:""}${quedan?`faltan ${quedan}`:"termina"}</span></div>
+  </div>`;
+}
+
+export function filaTerminada(h){
+  const i=G.historial.indexOf(h), muerto=!h.sujeto.vivo;
+  const nom=(h.tipo==="seco"?"Cultivo":h.cod)+(h.pieza?" · "+cortoSlot(h.pieza):"");
+  const [txt,cls]= h.tipo==="seco" ? ["listo",""] : muerto ? ["murió","no"]
+    : !h.res||!h.res.length ? ["sin encargo",""] : h.ok ? ["cumple","ok"] : ["no cumple","no"];
+  return `<div class="hist ${h.nuevo?"nueva":""}" onclick="abrirHist(${i})">
+    <div><b>${esc(nom)}</b><i>${esc(resumenCambios(h.sujeto,2))}</i>
+      <i>${h.fecha}${h.contrato?" · "+h.contrato.cod:""}</i></div>
+    <span class="${cls}">${txt}</span></div>`;
+}
+
+export function renderPruebas(){
+  const fin=G.historial.filter(h=>h.sujeto).reverse();
+  const libre=(n,t,d,a)=>Array.from({length:n},()=>
+    `<button class="lugar" onclick="${a}"><b>${t}</b><span>${d}</span></button>`).join("");
+  $("#s-pruebas").innerHTML=`
+  ${G.sandbox?"":`<div class="card"><h3>En curso <span>${G.corridas.length} de ${G.bancadas+G.camillas} lugares</span></h3><div>
+    ${G.corridas.map(filaCorrida).join("")}
+    <div class="lugares">
+      ${libre(Math.max(0,libreBancada()),"Bancada libre","+ cultivo","G.paso='donde';ir('s-banco')")}
+      ${libre(Math.max(0,libreCamilla()),"Camilla libre","+ sujeto",G.sujetoSel?"G.paso='donde';ir('s-banco')":"ir('s-suj')")}
+    </div>
+  </div></div>`}
+  <div class="card"><h3>Terminadas <span>${fin.length}</span></h3><div>
+    ${fin.length?fin.slice(0,G.verTerm).map(filaTerminada).join("")
+      :`<div class="nada">Todavía no terminó ninguna.</div>`}
+    ${fin.length>G.verTerm?`<button class="gh" onclick="G.verTerm+=20;renderPruebas()">Ver anteriores</button>`:""}
+  </div></div>`;
   pintarBarra();
 }

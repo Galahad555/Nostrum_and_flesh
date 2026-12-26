@@ -70,7 +70,7 @@ outcome removes the game.
 
 ### The interface is lab software, not a game
 
-Office palette, paper and navy, forms and tables, Pixelify Sans embedded. Pixel
+Office palette, paper and navy, forms and tables, pixel type embedded (Pixelify Sans at first; see the last entry). Pixel
 art as an obvious style decision rather than a retro gesture. The first version
 was a dark netrunner HUD and it made the fiction worse: this is paperwork with
 consequences, and it should look like paperwork.
@@ -115,3 +115,21 @@ Model tests catch arithmetic. The click-through catches what they structurally
 cannot — a sheet that closes when you tap inside it, a tab row that reflows
 under your finger, a control hidden behind the dock. Both exist because each
 class of bug shipped once.
+
+### Pixelify Sans was replaced
+
+It draws 5 like S, 2 like Z, 7 like a hook and B like G, in a game made of
+numbers: $250.000 read as $2S0.000. VT323 for text and Jersey 10 for bold keep
+the deliberate pixel look and can be read. Both are OFL and embedded.
+
+### The report is not an app, and the log comes first
+
+*Corridas* and *Informe* were two apps showing the same thing, and launching a
+test threw you into the second one. Now *Pruebas* lists all of them, running
+and finished, each opens its report, and the report opens on its log. The
+owner's words: the log was last, unreadable, and the tabs had to be scrolled
+sideways to be found.
+
+### Finishing a test never moves you
+
+Badges and mail say that something happened. The screen you are on stays.

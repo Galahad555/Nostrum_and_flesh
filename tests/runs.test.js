@@ -33,8 +33,8 @@ function paso(c) {
     c.plan.dosis, c.plan.guia, c.plan.sel, TOTAL, c.opc);
   return c.opc.estado.hora < TOTAL * 24;
 }
-const firma = (s) => Object.entries(s.etapa).filter(([, v]) => Math.abs(v.auc) > 1e-9)
-  .map(([k, v]) => `${k}:${v.auc.toFixed(6)}`).sort().join('|');
+const firma = (s) => Object.entries(s.auc).filter(([, v]) => Math.abs(v) > 1e-9)
+  .map(([k, v]) => `${k}:${v.toFixed(6)}`).sort().join('|');
 
 test('una corrida paso a paso termina donde la corrida entera', () => {
   for (const plan of [PLAN_A, PLAN_B]) {

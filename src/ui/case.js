@@ -15,63 +15,65 @@ export function renderExp(){
   if(!G.vence) G.vence=sumarDias(G.fecha,52);
   const quedan=diasEntre(G.fecha,G.vence);
   const pedido=pedidoDe(c);
+  const [id,prop]=pedido||[];
   $("#s-exp").innerHTML=`
-  ${G.hechos===0 && !G.historial.length?`<div class="card"><h3>Cómo funciona</h3><div style="font-size:12.5px">
-    <p style="margin:0 0 8px">Un cliente pide un cambio en el cuerpo de un sujeto. Armás el compuesto
-    en el ${g("banco","banco")}, lo probás en ${g("seco","tejido de cultivo")} las veces que quieras
-    porque sale casi nada, y recién cuando la fórmula cierra la aplicás en una persona.</p>
-    <p style="margin:0">Las palabras <span class="g">subrayadas así</span> se pueden tocar.</p>
-  </div></div>`:""}
-  <div class="card"><h3>Expediente activo <span>nivel ${["","I","II","III","IV"][c.nivel||1]}</span></h3><div>
-    <div class="exp-code">${c.cod}</div><div class="exp-cli">${esc(c.cli)}</div>
-    <p class="exp-txt">${esc(c.txt)}</p>
-    <div class="kv" style="margin-top:10px"><span>Pago al cumplir</span>
-      <b class="pago">${fmt(c.pago)}</b></div>
-    ${c.pagaFallo?`<div class="kv"><span>Si sale mal</span>
-      <b>${fmt(Math.round(c.pago*0.35/5000)*5000)} por el informe</b></div>`:""}
-    <div class="kv"><span>Vence el</span>
-      <b style="color:${quedan<12?'var(--blood)':quedan<25?'var(--amber)':'var(--ink)'}">
-        ${fFecha(G.vence)} · quedan ${quedan} días</b></div>
-  </div></div>
-  <div class="card"><h3>Cláusulas <span>${c.cl.length}</span></h3><div>
-    <ul class="cl">${c.cl.map(x=>`<li><span class="tag ${x.tipo}">${x.tipo}</span>
-      <span>${glosar(x.txt)}</span></li>`).join("")}</ul>
-    <div class="leyenda">Todas tienen que cumplirse. Una sola que falle y el cliente rechaza el trabajo.</div>
-  </div></div>
-  ${quedan<=0?`<div class="card"><h3>Contrato vencido</h3><div>
-    <div class="stamp">Vencido</div>
+  ${quedan<=0?`<div class="card"><h3>Encargo vencido</h3><div>
+    <div class="stamp" style="margin-top:0">Vencido</div>
     <p style="font-size:12px;color:var(--dim);margin:8px 0 0">Se pasó la fecha sin entregar.
     El cliente lo da de baja y el prestigio lo paga.</p>
     <button class="gh" onclick="perderContrato()">Dar de baja</button>
   </div></div>`:""}
-  ${pedido?fichaRasgo(pedido):""}
-  ${escalaEtapas()}`;
+  <div class="card"><h3>Encargo activo <span>nivel ${["","I","II","III","IV"][c.nivel||1]}</span></h3><div>
+    <div class="sh"><b class="exp-code">${c.cod}</b><b class="pago">${fmt(c.pago)}</b></div>
+    <div class="exp-cli">${esc(c.cli)}</div>
+    <p class="exp-txt">${esc(c.txt)}</p>
+    <p class="lbl" style="margin:11px 0 2px">Qué tiene que cumplir</p>
+    ${clausulas(c)}
+    <div class="kv" style="margin-top:6px"><span>Vence</span>
+      <b style="color:${quedan<12?'var(--blood)':quedan<25?'var(--amber)':'var(--ink)'}">${fCorta(G.vence)} · ${quedan} días</b></div>
+    ${c.pagaFallo?`<div class="kv"><span>Si no cumple, pagan el informe</span>
+      <b>${fmt(Math.round(c.pago*0.35/5000)*5000)}</b></div>`:""}
+    <button class="go" style="margin-top:9px" onclick="${pedido?`G.guia='${id}';`:""}G.paso='donde';ir('s-banco')">Formular para este encargo ▶</button>
+    ${pedido?`<button class="gh" onclick="verEje('${id}','${prop}')">Qué mueve ${PROP[prop].n.toLowerCase()} de ${esc(cortoSlot(id).toLowerCase())}</button>`:""}
+  </div></div>
+  ${ayudas()}`;
   pintarBarra();
+}
+const clausulas = c => `<ul class="cl">${c.cl.map(x=>`<li><span class="tag ${x.tipo}">${TIPO_CL[x.tipo]||x.tipo}</span>
+  <span>${glosar(x.txt)}</span></li>`).join("")}</ul>`;
+/** Reference material: a tap away, not in the way. */
+const ayudas = () => `<div class="par"><button class="gh" onclick="verComo()">Cómo se trabaja</button>
+  <button class="gh" onclick="verEscala()">La escala −4 a +4</button></div>`;
+export function verComo(){
+  abrirHoja("Cómo se trabaja", `<p style="margin:0 0 8px">Un cliente pide un cambio en el cuerpo de un sujeto.
+    Armás el compuesto en la <b>Mesa</b>, lo probás en cultivo las veces que quieras porque sale casi nada,
+    y cuando la fórmula cierra la aplicás en una persona.</p>
+    <p style="margin:0 0 8px">Todo lo que ponés en marcha aparece en <b>Pruebas</b>. Pueden correr varias a la
+    vez, y el tiempo avanza con los botones de abajo.</p>
+    <p style="margin:0">Se tienen que cumplir todas las condiciones del encargo. Las palabras
+    <span class="g">subrayadas así</span> se pueden tocar.</p>`);
 }
 
 export function renderTablero(){
   const nv=nivelPorPrestigio(G.prestigio);
   $("#s-exp").innerHTML=`
-  <div class="card"><h3>Ofertas sobre la mesa <span>nivel ${["","I","II","III","IV"][nv]}</span></h3><div>
-    <div class="leyenda" style="margin-top:0">Tomás una y las otras siguen ahí.
-      Rechazar cuesta ${tiene("admin")?"nada, con la administrativa en el plantel":"3 de prestigio"}.
-      Con más ${g("prestigio","prestigio")} llegan encargos de nivel más alto.</div>
-    ${G.ofertas.map((o,i)=>`<div class="of">
-      <div class="sh"><b>${o.cod}</b><span class="pago">${fmt(o.pago)}</span></div>
-      <div class="exp-cli">${esc(o.cli)}</div>
+  <div class="card"><h3>Encargos ofrecidos <span>nivel ${["","I","II","III","IV"][nv]}</span></h3><div>
+    ${G.ofertas.map((o,i)=>`<details class="of" name="oferta" ${i===0?"open":""}>
+      <summary><span class="sh"><b>${o.cod}</b><b class="pago">${fmt(o.pago)}</b></span>
+        <span class="exp-cli">${esc(o.cli)}</span></summary>
       <p class="exp-txt" style="margin:6px 0">${esc(o.txt)}</p>
-      <ul class="cl">${o.cl.map(x=>`<li><span class="tag ${x.tipo}">${x.tipo}</span>
-        <span>${glosar(x.txt)}</span></li>`).join("")}</ul>
+      ${clausulas(o)}
       ${o.calor?`<div class="kv"><span>Atención que atrae</span>
-        <b style="color:var(--amber)">+${o.calor} de expediente</b></div>`:""}
+        <b style="color:var(--amber)">+${o.calor} de ${g("expediente","expediente")}</b></div>`:""}
+      ${tiene("admin")&&!o.negociado&&o.cl.some(x=>x.tipo==="plazo")
+        ? `<button class="gh" onclick="negociar(${i})">Pedir 10 días más por 15% menos</button>`:""}
       <div class="row" style="margin-top:7px">
         <button class="pick on" onclick="tomar(${i})">Tomar</button>
-        ${tiene("admin")&&!o.negociado&&o.cl.some(x=>x.tipo==="plazo")
-          ? `<button class="pick" onclick="negociar(${i})">+10 días por −15%</button>`:""}
-        <button class="pick" onclick="rechazar(${i})">Rechazar</button></div>
-    </div>`).join("")}
+        <button class="pick" onclick="rechazar(${i})">Rechazar${tiene("admin")?"":" · −3 prestigio"}</button></div>
+    </details>`).join("")}
+    <div class="leyenda">Con más ${g("prestigio","prestigio")} llegan encargos de nivel más alto.</div>
   </div></div>
-  ${escalaEtapas()}`;
+  ${ayudas()}`;
   pintarBarra();
 }
 
@@ -94,7 +96,7 @@ export function renderLibre(){
       onclick="G.sujetoSel='${x.cod}';renderExp();renderBanco()">Usar ${x.cod}</button>`).join("")}
   </div></div>
   ${comparador()}
-  ${escalaEtapas()}`;
+  ${ayudas()}`;
   pintarBarra();
 }
 
@@ -102,10 +104,10 @@ export function renderLibre(){
 export function comparador(){
   const A=G.comparar;
   if(!A) return `<div class="card"><h3>Comparador</h3><div>
-    <div class="leyenda" style="margin-top:0">Guardá una corrida como referencia y la próxima se
+    <div class="leyenda" style="margin-top:0">Guardá una prueba como referencia y la próxima se
       muestra al lado, con la diferencia marcada en cada número.</div>
-    ${G.sujeto?`<button class="gh" onclick="fijarA()">Guardar la última corrida como referencia</button>`
-      :`<div style="color:var(--faint);font-size:11.5px">Corré un protocolo primero.</div>`}
+    ${G.sujeto?`<button class="gh" onclick="fijarA()">Guardar la última prueba como referencia</button>`
+      :`<div style="color:var(--faint);font-size:11.5px">Hacé una prueba primero.</div>`}
   </div></div>`;
   const B=G.sujeto&&G.sujeto!==A.s?G.sujeto:null;
   const fil=(t,a,b,d)=>`<tr><td>${t}</td><td>${a.toFixed(d||0)}</td>
@@ -113,13 +115,12 @@ export function comparador(){
     <td class="${b===null?"":b>a?"up":b<a?"dn":""}">${b===null?"":
       (b-a>0?"+":"")+(b-a).toFixed(d||0)}</td></tr>`;
   const pico=x=>Math.max(...Object.values(x.cargaPico));
-  const etapas=x=>Object.values(x.etapas).reduce((m,v)=>m+v,0);
+  const etapas=x=>Object.values(x.etapa).reduce((m,v)=>m+Math.abs(v),0);
   return `<div class="card"><h3>Comparador <span>${esc(A.nombre)} vs actual</span></h3><div>
     <table class="cmp"><tr><th></th><th>ref</th><th>actual</th><th>dif</th></tr>
       ${fil("Etapas logradas",etapas(A.s),B?etapas(B):null)}
       ${fil("Carga máxima (UTX)",pico(A.s),B?pico(B):null)}
       ${fil("Crisis",A.s.crisis.length,B?B.crisis.length:null)}
-      ${fil("Costo del protocolo",A.costo,B?G.ultimoCosto||0:null)}
     </table>
     <button class="gh" onclick="fijarA()">Tomar la actual como nueva referencia</button>
     <button class="gh" onclick="G.comparar=null;renderExp()">Borrar la referencia</button>
@@ -127,23 +128,19 @@ export function comparador(){
 }
 export function fijarA(){
   if(!G.sujeto) return;
-  G.comparar={nombre:"corrida "+fCorta(G.fecha), s:G.sujeto, costo:G.ultimoCosto||0};
+  G.comparar={nombre:"referencia", s:G.sujeto};
   renderExp();
 }
 
-export function escalaEtapas(){
-  return `<div class="card"><h3>La escala</h3><div style="color:var(--dim);font-size:11.5px">
-    <p style="margin:0 0 7px">Toda propiedad de toda pieza va de −4 a +4, y 0 es una persona
-    sin tratar. El signo es la dirección: se puede alargar un dedo y también acortarlo.</p>
-    <table class="izq">
-      <tr><td>±1</td><td>solo aparece en un análisis</td></tr>
-      <tr><td>±2</td><td>un médico lo mide, nadie lo nota mirando</td></tr>
-      <tr><td>±3</td><td>se nota si se presta atención</td></tr>
-      <tr><td>±4</td><td>se ve de lejos</td></tr>
-    </table>
-    <p style="margin:7px 0 0">Si una pieza se ve o no a cada etapa depende de cuál sea: un cambio
-    en la nariz se nota mucho antes que el mismo cambio en la columna.</p>
-    </div></div>`;
+export function verEscala(){
+  abrirHoja("La escala", `<p style="margin:0 0 7px">Toda propiedad de toda pieza va de −4 a +4, y 0 es
+    una persona sin tratar. El signo es la dirección: se puede alargar un dedo y también acortarlo.</p>
+    <div class="kv"><span>±1</span><b>solo aparece en un análisis</b></div>
+    <div class="kv"><span>±2</span><b>un médico lo mide</b></div>
+    <div class="kv"><span>±3</span><b>se nota si se presta atención</b></div>
+    <div class="kv"><span>±4</span><b>se ve de lejos</b></div>
+    <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
+    cambio en la columna.</p>`);
 }
 
 export function glosar(txt){
@@ -155,30 +152,4 @@ export function glosar(txt){
       out=out.replace(re,`<span class="g" onclick="verG('${k}')">$1</span>`);
   }
   return out;
-}
-/** The part a contract is about, and what moves it. */
-export function fichaRasgo(par){
-  if(!par) return "";
-  const [id,prop]=par, pr=PROP[prop];
-  const {act}=alcanzan(id,prop);
-  return `<div class="card"><h3>La pieza <span>${esc(nombreSlot(id))}</span></h3><div>
-    <p style="margin:0 0 8px;font-size:12.5px">${esc(pr.d)}</p>
-    <div class="det">
-      <div class="kv"><span>Hecha de</span><b>${Object.entries(PIEZA[SLOT[id].k].tej)
-        .sort((x,y)=>y[1]-x[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
-      <div class="kv"><span>Señal por etapa</span><b>${UMBRAL.map(u=>
-        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")}<span class="u">UR</span></b></div>
-      <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
-        ? "nunca, solo en un análisis":"etapa ±"+visibleDesde(id,prop)}</b></div>
-      <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
-      ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span>
-        <b>hace falta andamio</b></div>`:""}
-      <div class="kv"><span>Ficha completa</span>
-        <b><span class="g" onclick="verEje('${id}','${prop}')">abrir en el vademécum</span></b></div>
-    </div>
-    <p class="lbl" style="margin:10px 0 3px">Lo que la mueve</p>
-    ${act.slice(0,5).map(([k,r,v])=>`<div style="font-size:11px;padding:2px 0;color:var(--dim)">
-      ${esc(r.n)}<span style="float:right;color:${v<0?'var(--blood)':'var(--phos)'}">${
-      v>0?"↑":"↓"} ${Math.abs(v).toFixed(2)}</span></div>`).join("")}
-  </div></div>`;
 }
