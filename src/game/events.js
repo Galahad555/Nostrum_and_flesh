@@ -7,7 +7,7 @@
  */
 
 import { ORGANOS, NOMBRE_ORG } from '../data/tissues.js';
-import { PROP, nombreSlot, tieneProp, pct, MEDIBLE } from '../data/body.js';
+import { PROP, nombreSlot, tieneProp, pct, MEDIBLE, partes , nomPieza, nomProp} from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 import { visibleDesde } from '../engine/simulate.js';
 
@@ -73,9 +73,9 @@ export function detectar(s, T){
   for(const [key,d] of Object.entries(s.detalle||{})){
     if(!d.tope || visto["tope:"+key]) continue;
     visto["tope:"+key]=1;
-    const [id,prop]=key.split("|");
+    const [id,prop]=partes(key);
     const riego = d.tope==="riego", quedan=tomasRestantes(T).length;
-    return {k:"tope", t:`No crece más: ${nombreSlot(id).toLowerCase()}`,
+    return {k:"tope", t:`No crece más: ${nomPieza(id)}`,
       d:riego
         ? (tieneProp(id,"irrigacion")
             ? "No le llega sangre suficiente para alimentar tejido nuevo. Hasta que no suba su irrigación, o la de los capilares, no pasa de acá."
@@ -101,7 +101,7 @@ export function detectar(s, T){
     if(umbral<=4 && Math.abs(d.etapa)>=MEDIBLE && Math.abs(d.etapa)<umbral){
       visto["col:"+key]=1;
       return {k:"colateral",
-        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${pct(d.prop,d.etapa)}`,
+        t:`${nombreSlot(d.id)}: ${nomProp(d.prop)} ${pct(d.prop,d.etapa)}`,
         d:`Nadie lo pidió. En esta pieza se empieza a ver a simple vista desde ${
           pct(d.prop,umbral)}, y va en ${pct(d.prop,Math.abs(d.etapa))}.`,
         op:[

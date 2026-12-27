@@ -9,7 +9,7 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, PROP, enReal, pct, lee, art, elArt, comoSeMide, MEDIBLE } from '../data/body.js';
+import { nombreSlot, PROP, enReal, pct, lee, art, elArt, comoSeMide, MEDIBLE , nomPieza, nomProp} from '../data/body.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
 import { visibleDesde } from '../engine/simulate.js';
 import { cualidades, CUALIDADES } from './qualities.js';
@@ -33,15 +33,15 @@ const banda = (id,prop,e) => { const a=enReal(id,prop,e), b=enReal(id,prop,e+TOL
  * is written in; the check then reads it on whoever is on the table.
  */
 const firma = (id,prop,e) => prop==="tamano"
-  ? `el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nombreSlot(id).toLowerCase()} a ${lee(id,prop,e)} (${pct(prop,e)})`
-  : `la ${PROP[prop].n.toLowerCase()} ${art(id)}${nombreSlot(id).toLowerCase()} un ${pct(prop,Math.abs(e)).replace("+","")}`;
+  ? `el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nomPieza(id)} a ${lee(id,prop,e)} (${pct(prop,e)})`
+  : `la ${nomProp(prop)} ${art(id)}${nomPieza(id)} un ${pct(prop,Math.abs(e)).replace("+","")}`;
 
 export const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
    txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${lee(id,prop,v,s)} (pedían ${lee(id,prop,e)}${
+       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${lee(id,prop,e)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  /**
@@ -53,7 +53,7 @@ export const CL = {
   */
  minimoReal:(id,prop,v)=>({tipo:"minimo", slot:id, prop, cm:v,
    txt:`${v>0?"Agrandar":"Achicar"} ${prop==="tamano" ? elArt(id)
-     : "la "+PROP[prop].n.toLowerCase()+" "+art(id)}${nombreSlot(id).toLowerCase()} ${
+     : "la "+nomProp(prop)+" "+art(id)}${nomPieza(id)} ${
      Math.abs(v)}\u00a0${enReal(id,prop,1).u} o más`,
    chk:s=>{const r=enReal(id,prop,etC(s,id,prop),s);
      const d=+(parseFloat(r.ahora)-parseFloat(r.antes)).toFixed(2);
@@ -62,17 +62,17 @@ export const CL = {
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
    txt:e>0 ? (prop==="tamano" ? `Llevar ${firma(id,prop,e)} o más` : `Subir ${firma(id,prop,e)} o más`)
-           : prop==="tamano" ? `Bajar el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nombreSlot(id).toLowerCase()} a ${lee(id,prop,e)} (${pct(prop,e)}) o menos`
-           : `Bajar la ${PROP[prop].n.toLowerCase()} ${art(id)}${nombreSlot(id).toLowerCase()} un ${pct(prop,Math.abs(e)).replace("+","")} o más`,
+           : prop==="tamano" ? `Bajar el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nomPieza(id)} a ${lee(id,prop,e)} (${pct(prop,e)}) o menos`
+           : `Bajar la ${nomProp(prop)} ${art(id)}${nomPieza(id)} un ${pct(prop,Math.abs(e)).replace("+","")} o más`,
    chk:s=>{const v=etC(s,id,prop);
      return [(e>0 ? v>=e : v<=e) ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e)})`]}}),
+       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e)})`]}}),
 
  exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
    txt:`No tocar ninguna otra parte del cuerpo`,
    chk:s=>{const otros=desvios(s).filter(d=>d.id!==id);
      return [otros.length?0:1, otros.length
-       ? `Se movieron además: ${otros.slice(0,3).map(d=>nombreSlot(d.id).toLowerCase()+" "+PROP[d.prop].n.toLowerCase()).join(", ")}`
+       ? `Se movieron además: ${otros.slice(0,3).map(d=>nomPieza(d.id)+" "+nomProp(d.prop)).join(", ")}`
        : "No se movió nada más"]}}),
 
  reversible:(id,prop)=>({tipo:"estetica", slot:id, prop,
@@ -87,7 +87,7 @@ export const CL = {
        Math.abs(d.etapa)>=visibleDesde(d.id,d.prop) &&
        !(permitidos||[]).some(p=>p[0]===d.id&&p[1]===d.prop));
      return [vis.length?0:1, vis.length
-       ? `Se le ve: ${vis.map(d=>nombreSlot(d.id).toLowerCase()).join(", ")}`
+       ? `Se le ve: ${vis.map(d=>nomPieza(d.id)).join(", ")}`
        : "Nada visible"]}}),
 
  notoriedad:(max)=>({tipo:"estetica",

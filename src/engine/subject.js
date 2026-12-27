@@ -11,7 +11,7 @@
  */
 
 import { ORGANOS, cero } from '../data/tissues.js';
-import { SLOTS, PROPIEDADES, tieneProp, MEDIBLE } from '../data/body.js';
+import { SLOTS, PROPIEDADES, tieneProp, MEDIBLE, partes } from '../data/body.js';
 import { nuevoFisico, respuesta, reservas } from '../data/physique.js';
 
 export function nuevoSujeto(cod,edad,patron){
@@ -43,4 +43,4 @@ export function nuevoSujeto(cod,edad,patron){
  */
 export const desvios = s => Object.entries(s.etapa)
   .filter(([,v])=>Math.abs(v)>=MEDIBLE)
-  .map(([k,v])=>{ const [id,prop]=k.split("|"); return {id,prop,etapa:v}; });
+  .map(([k,v])=>{ const [id,prop]=partes(k); return {id,prop,etapa:v}; });

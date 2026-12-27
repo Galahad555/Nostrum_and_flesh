@@ -15,7 +15,7 @@ import { CL } from './clauses.js';
 import { TRABAJOS } from '../data/jobs.js';
 import { puntos, nivelDe, pagoDe } from './difficulty.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
-         tieneProp, nombreSlot } from '../data/body.js';
+         tieneProp, nombreSlot , nomPieza} from '../data/body.js';
 
 /**
  * The five that used to live here are in the job bank now (`src/data/jobs.js`),
@@ -103,7 +103,7 @@ export function generarContrato(nivel){
   return {cod:"MR-"+(contador++), cli:elegir(cliente.n), pago, nivel,
           calor:cliente.calor, pagaFallo:!!cliente.paga_fallo, cliente:cliente.k,
           txt:elegir(cliente.txt), cl,
-          resumen:`${PROP[o.prop].n} de ${nombreSlot(o.id).toLowerCase()} ${et>0?"+":""}${et}`};
+          resumen:`${PROP[o.prop].n} de ${nomPieza(o.id)} ${et>0?"+":""}${et}`};
 }
 
 /** What the lab is offered, and what it is not, by reputation. */
@@ -123,7 +123,7 @@ export function armar(j){
     calor:j.calor||0, pagaFallo:!!j.pagaFallo,
     resumen:(j.cl.find(c=>c.slot) ? resumenDe(j.cl.find(c=>c.slot)) : "")};
 }
-const resumenDe = c => `${PROP[c.prop].n} de ${nombreSlot(c.slot).toLowerCase()}`;
+const resumenDe = c => `${PROP[c.prop].n} de ${nomPieza(c.slot)}`;
 
 export function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);

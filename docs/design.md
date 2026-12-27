@@ -527,3 +527,21 @@ screen entirely. What is left is what a person already has:
 
 The word survives in `docs/missions.md` and in the code, where it is the unit
 the arithmetic is done in. It does not survive anywhere the player can see.
+
+## Tidying, with a net
+
+The owner, after a one-line change took an hour: make the code simpler so that
+future changes are not like this.
+
+The diagnosis was not the model. It was that single ideas were spelled out by
+hand in many places at once — the `"slot|prop"` key in thirty-two, the lowercase
+name of a part in eighty, a labelled row in fifty-eight. Any change to one of
+those ideas was a change to every copy of it.
+
+So: `tools/domsnap.py` first (twenty-one screens, HTML kept and diffed, so a
+refactor has to prove it changed nothing), then one idea at a time, checking
+after each. `partes`/`slotDe`/`propDe`/`clave` for the key, `nomPieza`/
+`nomCorto`/`nomProp` for names, `kv`/`card`/`leyenda` for the shapes a screen
+is built from, `figure.js` and `balance.js` split out of the report and
+`vademecum.js` out of the bench, and a table in CLAUDE.md that says where each
+kind of change goes. Twenty-one screens identical, 59 tests, 32 taps.

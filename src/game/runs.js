@@ -40,7 +40,7 @@ export function resumenCambios(s, n){
   const des = desvios(s).sort((a,b)=>Math.abs(b.etapa)-Math.abs(a.etapa)
     || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
-  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+
+  const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+nomProp(d.prop)+" "+
     (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : pct(d.prop,d.etapa));
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
@@ -60,7 +60,7 @@ export function lanzar(seco){
     s = nuevoSujeto("CULTIVO",0,true); s.origen="cultivo";
     s.cultivo = G.guia;
     s.chip = tiene("cultivos");
-    s.cod = "CULTIVO de "+cortoSlot(G.guia).toLowerCase();
+    s.cod = "CULTIVO de "+nomCorto(G.guia);
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
               s.reserva={...real.reserva}; s.fisico=real.fisico; s.cod+=" · "+real.cod; }
   } else if(G.sandbox){
@@ -231,7 +231,7 @@ export function terminarCorrida(c){
          : `${s.cod} no cumple ${c.contrato.cod}. Mirá el informe para ver cuál falló.`,
       ok?"bueno":"malo");
   } else if(c.tipo==="cultivo"){
-    avisar("Cultivo terminado", `Listo el cultivo de ${nombreSlot(c.pieza).toLowerCase()}: ${resumenCambios(s,2).toLowerCase()}.`, "aviso");
+    avisar("Cultivo terminado", `Listo el cultivo de ${nomPieza(c.pieza)}: ${resumenCambios(s,2).toLowerCase()}.`, "aviso");
   }
 
   G.corridas = G.corridas.filter(x=>x!==c);
@@ -260,7 +260,7 @@ export function aligerar(s){
     const corte = h===hoy ? MEDIBLE/2 : MEDIBLE;   // a past day keeps what a clinic could read that day
     for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<corte) delete h.etapa[k];
     for(const [k,d] of Object.entries(h.detalle||{})){
-      const mia = k.split("|")[0]===(s.pauta||{}).pieza;
+      const mia = slotDe(k)===(s.pauta||{}).pieza;
       /* The treated part keeps its arithmetic for every day, because that is
          the story. Every other part keeps it for the last day only: that is
          where "everything else the dose reached" is read from, and thirty days

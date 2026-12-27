@@ -194,6 +194,23 @@ export function etapaDe(valor, id, prop){
  * person already has. `pct` is the share of normal, which every property has;
  * `lee` is the reading itself, in centimetres where the part has a ruler.
  */
+/* ----------------------------------------------------------------------
+   One (slot, property) pair, written as "mano:d|fuerza".
+   It is the key of s.etapa, s.auc, s.detalle, s.fuente and h.medidas, and it
+   used to be taken apart by hand in thirty-two places. These four are the
+   only ones that know the shape of it.
+   ---------------------------------------------------------------------- */
+export const clave  = (id, prop) => id + "|" + prop;
+export const partes = k => { const i = k.indexOf("|"); return [k.slice(0,i), k.slice(i+1)]; };
+export const slotDe = k => k.slice(0, k.indexOf("|"));
+export const propDe = k => k.slice(k.indexOf("|") + 1);
+
+/** A part and a property as they are said out loud, which is almost always
+ *  how they are needed: "el dedo meñique izquierdo", "la dureza". */
+export const nomPieza  = id => nombreSlot(id).toLowerCase();
+export const nomCorto  = id => cortoSlot(id).toLowerCase();
+export const nomProp   = prop => PROP[prop].n.toLowerCase();
+
 /** "del" / "de la" / "de los": the gender the side names already needed. */
 export const art = id => { const p = PIEZA[SLOT[id].k];
   return p.pl ? (p.masc ? "de los " : "de las ") : (p.masc ? "del " : "de la "); };

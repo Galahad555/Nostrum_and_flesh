@@ -48,6 +48,24 @@ export function cerrarG(ev){
 }
 
 /** Tabs as a grid: every one always on screen, none hidden to the side. */
+/* ----------------------------------------------------------------------
+   The shapes every screen is made of. They were written out by hand about a
+   hundred times, which is why changing how a readout row looks used to mean a
+   hundred edits. New code goes through these.
+   ---------------------------------------------------------------------- */
+
+/** A labelled value: the row that makes up every readout in the game. */
+export const kv = (n, v, attrs) =>
+  `<div class="kv"${attrs?" "+attrs:""}><span>${n}</span><b>${v}</b></div>`;
+
+/** A titled block. `der` is the small text on the right of the heading. */
+export const card = (titulo, cuerpo, der, cls) =>
+  `<div class="card${cls?" "+cls:""}"><h3>${titulo}${der?`<span>${der}</span>`:""}</h3>`+
+  `<div>${cuerpo}</div></div>`;
+
+/** A note under something, in small type; `mal` paints it as a warning. */
+export const leyenda = (txt, mal) => `<div class="leyenda${mal?" mal":""}">${txt}</div>`;
+
 export const solapas = (lista, actual, accion, cols) =>
   `<div class="rowtab" style="grid-template-columns:${cols?`repeat(${cols},1fr)`:`repeat(${lista.length},auto)`}">${
     lista.map(([k,n])=>`<button class="tb ${actual===k?"on":""}" onclick="${accion.replace("$k",k)}">${n}</button>`).join("")}</div>`;

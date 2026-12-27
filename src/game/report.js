@@ -10,7 +10,7 @@
  */
 
 import { nombreSlot, cortoSlot, PROP, SLOT, PIEZA, enReal, tieneProp, etapaDe, umbralDe, alcance,
-         NECESITA_ANDAMIO, pct, lee, MEDIBLE } from '../data/body.js';
+         NECESITA_ANDAMIO, pct, lee, MEDIBLE, partes, slotDe , nomCorto, nomPieza, nomProp} from '../data/body.js';
 import { CAT } from '../data/reagents.js';
 import { HOLGURA } from '../engine/simulate.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
@@ -25,7 +25,7 @@ import { NOMBRE_ORG } from '../data/tissues.js';
  */
 export function balance(key, d, et){
   if(!d || d.pide===undefined) return null;
-  const [id,prop]=key.split("|"), dir=d.pide<0?-1:1, pide=Math.abs(d.pide);
+  const [id,prop]=partes(key), dir=d.pide<0?-1:1, pide=Math.abs(d.pide);
   const usa=NECESITA_ANDAMIO(prop,dir), material=usa?d.material:null;
   const llega=usa?Math.min(pide,material):pide;
   // there is no last stage any more: the next one is simply the next whole step
@@ -79,7 +79,7 @@ export function origenAndamio(s, id){
 /** What is braking a part, in one sentence with its numbers. */
 export function frase(b){
   const l=b.limites.find(x=>x.k===b.tope); if(!l) return "";
-  const pz=nombreSlot(b.id).toLowerCase(), quiere=lee(b.id,b.prop,b.conTodo);
+  const pz=nomPieza(b.id), quiere=lee(b.id,b.prop,b.conTodo);
   return b.tope==="riego"
     ? `La sangre frenó ${pz} en ${lee(b.id,b.prop,b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
     : `El hueso frenó ${pz} en ${lee(b.id,b.prop,b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
@@ -193,12 +193,12 @@ export function relato(s, pieza, termino){
   }
   /* a shortage is told with its numbers, and only if it cost a stage */
   const det=H.length ? H[H.length-1].detalle||{} : {};
-  const cuentas=Object.keys(det).filter(k=>mias.has(k.split("|")[0]))
+  const cuentas=Object.keys(det).filter(k=>mias.has(slotDe(k)))
     .map(k=>balance(k,det[k],etapas[k]||0)).filter(Boolean);
   const cortos=cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et));
   for(const b of cuentas) if(b.tope && !viejo) va(ult,"hallazgo",frase(b));
   for(const b of cortos)
-    va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
+    va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+nomCorto(b.id):""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
       b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${lee(b.id,b.prop,b.conTodo)}.`);
 
   /* organs: when each one starts to complain, and the worst it got */
@@ -213,13 +213,13 @@ export function relato(s, pieza, termino){
   for(const l of log) if(["crisis","muerte","decision"].includes(l.tipo)) va(l.d,l.tipo,l.t);
 
   /* everything else that moved, once, as it stands */
-  const otras=Object.entries(etapas).filter(([k,v])=>v && !mias.has(k.split("|")[0]))
+  const otras=Object.entries(etapas).filter(([k,v])=>v && !mias.has(slotDe(k)))
     .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
   if(otras.length){
     /* ten toes moving together is one thing that happened, not ten: parts of
        the same family that moved on the same axis are told as the family */
     const fam=new Map();
-    for(const [k,v] of otras){ const [id,prop]=k.split("|");
+    for(const [k,v] of otras){ const [id,prop]=partes(k);
       const g=PIEZA[SLOT[id].k].gr+"|"+prop;
       fam.set(g,[...(fam.get(g)||[]),[k,v,id,prop]]); }
     const items=[];
@@ -229,8 +229,8 @@ export function relato(s, pieza, termino){
         const [k,v,id,prop]=grupo[0];
         const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
         items.push({mag:Math.abs(v),
-          t:`${grupo.length>1 ? g.split("|")[0].toLowerCase() : cortoSlot(id).toLowerCase()} ${
-            PROP[prop].n.toLowerCase()} ${pct(prop,v)}${grupo.length>1?` y hasta ${pct(prop,grupo[grupo.length-1][1])}`:""}${
+          t:`${grupo.length>1 ? slotDe(g).toLowerCase() : nomCorto(id)} ${
+            nomProp(prop)} ${pct(prop,v)}${grupo.length>1?` y hasta ${pct(prop,grupo[grupo.length-1][1])}`:""}${
             c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`});
       }
     }
@@ -240,11 +240,11 @@ export function relato(s, pieza, termino){
   }
 
   if(termino && s.vivo!==false){
-    const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
-      .map(([k,v])=>{ const [id,prop]=k.split("|");
-        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+pct(prop,v)+` (${conReal(id,prop,v,s)})`; });
+    const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(slotDe(k)))
+      .map(([k,v])=>{ const [id,prop]=partes(k);
+        return (mias.size>1?nomCorto(id)+" ":"")+nomProp(prop)+" "+pct(prop,v)+` (${conReal(id,prop,v,s)})`; });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
-      : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
+      : `Termina sin cambios en ${nomPieza(pieza||s.cultivo||"")||"la pieza"}. `+
         (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
           : cuentas.length ? `La señal llegó a ${cuentas[0].pide.toFixed(0)} de los ${cuentas[0].meta.toFixed(0)} UR que hacen falta.`
           : "La señal no alcanzó: hace falta más dosis o más tomas."));

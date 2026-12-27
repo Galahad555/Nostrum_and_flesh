@@ -11,7 +11,7 @@
 
 import { ORGANOS, NOMBRE_ORG, cero } from '../data/tissues.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, fraccion, tieneProp,
-         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO, pct, MEDIBLE } from '../data/body.js';
+         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO, pct, MEDIBLE, partes, slotDe , nomPieza, nomProp} from '../data/body.js';
 import { VIAS } from '../data/routes.js';
 import { SINT_ORG, SINT_PROP, SINT_RX } from '../data/symptoms.js';
 import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA,
@@ -30,6 +30,28 @@ export const HOLGURA = 2;
  * concentrations and the circulating protector across calls, and `opc.hasta`
  * stops it after that day so the player can decide something and the run can
  * continue with a changed plan. The arithmetic is identical either way.
+ */
+/**
+ * One day of a protocol, or thirty. Resumable: with `opc.estado` and
+ * `opc.hasta` it advances exactly one day and hands the state back.
+ *
+ * The day, in order, so that a change lands in the right place:
+ *
+ *   1 · the glass            what was mixed, and what fraction reaches each slot
+ *   2 · the hour loop        doses enter, concentrations decay, the daily peak
+ *                            of each organ is tracked (that peak is the harm)
+ *   3 · once a day
+ *       a · organ load       the peak, raised to CARGA_EXP
+ *       b · maintenance      what it costs to hold what is already changed
+ *       c · recovery         what the organs get back overnight
+ *       d · the properties   signal → magnitude, capped by material, by the
+ *                            blood that feeds it and by the bone under it
+ *       e · symptoms         which appear behind the load, not with it
+ *       f · crisis & death   when an organ runs out of reserve
+ *       g · the day's entry  pushed onto s.historia for the report to read
+ *
+ * Everything the report says later is read off what this writes: s.etapa,
+ * s.auc (with anotar), s.detalle, s.carga and s.historia.
  */
 export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
   total = total||30;
@@ -113,7 +135,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
       let sostener=0;
       for(const [key,v] of Object.entries(s.etapa)){
         if(!v) continue;
-        sostener += Math.pow(Math.abs(v),MANT_EXP) * PIEZA[SLOT[key.split("|")[0]].k].esc;
+        sostener += Math.pow(Math.abs(v),MANT_EXP) * PIEZA[SLOT[slotDe(key)].k].esc;
       }
       if(sostener>0){
         const costo = sostener*MANTENER*s.fragil;
@@ -205,7 +227,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             const cruza = Math.floor(Math.abs(et)) !== Math.floor(Math.abs(ant))
               || Math.sign(et) !== Math.sign(ant);
             log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et, cruza,
-              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${pct(pr.k,et)}.`+
+              t:`${nombreSlot(sl.id)}: ${nomProp(pr.k)} ${pct(pr.k,et)}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
         }
@@ -229,7 +251,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         if(niv>ant){
           s.sint[clave]=ant+1;
           const plantilla=(SINT_PROP[prop]||{})[etapa>0?"mas":"menos"];
-          if(plantilla) refiere.push({id, t:plantilla[ant].replace("{p}", nombreSlot(id).toLowerCase())});
+          if(plantilla) refiere.push({id, t:plantilla[ant].replace("{p}", nomPieza(id))});
         }
       }
       for(const rx of activo.rx)
@@ -275,7 +297,7 @@ export function visibleDesde(id, prop){
   return Math.max(1, Math.ceil(3.2 - v*2.6));
 }
 const desviosDe = s => Object.entries(s.etapa).filter(([,v])=>Math.abs(v)>=MEDIBLE)
-  .map(([k,v])=>{ const [id,prop]=k.split("|"); return {id,prop,etapa:v}; });
+  .map(([k,v])=>{ const [id,prop]=partes(k); return {id,prop,etapa:v}; });
 
 /** True when a resumable run still has days left in it. */
 export const quedaTratamiento = (opc,total) => !!opc && opc.estado.hora < (total||30)*24;

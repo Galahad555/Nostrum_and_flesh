@@ -122,7 +122,7 @@ export function renderPlata(){
   $("#s-plata").innerHTML=`
   <div class="card"><h3>Saldo <span>${fCorta(G.fecha)}</span></h3><div>
     <div class="saldo ${G.caja<0?"rojo":""}">${fmt(G.caja)}</div>
-    <div class="kv"><span>Compromiso mensual</span><b>${fmt(mes)}</b></div>
+    ${kv(`Compromiso mensual`,`${fmt(mes)}`)}
     <div class="kv"><span>Meses que aguanta</span><b>${G.caja<=0?"ninguno"
       :Math.floor(G.caja/mes)+" y monedas"}</b></div>
     <div class="leyenda">Alquiler y sueldos se debitan el día 1. No hay aviso previo y no hay prórroga.</div>

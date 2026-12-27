@@ -55,7 +55,7 @@ export function filaRx(claves, vaso){
 /** What a reagent moves, as a chip: the axis and which way. */
 export function ejesTxt(r){
   if(!r.ejes) return `<span class="mec">${r.mec==="vehiculo"?"vehículo":r.mec}</span>`;
-  return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${PROP[p].n.toLowerCase()}</span>`).join("");
+  return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${nomProp(p)}</span>`).join("");
 }
 
 export function familia(mec,titulo,para){
@@ -76,28 +76,28 @@ export function fichaRx(k){
   return `<div class="det">
     <p class="nota">${esc(r.nota)}</p>
     ${r.ejes?`<div class="kv"><span>Mueve</span><b>${r.ejes.map(([p,d,w])=>
-      `${PROP[p].n.toLowerCase()} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>
+      `${nomProp(p)} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>
       ${r.ejes.filter(([p])=>tieneProp(G.guia,p)).map(([p])=>{
         const v=rendimiento(k,G.guia,p);
-        return `<div class="kv"><span>En ${esc(cortoSlot(G.guia).toLowerCase())}, ${PROP[p].n.toLowerCase()}</span>
+        return `<div class="kv"><span>En ${esc(nomCorto(G.guia))}, ${nomProp(p)}</span>
           <b class="${v<0?'baja':'sube'}">${v>0?"+":"−"}${Math.abs(v).toFixed(1)}<span class="u">UR por DP</span></b></div>`}).join("")}`
     :r.mec==="andamio"||r.mec==="potenciador"
-      ? `<div class="kv"><span>Función</span><b>${r.mec==="vehiculo"?"vehículo":r.mec}</b></div>
-         <div class="kv"><span>En ${esc(cortoSlot(G.guia).toLowerCase())}</span><b>${
+      ? `${kv(`Función`,`${r.mec==="vehiculo"?"vehículo":r.mec}`)}
+         <div class="kv"><span>En ${esc(nomCorto(G.guia))}</span><b>${
          r.mec==="potenciador" ? "×"+multDe(rendimiento(k,G.guia)).toFixed(2)
          : rendimiento(k,G.guia).toFixed(1)+' <span class="u">UR de material por DP</span>'}</b></div>`
-      : `<div class="kv"><span>Función</span><b>${r.mec==="vehiculo"?"vehículo":r.mec}</b></div>`}
+      : `${kv(`Función`,`${r.mec==="vehiculo"?"vehículo":r.mec}`)}`}
     ${tej.length?`<div class="kv"><span>Llega a</span><b>${tej.map(([t,v])=>
       `${NOMBRE_TEJ[t]} ${v.toFixed(2)}`).join(" · ")}</b></div>`:""}
-    <div class="kv"><span>${g("potencia","Potencia")}</span><b>${r.pot}</b></div>
-    <div class="kv"><span>${g("vm","Vida media")}</span><b>${r.vm} h</b></div>
-    <div class="kv"><span>${g("lip","Lipofilia")}</span><b>${r.lip.toFixed(2)}</b></div>
-    <div class="kv"><span>${g("ph","Ventana de pH")}</span><b>${r.ph[0]} a ${r.ph[1]}</b></div>
+    ${kv(`${g("potencia","Potencia")}`,`${r.pot}`)}
+    ${kv(`${g("vm","Vida media")}`,`${r.vm} h`)}
+    ${kv(`${g("lip","Lipofilia")}`,`${r.lip.toFixed(2)}`)}
+    ${kv(`${g("ph","Ventana de pH")}`,`${r.ph[0]} a ${r.ph[1]}`)}
     <div class="kv"><span>${g("pureza","Pureza del lote")}</span><b>${purezaReal(k).toFixed(3)}${
       purezaDe(k)?' <span class="u">purificado</span>':""}</b></div>
     <div class="kv"><span>${g("carga","Castiga")}</span><b>${Object.keys(r.carga||{}).length
       ? Object.entries(r.carga).map(([o,v])=>`${NOMBRE_ORG[o]} ${v}`).join(" · ") : "nada"}</b></div>
-    <div class="kv"><span>Precio</span><b>${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span></b></div></div>`;
+    ${kv(`Precio`,`${fmt(r.precio*ESCALA_PRECIO)}<span class="u">por DP</span>`)}</div>`;
 }
 
 /* ---------- elegir la pieza ---------- */
@@ -147,13 +147,13 @@ export function dosimetria(){
   for(const o of ORGANOS) s.reserva[o]=1e9;
   const guia=(G.usaGuia||VIAS[G.via].loc>0)?G.guia:null;
   tratar(s,G.partes,G.ph,G.via,diasDosis(),G.dosis,guia,G.usaGuia?0.9:0,duracion(),{pureza:G.purificado});
-  return Object.keys(s.detalle).filter(k=>k.split("|")[0]===G.guia && Math.abs(s.detalle[k].pide)>=1)
+  return Object.keys(s.detalle).filter(k=>slotDe(k)===G.guia && Math.abs(s.detalle[k].pide)>=1)
     .map(k=>balance(k,s.detalle[k],s.etapa[k]||0)).sort((a,b)=>b.pide-a.pide);
 }
 export function tarjetaDosimetria(){
   const bs=dosimetria();
   return `<div class="card" id="dosimetria"><h3>Cuánto le llega <span>${esc(cortoSlot(G.guia))}</span></h3><div>
-    ${bs.length?bs.map(b=>`<div class="kv"><span>${g("senal","Señal")} de ${PROP[b.prop].n.toLowerCase()} ${b.dir>0?"↑":"↓"}</span>
+    ${bs.length?bs.map(b=>`<div class="kv"><span>${g("senal","Señal")} de ${nomProp(b.prop)} ${b.dir>0?"↑":"↓"}</span>
         <b class="n-senal">${b.pide.toFixed(0)}<span class="u">UR</span></b></div>
       ${b.usa?`<div class="kv"><span>${g("andamio","Andamio")}</span><b class="n-andamio">${b.material.toFixed(0)}<span class="u">UR</span></b></div>
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
@@ -162,7 +162,7 @@ export function tarjetaDosimetria(){
           b.et?` <span class="u">${pct(b.prop,b.et)}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
     <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada tramo está en el vademécum.
-      <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
+      <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nomPieza(G.guia))}</span></div>
   </div></div>`;
 }
 
@@ -174,10 +174,10 @@ export function tarjetaProyeccion(){
   const tope=Math.abs(p[0][1]);
   return `<div class="card"><h3>Hacia dónde apunta <span>reparto relativo</span></h3><div>
     <div class="leyenda" style="margin:0 0 5px">A dónde va la dosis y en qué sentido empuja, no cuánto va a lograr.</div>
-    ${p.slice(0,4).map(([k,v])=>{const [id,prop]=k.split("|");
+    ${p.slice(0,4).map(([k,v])=>{const [id,prop]=partes(k);
       return `<div class="pr">
         <span class="pr-n">${esc(cortoSlot(id))}</span>
-        <span class="pr-p ${v>0?'sube':'baja'}">${v>0?"↑":"↓"} ${PROP[prop].n.toLowerCase()}</span>
+        <span class="pr-p ${v>0?'sube':'baja'}">${v>0?"↑":"↓"} ${nomProp(prop)}</span>
         <span class="pr-b"><i class="${v>0?'sube':'baja'}"
           style="width:${Math.round(Math.abs(v)/tope*100)}%"></i></span></div>`}).join("")}
     ${p.length>4?`<div class="leyenda">y ${p.length-4} más, todos por debajo de eso.</div>`:""}
@@ -268,7 +268,7 @@ function pasoProbar(){
   <div class="card"><h3>En cultivo <span>${G.sandbox?"":`${libreBancada()} de ${G.bancadas} libres`}</span></h3><div>
     <button class="go" onclick="lanzar(true)" ${trabaC?"disabled":""}>${trabaC||
       (G.sandbox?"Probar en cultivo":`Probar · ${fmt(costoSeco())} · ${DIAS_SECO} días`)}</button>
-    <div class="leyenda">${g("seco","Un cultivo")} de ${esc(nombreSlot(G.guia).toLowerCase())}. ${tiene("cultivos")
+    <div class="leyenda">${g("seco","Un cultivo")} de ${esc(nomPieza(G.guia))}. ${tiene("cultivos")
       ? "El chip de tu técnico también estima la carga de los órganos."
       : "No muestra la carga de los órganos ni qué más se toca."}</div>
   </div></div>
@@ -370,8 +370,8 @@ export function tarjetaBarrido(){
     ${b?`<table class="cmp"><tr><th>${BARRIDOS[b.par].n} ${BARRIDOS[b.par].u}</th>
         <th>resultado</th><th>carga</th></tr>
       ${b.filas.map(f=>`<tr><td>${f.v}</td>
-        <td>${f.des.length?f.des.slice(0,2).map(d=>cortoSlot(d.id).toLowerCase()+" "+
-          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+pct(d.prop,d.etapa)).join(", ")
+        <td>${f.des.length?f.des.slice(0,2).map(d=>nomCorto(d.id)+" "+
+          nomProp(d.prop).slice(0,4)+" "+pct(d.prop,d.etapa)).join(", ")
           +(f.des.length>2?" +"+(f.des.length-2):""):"—"}</td>
         <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
       </table>`:""}
@@ -389,103 +389,3 @@ export function tarjetaBarrido(){
  * comparison. Whatever comes out is what the catalogue reports, so the
  * figure cannot drift away from what the game does.
  */
-const CACHE_REND = new Map();
-export function rendimiento(k, id, prop){
-  const clave = k+"|"+id+"|"+(prop||"");
-  if(CACHE_REND.has(clave)) return CACHE_REND.get(clave);
-  const r = CAT[k];
-  const s = nuevoSujeto("CALCULO", 30, true);
-  tratar(s, {[k]:1}, (r.ph[0]+r.ph[1])/2, "local", [0], 1, id, 0.9, 30, {});
-  const v = r.mec==="andamio"     ? (s.auc[id+"|and"]||0)
-          : r.mec==="potenciador" ? (s.auc[id+"|pot"]||0)
-          : (s.auc[id+"|"+prop]||0);
-  CACHE_REND.set(clave, v);
-  return v;
-}
-/** The multiplier a potentiator reaches at that exposure. */
-export const multDe = auc => 1 + POT_MAX*(1-Math.exp(-auc/POT_ESCALA));
-
-export function alcanzan(id, prop){
-  const out={act:[],mat:[],amp:[]};
-  for(const [k,r] of Object.entries(CAT)){
-    if(r.mec==="activo"){
-      if(!r.ejes.some(e=>e[0]===prop)) continue;
-      const v=rendimiento(k,id,prop);
-      if(Math.abs(v)>0.05) out.act.push([k,r,v]);
-    } else if(r.mec==="andamio" && NECESITA_ANDAMIO(prop,1)){
-      const v=rendimiento(k,id);
-      if(v>0.05) out.mat.push([k,r,v]);
-    } else if(r.mec==="potenciador"){
-      const v=rendimiento(k,id);
-      if(v>0.05) out.amp.push([k,r,v]);
-    }
-  }
-  out.act.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2]));
-  out.mat.sort((a,b)=>b[2]-a[2]); out.amp.sort((a,b)=>b[2]-a[2]);
-  return out;
-}
-
-export function verPieza(id){
-  const p=PIEZA[SLOT[id].k];
-  const props=PROPIEDADES.filter(pr=>tieneProp(id,pr.k));
-  abrirHoja(nombreSlot(id), `
-    <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
-      .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
-      ${p.med?`<div class="kv"><span>Mide</span><b>${enReal(id,"tamano",0).antes} ${p.med[2]} <span class="u">${p.med[0]}</span></b></div>`:""}
-      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal</b></div>
-      <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
-    ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
-      <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
-      <div class="vd" onclick="verEje('${id}','${pr.k}')">
-        <b>${nombreSlot(id)} · ${pr.n.toLowerCase()}</b>
-        <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`,
-    "verVademecum()");
-}
-export function verEje(id, prop){
-  const {act,mat,amp}=alcanzan(id,prop);
-  const pr=PROP[prop];
-  const u=(t,arr,como)=>arr.length?`<p class="lbl" style="margin:10px 0 3px">${t}</p>`+
-    arr.slice(0,8).map(([k,r,v])=>{
-      const et=como==="eje" ? etapaDe(v*ETAPA_REF, id, prop) : 0;
-      const txt = como==="amp" ? "×"+multDe(v).toFixed(2)
-        : como==="mat" ? Math.abs(v).toFixed(1)+" UR"
-        : (v>0?"↑":"↓")+" "+Math.abs(v).toFixed(1)+" UR";
-      return `<div class="rend">
-        <span>${esc(r.n)}</span>
-        <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
-        ${como==="eje"?`<i>${et?`${pct(prop,et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
-      </div>`}).join(""):"";
-  abrirHoja(`${nombreSlot(id)} · ${pr.n.toLowerCase()}`, `
-    <p style="margin:0 0 9px">${esc(pr.d)}</p>
-    <div class="det">
-      <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
-      <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
-      <div class="kv"><span>Señal para ${[1,2,3,4].map(n=>pct(prop,n)).join(" · ")}</span><b>${UMBRAL.map(u=>
-        Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")} …<span class="u">UR</span></b></div>
-      <div class="kv"><span>Un ${pct(prop,1)} es</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
-      <div class="kv"><span>Hasta dónde</span><b>no hay tope: lo frena el cuerpo</b></div>
-      <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
-      <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
-      <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
-        ? "nunca, solo en un análisis" : "desde "+pct(prop,visibleDesde(id,prop))}</b></div>
-      ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span><b>hace falta andamio</b></div>`:""}
-    </div>
-    ${u("Lo mueven",act,"eje")}${NECESITA_ANDAMIO(prop,1)?u("Material",mat,"mat"):""}${u("Lo amplifican",amp,"amp")}
-    <div class="leyenda">Cada número es lo que rinde <b>una dosis estándar del reactivo solo</b>,
-      inyectada acá con guía y al pH que más le conviene. Sale de correr el motor, no de una tabla:
-      es exactamente lo que va a pasar. En una mezcla real rinde menos, porque la dosis se reparte
-      entre todo lo que haya en el vaso.</div>`,
-    `verPieza('${id}')`);
-}
-export function verVademecum(){
-  const grupos={};
-  for(const sl of SLOTS) (grupos[PIEZA[sl.k].gr]=grupos[PIEZA[sl.k].gr]||[]).push(sl);
-  abrirHoja("Vademécum", `<p style="margin:0 0 10px">Cada pieza del cuerpo con las propiedades que
-    tiene. Todas suben y todas bajan. Tocá una para ver con qué se mueve.</p>`+
-    Object.entries(grupos).map(([gr,sls])=>`
-      <p class="lbl" style="margin:10px 0 4px">${esc(gr)}</p>
-      ${sls.map(sl=>`<div class="vd" onclick="verPieza('${sl.id}')">
-        <b>${esc(nombreSlot(sl.id))}</b>
-        <i>${PROPIEDADES.filter(p=>tieneProp(sl.id,p.k)).map(p=>p.n.toLowerCase()).join(" · ")}</i>
-      </div>`).join("")}`).join(""));
-}

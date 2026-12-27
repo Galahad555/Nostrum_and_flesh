@@ -116,9 +116,10 @@ through `gastar()` / `ingresar()` so the ledger stays true.
 
 ```
 src/
-  data/      body.js (parts, properties, slots) · reagents.js (53, with af/ejes)
-             physique.js (the body a subject arrives with) · jobs.js (120 jobs)
-             tissues.js · routes.js · symptoms.js · glossary.js
+  data/      body.js (parts, properties, slots, how a magnitude is read)
+             reagents.js (53, with af/ejes) · physique.js (the body a subject
+             arrives with) · jobs.js (120 jobs) · tissues.js · routes.js
+             symptoms.js · glossary.js
   engine/    compound.js (mixing, pH) · distribution.js (dosimetry)
              subject.js · simulate.js (the resumable loop) · constants.js
   game/      runs.js (parallel runs, the calendar) · mail.js (correo + ledger)
@@ -126,13 +127,34 @@ src/
              staff.js · subjects.js · qualities.js · formulas.js · storage.js
              difficulty.js (what a job's level and fee are read off)
              report.js (the log as a story, signal/scaffold balance, causes)
-  ui/        shell.html · styles.css · common.js · home.js (PDA, correo, cuenta,
-             pruebas) · case.js · bench.js · monitor.js · office.js
+  ui/        shell.html · styles.css · common.js (kv/card/leyenda/solapas, the
+             shapes every screen is built from) · home.js (PDA, correo, cuenta,
+             pruebas) · case.js (encargos) · office.js (sujetos, plantel)
+             bench.js (the four steps of the Mesa) · vademecum.js (what a
+             reagent does to a part) · monitor.js (the report's shell and tabs)
+             figure.js (the body drawn) · balance.js (why a number is that number)
 tests/       engine.test.js · campaign.test.js · runs.test.js
-tools/       clickthrough.py (real taps) · screens.py (dev/screens/*.png)
+tools/       clickthrough.py (real taps) · domsnap.py (every screen's HTML,
+             kept and diffed) · screens.py (dev/screens/*.png)
 dev/         design doc, decisions, screenshots — see dev/README.md
 build.mjs    concatenates src/ into dist/index.html. Zero dependencies.
 ```
+
+### Where do I change…
+
+| …this | …goes here |
+|---|---|
+| what a part is, measures or is made of | `data/body.js` (`PIEZAS`) + a row in `SIGUE` (`data/physique.js`) |
+| how a magnitude is written for the player | `pct` / `lee` in `data/body.js`, nowhere else |
+| what a reagent does | `data/reagents.js` (`af` and `ejes` only — never an effect) |
+| a new job, or what a level means | `data/jobs.js` + `docs/missions.md`; the level comes from `game/difficulty.js` |
+| what a client can demand | `CL` in `game/clauses.js` (and nothing else: `plano`/`revivir` already handle saving) |
+| the body a subject arrives with | `data/physique.js` |
+| the arithmetic of a day | `engine/simulate.js`, which opens with a map of the day's phases |
+| what the Registro says | `relato()` in `game/report.js` |
+| why a number is what it is | `game/report.js` (`balance`, `causas`) and `ui/balance.js` to show it |
+| a row, a card, a note on any screen | `kv` / `card` / `leyenda` in `ui/common.js` |
+| the shell, the dock, the sheets | `ui/common.js` + `ui/shell.html` + `ui/styles.css` |
 
 **There is no bundler and no package to install.** `build.mjs` strips module
 syntax and concatenates files in the `ORDER` array; every top-level name shares
@@ -148,8 +170,16 @@ npm test                                      # 59 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
 python3 tools/clickthrough.py                 # 32 real-tap checks, at 375 px
+python3 tools/domsnap.py comparar             # 21 screens, HTML diffed byte for byte
 python3 tools/screens.py                      # refresh dev/screens/
 ```
+
+`domsnap.py` is the net for refactors: it renders every screen from one fixed,
+seeded game and compares the HTML against `dev/checks/dom/`. Moving code
+around should leave all 21 identical — if a screen changes, it says which and
+shows the diff. When a change is *meant* to alter what is on screen, read the
+diff, then `python3 tools/domsnap.py guardar` to accept it, and commit the new
+snapshots with the change.
 
 Then publish the artifact (`mcp__claude-artifacts__publish_files` with
 `dist/index.html`, the slug above, and the current `base_version`) and push
@@ -186,6 +216,13 @@ EOF
   `$$` silently becomes `$` and collides with `common.js`'s `$`.
 - **One scope.** Two files can each declare `et` or `tej` or `desvios` and both
   work as modules, then break the bundle. Run the collision scan.
+- **A (slot, property) key is `partes` / `slotDe` / `propDe` / `clave`** in
+  `body.js`. Nothing else should know that it is `"mano:d|fuerza"`, and
+  `nomPieza` / `nomCorto` / `nomProp` give the names as they are said out loud.
+- **Don't rewrite markup with a regex.** A pass over the 58 hand-written `kv`
+  rows looked mechanical and silently produced `${kv(\`…</span>` inside four
+  files; the bundle still built and the page died at load. Convert only what is
+  unambiguous, run `node --check` on the bundle, and diff with `domsnap.py`.
 - **CSS uppercases headings**, so `inner_text` in the click-through returns
   `BIENVENIDO`. Compare lowercase.
 - **A sheet that refills itself detaches the node you clicked**, so

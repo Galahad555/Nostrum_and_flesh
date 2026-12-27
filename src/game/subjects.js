@@ -12,7 +12,7 @@
 
 import { nuevoSujeto } from '../engine/subject.js';
 import { ORGANOS, cero } from '../data/tissues.js';
-import { PROP, PIEZAS, nombreSlot, pct, enReal } from '../data/body.js';
+import { PROP, PIEZAS, nombreSlot, pct, enReal , nomPieza, nomProp, slotDe} from '../data/body.js';
 import { ANTEC, fisicoEnPalabras } from '../data/physique.js';
 import { desvios } from '../engine/subject.js';
 
@@ -51,7 +51,7 @@ export function rango(valor, info){
 
 /** What has already been done to them, as short lines. */
 export const rasgosDe = s => desvios(s).map(d=>
-  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${pct(d.prop,d.etapa)}`);
+  `${nomPieza(d.id)} ${nomProp(d.prop)} ${pct(d.prop,d.etapa)}`);
 
 /** A bigger liver and kidney filter more, so the subject takes more next time. */
 export function bonoReserva(s){
@@ -164,16 +164,16 @@ export function verMedidas(cod){
  */
 export function recortarCultivo(s){
   for(const k of Object.keys(s.etapa))
-    if(k.split("|")[0] !== s.cultivo) delete s.etapa[k];
+    if(slotDe(k) !== s.cultivo) delete s.etapa[k];
   for(const k of Object.keys(s.detalle||{}))
-    if(k.split("|")[0] !== s.cultivo) delete s.detalle[k];
+    if(slotDe(k) !== s.cultivo) delete s.detalle[k];
   for(const k of Object.keys(s.fuente||{}))
-    if(k.split("|")[0] !== s.cultivo) delete s.fuente[k];
+    if(slotDe(k) !== s.cultivo) delete s.fuente[k];
   for(const h of s.historia){
     for(const k of Object.keys(h.etapa))
-      if(k.split("|")[0] !== s.cultivo) delete h.etapa[k];
+      if(slotDe(k) !== s.cultivo) delete h.etapa[k];
     for(const k of Object.keys(h.medidas||{}))
-      if(k.split("|")[0] !== s.cultivo) delete h.medidas[k];
+      if(slotDe(k) !== s.cultivo) delete h.medidas[k];
     h.slots = (h.slots||[]).filter(id=>id===s.cultivo);
     if(!s.chip){
       h.carga = cero(); h.dano = cero(); h.crisis = [];

@@ -187,3 +187,22 @@ separate parts. Doing the bank first would have meant writing every job against
 on the hands, ten on the feet, teeth as a single part. The side effect is that
 54 slots break any list that assumes a handful, which is why the Registro and
 the report's preview now group a family that moved together.
+
+### A net before a refactor
+
+The owner: a change that simple should not take an hour. He was right, and the
+reason was not the model — it was that one idea (how a magnitude is written)
+lived inline in eleven files.
+
+Before moving anything, `tools/domsnap.py` was written: it renders twenty-one
+screens from one seeded game and keeps the HTML. A refactor that changes a
+single character of what the player sees fails it. With that in place the
+tidying was safe to do in one sitting, and every step was checked against it.
+
+What changed: the `"slot|prop"` key is decoded in one place instead of
+thirty-two; part and property names come from three helpers instead of eighty
+inline `toLowerCase()` calls; `kv`/`card`/`leyenda` exist for new screens; the
+two 500-line UI files are five files of under 400; and CLAUDE.md has a table
+that answers "where do I change X". The engine's `tratar` was left where it
+is, with a map of the day's phases at the top: it is the model's heart and the
+tests cannot prove a rewrite of it is free.

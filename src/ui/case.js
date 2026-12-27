@@ -34,7 +34,7 @@ export function renderExp(){
     ${c.pagaFallo?`<div class="kv"><span>Si no cumple, pagan el informe</span>
       <b>${fmt(Math.round(c.pago*0.35/5000)*5000)}</b></div>`:""}
     <button class="go" style="margin-top:9px" onclick="${pedido?`G.guia='${id}';`:""}G.paso='donde';ir('s-banco')">Formular para este encargo ▶</button>
-    ${pedido?`<button class="gh" onclick="verEje('${id}','${prop}')">Qué mueve ${PROP[prop].n.toLowerCase()} de ${esc(cortoSlot(id).toLowerCase())}</button>`:""}
+    ${pedido?`<button class="gh" onclick="verEje('${id}','${prop}')">Qué mueve ${nomProp(prop)} de ${esc(nomCorto(id))}</button>`:""}
   </div></div>
   ${ayudas()}`;
   pintarBarra();
@@ -91,7 +91,7 @@ export function renderLibre(){
       sola y volvé a correr.</div>
   </div></div>
   <div class="card"><h3>Sujeto de prueba</h3><div>
-    <div class="kv"><span>Corriendo sobre</span><b>${s?s.cod:"sujeto patrón (todo al medio)"}</b></div>
+    ${kv(`Corriendo sobre`,`${s?s.cod:"sujeto patrón (todo al medio)"}`)}
     <div class="leyenda" style="margin:4px 0 8px">El patrón no tiene variación: sirve para comparar
       dos protocolos sin que la suerte del sujeto ensucie la diferencia.</div>
     <button class="gh" onclick="G.sujetoSel=null;renderExp();renderBanco()">Usar el patrón</button>
@@ -148,10 +148,10 @@ export function verEscala(){
     cambio. Pasado cierto punto no alcanzan los protectores y el sujeto no llega a fin de mes.</p>
     <p style="margin:0 0 7px">El signo dice para qué lado: <b>+</b> más, <b>-</b> menos. Y cuánto se corrió
     de lo normal es lo que decide si se le nota:</p>
-    <div class="kv"><span>6%</span><b>solo aparece en un análisis</b></div>
-    <div class="kv"><span>12%</span><b>un médico lo mide</b></div>
-    <div class="kv"><span>18%</span><b>se nota si se presta atención</b></div>
-    <div class="kv"><span>24% o más</span><b>se ve de lejos</b></div>
+    ${kv(`6%`,`solo aparece en un análisis`)}
+    ${kv(`12%`,`un médico lo mide`)}
+    ${kv(`18%`,`se nota si se presta atención`)}
+    ${kv(`24% o más`,`se ve de lejos`)}
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }

@@ -48,6 +48,9 @@ export const ORDER = [
   'src/ui/home.js',
   'src/ui/case.js',
   'src/ui/bench.js',
+  'src/ui/vademecum.js',
+  'src/ui/figure.js',
+  'src/ui/balance.js',
   'src/ui/monitor.js',
   'src/ui/office.js',
 ];
