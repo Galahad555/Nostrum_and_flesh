@@ -11,7 +11,7 @@
 
 import { ORGANOS, NOMBRE_ORG, cero } from '../data/tissues.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, fraccion, tieneProp,
-         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO, sigEt, MEDIBLE } from '../data/body.js';
+         etapaDe, medida, nombreSlot, NECESITA_ANDAMIO, pct, MEDIBLE } from '../data/body.js';
 import { VIAS } from '../data/routes.js';
 import { SINT_ORG, SINT_PROP, SINT_RX } from '../data/symptoms.js';
 import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA,
@@ -205,7 +205,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             const cruza = Math.floor(Math.abs(et)) !== Math.floor(Math.abs(ant))
               || Math.sign(et) !== Math.sign(ant);
             log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et, cruza,
-              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${sigEt(et)}.`+
+              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${pct(pr.k,et)}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
         }

@@ -159,9 +159,9 @@ export function tarjetaDosimetria(){
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
           b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
       ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et?enReal(b.id,b.prop,b.et).cambio:"nada"}${
-          b.et?` <span class="u">${sigEt(b.et)}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
+          b.et?` <span class="u">${pct(b.prop,b.et)}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
-    <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
+    <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada tramo está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
   </div></div>`;
 }
@@ -371,7 +371,7 @@ export function tarjetaBarrido(){
         <th>resultado</th><th>carga</th></tr>
       ${b.filas.map(f=>`<tr><td>${f.v}</td>
         <td>${f.des.length?f.des.slice(0,2).map(d=>cortoSlot(d.id).toLowerCase()+" "+
-          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+(d.etapa>0?"+":"")+d.etapa).join(", ")
+          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+pct(d.prop,d.etapa)).join(", ")
           +(f.des.length>2?" +"+(f.des.length-2):""):"—"}</td>
         <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
       </table>`:""}
@@ -432,7 +432,7 @@ export function verPieza(id){
     <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
       .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
       ${p.med?`<div class="kv"><span>Mide</span><b>${enReal(id,"tamano",0).antes} ${p.med[2]} <span class="u">${p.med[0]}</span></b></div>`:""}
-      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
+      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal</b></div>
       <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
     ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
       <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
@@ -453,21 +453,21 @@ export function verEje(id, prop){
       return `<div class="rend">
         <span>${esc(r.n)}</span>
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
-        ${como==="eje"?`<i>${et?`${sigEt(et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
+        ${como==="eje"?`<i>${et?`${pct(prop,et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
       </div>`}).join(""):"";
   abrirHoja(`${nombreSlot(id)} · ${pr.n.toLowerCase()}`, `
     <p style="margin:0 0 9px">${esc(pr.d)}</p>
     <div class="det">
       <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
       <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
-      <div class="kv"><span>Señal por paso</span><b>${UMBRAL.map(u=>
+      <div class="kv"><span>Señal para ${[1,2,3,4].map(n=>pct(prop,n)).join(" · ")}</span><b>${UMBRAL.map(u=>
         Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")} …<span class="u">UR</span></b></div>
-      <div class="kv"><span>Cada paso cambia</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
+      <div class="kv"><span>Un ${pct(prop,1)} es</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
       <div class="kv"><span>Hasta dónde</span><b>no hay tope: lo frena el cuerpo</b></div>
       <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
       <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
       <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
-        ? "nunca, solo en un análisis" : "etapa ±"+visibleDesde(id,prop)}</b></div>
+        ? "nunca, solo en un análisis" : "desde "+pct(prop,visibleDesde(id,prop))}</b></div>
       ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span><b>hace falta andamio</b></div>`:""}
     </div>
     ${u("Lo mueven",act,"eje")}${NECESITA_ANDAMIO(prop,1)?u("Material",mat,"mat"):""}${u("Lo amplifican",amp,"amp")}

@@ -54,14 +54,14 @@ export const PIEZAS = [
  {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90, med:["ancho",11.0,"cm"]},
  {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25, med:["largo fuera de la boca",4.5,"cm"]},
  {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60, med:["diámetro",24.0,"mm"]},
- {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
+ {k:"craneo",     n:"Cráneo",       gr:"Cabeza", masc:1, tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
  /* Los dientes van como una pieza sola: treinta y dos piezas separadas serian
     treinta y dos slots para una diferencia que nadie pide todavia. */
- {k:"dientes",    n:"Dientes",      gr:"Cabeza", tej:{oseo:.78,dermico:.22}, esc:.28, vis:.85, med:["alto de los incisivos",10.5,"mm"]},
+ {k:"dientes",    n:"Dientes",      gr:"Cabeza", masc:1, pl:1, tej:{oseo:.78,dermico:.22}, esc:.28, vis:.85, med:["alto de los incisivos",10.5,"mm"]},
 
- {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
+ {k:"cuello",     n:"Cuello",       gr:"Tronco", masc:1, tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
  {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60, med:["contorno",96.0,"cm"]},
- {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65, med:["contorno",85.0,"cm"]},
+ {k:"abdomen",    n:"Abdomen",      gr:"Tronco", masc:1, tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65, med:["contorno",85.0,"cm"]},
  {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20, med:["largo de espalda",45.0,"cm"]},
 
  {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80, med:["contorno",32.0,"cm"]},
@@ -86,13 +86,13 @@ export const PIEZAS = [
  {k:"dedo5",      n:"Dedo chico",   c:"5º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.58,oseo:.42}, esc:.040, vis:.12, med:["largo",2.3,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
- {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
- {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0, med:["largo por ecografía",12.0,"cm"]},
- {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0, med:["largo por ecografía",15.0,"cm"]},
+ {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, masc:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, masc:1, tej:{muscular:1}, esc:.80, vis:0, med:["largo por ecografía",12.0,"cm"]},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, masc:1, tej:{visceral:1}, esc:1.00, vis:0, med:["largo por ecografía",15.0,"cm"]},
  {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0, med:["largo por ecografía",11.0,"cm"]},
  {k:"medula",     n:"Médula ósea", c:"Médula",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
- {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
- {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
+ {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, masc:1, tej:{nervioso:1}, esc:1.20, vis:0},
+ {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, masc:1, tej:{vascular:1}, esc:1.30, vis:.20}
 ];
 export const PIEZA = Object.fromEntries(PIEZAS.map(p=>[p.k,p]));
 
@@ -185,14 +185,35 @@ export function etapaDe(valor, id, prop){
   // below a hundredth there is only floating-point noise, and a save to bloat
   return e<0.01 ? 0 : dir*Math.round(e*100)/100;
 }
-/** The magnitude as it is written on screen: one decimal, signed. */
-export const sigEt = e => (e>0?"+":e<0?"−":"") + Math.abs(e).toFixed(1);
+/**
+ * What the player reads instead of a magnitude.
+ *
+ * The magnitude is an internal number — "pasos" — and after the ceiling came
+ * off there was no reason for anybody to learn it: what a part measures, and
+ * how far that is from normal, says everything the step said and in units a
+ * person already has. `pct` is the share of normal, which every property has;
+ * `lee` is the reading itself, in centimetres where the part has a ruler.
+ */
+/** "del" / "de la" / "de los": the gender the side names already needed. */
+export const art = id => { const p = PIEZA[SLOT[id].k];
+  return p.pl ? (p.masc ? "de los " : "de las ") : (p.masc ? "del " : "de la "); };
+export const elArt = id => { const p = PIEZA[SLOT[id].k];
+  return p.pl ? (p.masc ? "los " : "las ") : (p.masc ? "el " : "la "); };
+/** The measurement's name on its own: "largo fuera de la boca" is how a tongue
+ *  is measured, but a sentence only needs the first word of it. */
+export const comoSeMide = n => n.split(/ (?:de|fuera|por) /)[0];
+
+export const pct = (prop, e) => { const c = Math.round(PROP[prop].paso*e);
+  return (c>0?"+":c<0?"-":"") + Math.abs(c) + "%"; };
+
+export const lee = (id, prop, e, s) => { const r = enReal(id, prop, e, s);
+  return r.u ? `${r.ahora}\u00a0${r.u}` : pct(prop, e); };
 
 /** Plain-language name for a state, built rather than written down. */
 export function describir(id, prop, etapa){
   if(!etapa) return null;
   const p=PROP[prop];
-  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${sigEt(etapa)}`;
+  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${pct(prop, etapa)}`;
 }
 export const verbo = (prop,etapa) => etapa>0 ? PROP[prop].mas : PROP[prop].menos;
 

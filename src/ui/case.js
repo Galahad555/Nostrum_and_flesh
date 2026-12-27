@@ -121,7 +121,7 @@ export function comparador(){
   const etapas=x=>Object.values(x.etapa).reduce((m,v)=>m+Math.abs(v),0);
   return `<div class="card"><h3>Comparador <span>${esc(A.nombre)} vs actual</span></h3><div>
     <table class="cmp"><tr><th></th><th>ref</th><th>actual</th><th>dif</th></tr>
-      ${fil("Etapas logradas",etapas(A.s),B?etapas(B):null)}
+      ${fil("Cambio total logrado",etapas(A.s),B?etapas(B):null)}
       ${fil("Carga máxima (UTX)",pico(A.s),B?pico(B):null)}
       ${fil("Crisis",A.s.crisis.length,B?B.crisis.length:null)}
     </table>
@@ -136,21 +136,22 @@ export function fijarA(){
 }
 
 export function verEscala(){
-  abrirHoja("Cuánto se puede cambiar", `<p style="margin:0 0 7px">Lo que importa es la medida: la lengua
-    mide ${enReal("lengua","tamano",0).antes} cm y la dejás en ${enReal("lengua","tamano",2).ahora}, o en
-    ${enReal("lengua","tamano",-2).ahora}. Al lado de cada medida vas a ver un número con signo: es
-    cuántos <b>pasos</b> se movió, y un paso de tamaño es un 6% de lo que mide la pieza.</p>
+  abrirHoja("Cuánto se puede cambiar", `<p style="margin:0 0 7px">Todo se dice en lo que la pieza se mide:
+    la lengua del cuerpo de referencia mide ${enReal("lengua","tamano",0).antes} cm, y la dejás en
+    ${enReal("lengua","tamano",2).ahora} o en ${enReal("lengua","tamano",-2).ahora}. Al lado va el cambio en
+    porcentaje, que es lo que sirve para comparar una lengua con un dedo o con la fuerza de un brazo.
+    Lo que no tiene centímetros —fuerza, dureza, sensibilidad— se lee directamente en porcentaje.</p>
     <p style="margin:0 0 7px"><b>No hay un máximo.</b> Nada en el cuerpo dice que una lengua no pueda
     medir el doble. Lo que frena es el cuerpo: hace falta material para construir, sangre para
     alimentarlo, hueso que lo sostenga, y cada día que una pieza está lejos de su medida normal los
     órganos pagan por mantenerla ahí. Cuanto más lejos, más caro, y más rápido de lo que crece el
     cambio. Pasado cierto punto no alcanzan los protectores y el sujeto no llega a fin de mes.</p>
-    <p style="margin:0 0 7px">El signo dice para qué lado: <b>+</b> es más grande, <b>−</b> es más chico.
-    Y cuántos pasos se movió una pieza es lo que decide si se le nota:</p>
-    <div class="kv"><span>1 paso</span><b>solo aparece en un análisis</b></div>
-    <div class="kv"><span>2 pasos</span><b>un médico lo mide</b></div>
-    <div class="kv"><span>3 pasos</span><b>se nota si se presta atención</b></div>
-    <div class="kv"><span>4 pasos o más</span><b>se ve de lejos</b></div>
+    <p style="margin:0 0 7px">El signo dice para qué lado: <b>+</b> más, <b>-</b> menos. Y cuánto se corrió
+    de lo normal es lo que decide si se le nota:</p>
+    <div class="kv"><span>6%</span><b>solo aparece en un análisis</b></div>
+    <div class="kv"><span>12%</span><b>un médico lo mide</b></div>
+    <div class="kv"><span>18%</span><b>se nota si se presta atención</b></div>
+    <div class="kv"><span>24% o más</span><b>se ve de lejos</b></div>
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }

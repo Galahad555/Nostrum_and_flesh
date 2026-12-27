@@ -366,7 +366,9 @@ def _(p):
     assert p.evaluate("document.querySelector('#sheet .pan').classList.contains('mas')"), \
         "una hoja larga no avisa que sigue"
     cuerpo = p.inner_text("#sheet")
-    assert "±1" not in cuerpo and "paso" in cuerpo.lower(), "todavía dice ±1 sin decir de qué"
+    # the player reads measurements and percentages; "pasos" is an internal unit
+    assert "±1" not in cuerpo and "paso" not in cuerpo.lower(), "todavía habla de pasos"
+    assert "cm" in cuerpo and "%" in cuerpo, "la escala no habla ni en medidas ni en porcentaje"
     p.evaluate("() => { const c = document.querySelector('#sh-b'); c.scrollTop = c.scrollHeight; }")
     p.wait_for_timeout(200)
     assert not p.evaluate("document.querySelector('#sheet .pan').classList.contains('mas')"), \
@@ -604,7 +606,7 @@ def _(p):
     p.evaluate("""() => { const d = G.sujeto.historia[G.dia].detalle['indice:i|tamano']; d.porSenal = 1; renderInf(); }""")
     assert "Esto no cierra" in p.inner_text("#monitor"), "una contradicción pasó sin aviso"
     abrir(p, "s-exp"); p.locator("#s-exp button.gh", has_text="referencia").click(); p.wait_for_timeout(120)
-    assert "Etapas logradas" in p.inner_text("#s-exp"), "el comparador no anda"
+    assert "Cambio total logrado" in p.inner_text("#s-exp"), "el comparador no anda"
     p.evaluate("() => { G.formulas.unshift({...mezclaActual(), nombre: 'del laboratorio'}); guardar(); }")
     p.reload(); p.wait_for_selector("#s-inicio button.app")
     abrir(p, "s-ofi"); p.locator("#s-ofi .tb").nth(3).click()

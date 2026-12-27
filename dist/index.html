@@ -892,14 +892,14 @@ const PIEZAS = [
  {k:"mandibula",  n:"Mandíbula",    gr:"Cabeza", tej:{oseo:.55,cartilago:.35,dermico:.10}, esc:.80, vis:.90, med:["ancho",11.0,"cm"]},
  {k:"lengua",     n:"Lengua",       gr:"Cabeza", tej:{muscular:.85,nervioso:.15}, esc:.50, vis:.25, med:["largo fuera de la boca",4.5,"cm"]},
  {k:"ojo",        n:"Ojo",          gr:"Cabeza", par:1, masc:1, tej:{ocular:.80,nervioso:.20}, esc:.40, vis:.60, med:["diámetro",24.0,"mm"]},
- {k:"craneo",     n:"Cráneo",       gr:"Cabeza", tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
+ {k:"craneo",     n:"Cráneo",       gr:"Cabeza", masc:1, tej:{oseo:.90,cartilago:.10}, esc:1.30, vis:.50, med:["contorno",57.0,"cm"]},
  /* Los dientes van como una pieza sola: treinta y dos piezas separadas serian
     treinta y dos slots para una diferencia que nadie pide todavia. */
- {k:"dientes",    n:"Dientes",      gr:"Cabeza", tej:{oseo:.78,dermico:.22}, esc:.28, vis:.85, med:["alto de los incisivos",10.5,"mm"]},
+ {k:"dientes",    n:"Dientes",      gr:"Cabeza", masc:1, pl:1, tej:{oseo:.78,dermico:.22}, esc:.28, vis:.85, med:["alto de los incisivos",10.5,"mm"]},
 
- {k:"cuello",     n:"Cuello",       gr:"Tronco", tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
+ {k:"cuello",     n:"Cuello",       gr:"Tronco", masc:1, tej:{muscular:.45,oseo:.20,dermico:.35}, esc:.80, vis:.80, med:["contorno",37.0,"cm"]},
  {k:"torax",      n:"Caja torácica", c:"Tórax",gr:"Tronco", tej:{cartilago:.45,oseo:.30,muscular:.25}, esc:1.50, vis:.60, med:["contorno",96.0,"cm"]},
- {k:"abdomen",    n:"Abdomen",      gr:"Tronco", tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65, med:["contorno",85.0,"cm"]},
+ {k:"abdomen",    n:"Abdomen",      gr:"Tronco", masc:1, tej:{adiposo:.45,muscular:.40,dermico:.15}, esc:1.40, vis:.65, med:["contorno",85.0,"cm"]},
  {k:"columna",    n:"Columna",      gr:"Tronco", tej:{oseo:.55,cartilago:.45}, esc:1.20, vis:.20, med:["largo de espalda",45.0,"cm"]},
 
  {k:"brazo",      n:"Brazo",        gr:"Brazos", par:1, masc:1, tej:{muscular:.60,oseo:.25,dermico:.15}, esc:1.00, vis:.80, med:["contorno",32.0,"cm"]},
@@ -924,13 +924,13 @@ const PIEZAS = [
  {k:"dedo5",      n:"Dedo chico",   c:"5º dedo",  gr:"Dedos del pie", par:1, masc:1, tej:{cartilago:.58,oseo:.42}, esc:.040, vis:.12, med:["largo",2.3,"cm"]},
 
  {k:"piel",       n:"Piel",         gr:"Sistémico", sis:1, tej:{dermico:1}, esc:2.00, vis:1.00},
- {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
- {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, tej:{muscular:1}, esc:.80, vis:0, med:["largo por ecografía",12.0,"cm"]},
- {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, tej:{visceral:1}, esc:1.00, vis:0, med:["largo por ecografía",15.0,"cm"]},
+ {k:"grasa",      n:"Tejido adiposo", c:"Grasa",gr:"Sistémico", sis:1, masc:1, tej:{adiposo:1}, esc:1.60, vis:.55, med:["pliegue de piel",20.0,"mm"]},
+ {k:"corazon",    n:"Corazón",      gr:"Sistémico", sis:1, masc:1, tej:{muscular:1}, esc:.80, vis:0, med:["largo por ecografía",12.0,"cm"]},
+ {k:"higado",     n:"Hígado",       gr:"Sistémico", sis:1, masc:1, tej:{visceral:1}, esc:1.00, vis:0, med:["largo por ecografía",15.0,"cm"]},
  {k:"rinon",      n:"Riñón",        gr:"Sistémico", sis:1, par:1, masc:1, tej:{visceral:1}, esc:.70, vis:0, med:["largo por ecografía",11.0,"cm"]},
  {k:"medula",     n:"Médula ósea", c:"Médula",  gr:"Sistémico", sis:1, tej:{hematopoyetico:1}, esc:1.00, vis:0},
- {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, tej:{nervioso:1}, esc:1.20, vis:0},
- {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, tej:{vascular:1}, esc:1.30, vis:.20}
+ {k:"cerebro",    n:"Cerebro",      gr:"Sistémico", sis:1, masc:1, tej:{nervioso:1}, esc:1.20, vis:0},
+ {k:"vasos",      n:"Lecho capilar", c:"Capilares",gr:"Sistémico", sis:1, masc:1, tej:{vascular:1}, esc:1.30, vis:.20}
 ];
 const PIEZA = Object.fromEntries(PIEZAS.map(p=>[p.k,p]));
 
@@ -1023,14 +1023,33 @@ function etapaDe(valor, id, prop){
   // below a hundredth there is only floating-point noise, and a save to bloat
   return e<0.01 ? 0 : dir*Math.round(e*100)/100;
 }
-/** The magnitude as it is written on screen: one decimal, signed. */
-const sigEt = e => (e>0?"+":e<0?"−":"") + Math.abs(e).toFixed(1);
+/**
+ * What the player reads instead of a magnitude.
+ *
+ * The magnitude is an internal number — "pasos" — and after the ceiling came
+ * off there was no reason for anybody to learn it: what a part measures, and
+ * how far that is from normal, says everything the step said and in units a
+ * person already has. `pct` is the share of normal, which every property has;
+ * `lee` is the reading itself, in centimetres where the part has a ruler.
+ */
+/** "del" / "de la" / "de los": the gender the side names already needed. */
+const art = id => { const p = PIEZA[SLOT[id].k];
+  return p.pl ? (p.masc ? "de los " : "de las ") : (p.masc ? "del " : "de la "); };
+const elArt = id => { const p = PIEZA[SLOT[id].k];
+  return p.pl ? (p.masc ? "los " : "las ") : (p.masc ? "el " : "la "); };
+/** The measurement's name on its own: "largo fuera de la boca" is how a tongue
+ *  is measured, but a sentence only needs the first word of it. */
+const comoSeMide = n => n.split(/ (?:de|fuera|por) /)[0];
+const pct = (prop, e) => { const c = Math.round(PROP[prop].paso*e);
+  return (c>0?"+":c<0?"-":"") + Math.abs(c) + "%"; };
+const lee = (id, prop, e, s) => { const r = enReal(id, prop, e, s);
+  return r.u ? `${r.ahora}\u00a0${r.u}` : pct(prop, e); };
 
 /** Plain-language name for a state, built rather than written down. */
 function describir(id, prop, etapa){
   if(!etapa) return null;
   const p=PROP[prop];
-  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${sigEt(etapa)}`;
+  return `${nombreSlot(id)}: ${p.n.toLowerCase()} ${pct(prop, etapa)}`;
 }
 const verbo = (prop,etapa) => etapa>0 ? PROP[prop].mas : PROP[prop].menos;
 
@@ -1558,7 +1577,7 @@ const GLOS = {
  DP:["DP · dosis patrón","La unidad de cantidad administrada. 1 DP es la dosis de referencia del laboratorio para un reactivo. Cuando ponés un reactivo en 1,2 estás poniendo 1,2 dosis patrón de ese reactivo, y el multiplicador de la pauta escala todo el conjunto."],
  seco:["Ensayo en cultivo","Una muestra de una sola pieza en un biorreactor que corre acelerado: los 30 días de tejido que ves pasan en 2 de calendario, y por eso sale una fracción de lo que cuesta tratar a una persona. Repetilo todas las veces que quieras. Lo que no te puede decir es lo que no está en el plato: ni qué le hace la dosis al resto del cuerpo, ni qué le cuesta a los órganos, porque un cultivo no tiene hígado. Un técnico de cultivos monta un chip perfundido con módulos de órgano en miniatura, y ahí sí estima la carga. Y el tejido no es nadie en particular: una persona con sensibilidad alta o reserva baja se va a desviar de lo que viste acá."],
  banco:["Banco de síntesis","La pantalla donde armás el compuesto: elegís reactivos y sus cantidades, el pH al que los mezclás, por dónde se administra y cómo se reparte en el tiempo."],
- etapa:["Pasos","Cuánto se movió una pieza respecto de su medida normal, con signo y con decimales: <b>+2,4</b> es dos pasos y pico para arriba. Un paso de tamaño es un 6% de lo que mide la pieza. <b>No hay máximo</b>: lo que frena es el material, la sangre, el hueso y lo que cuesta sostenerlo. Como referencia: <b>1</b> solo se ve en una radiografía · <b>2</b> un médico lo mide · <b>3</b> se nota si prestás atención · <b>4</b> se ve de lejos."],
+ etapa:["Cuánto cambió","Lo que se movió una pieza respecto de cómo venía, siempre en lo que esa pieza se mide: un largo en centímetros, lo demás en porcentaje de lo normal. <b>No hay máximo</b>: lo que frena es el material, la sangre, el hueso y lo que cuesta sostenerlo. Cuánto se nota depende de la pieza, pero como referencia: <b>6%</b> solo aparece en un análisis · <b>12%</b> un médico lo mide · <b>18%</b> se nota si prestás atención · <b>24%</b> o más se ve de lejos."],
  exposicion:["Exposición acumulada","La cantidad total de señal que recibió una región del cuerpo a lo largo del tratamiento. Es lo que hace avanzar las etapas. Se acumula: diez dosis chicas suman casi lo mismo que una grande."],
  carga:["Carga orgánica","Cuánto castigaste cada órgano, de 0 a 100. Sube con el <b>pico</b> de concentración, no con el total: una dosis grande de golpe hace mucho más daño que la misma cantidad repartida. Baja sola con los días. Si pasa de 100, el órgano falla."],
  reserva:["Reserva","Lo que cada órgano aguanta antes de fallar. Arranca en 100. Si la carga la supera hay una crisis; con dos órganos en crisis el sujeto no se recupera."],
@@ -1584,14 +1603,14 @@ const GLOS = {
  eje:["Eje","La propiedad que un reactivo mueve y en qué dirección. Alargar y acortar son el mismo eje con el signo cambiado, así que el mismo motor hace las dos cosas."],
  notoriedad:["Notoriedad","Cuánto se le nota encima al sujeto. Sale de sumar cada desvío por lo visible que sea esa pieza: lo mismo en la nariz pesa mucho más que en la columna."],
  cualidad:["Cualidad","Las cinco lecturas de cuerpo entero: fuerza, destreza, movilidad, resistencia y notoriedad. No se pueden tocar directamente, salen de lo que les hiciste a las piezas."],
- escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse una etapa. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
+ escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse lo mismo que otra. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
  pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se paga igual y no hace nada. Un químico de síntesis puede subirla al 99,5%."],
  prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
  expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
  potenciador:["Potenciador","Amplifica a sus compañeros de mezcla sin aportar dirección propia. Barato y peligroso."],
  proyeccion:["Proyección","Lo que el laboratorio calcula <i>antes</i> de aplicar nada, a partir de la mezcla y la pauta. Tiene margen de error: la pureza de los lotes y el sujeto concreto mueven el resultado real."],
  Eritrocitosis:["Eritrocitosis","Aumento de glóbulos rojos. El sujeto transporta más oxígeno, que es lo que querés para altura o buceo. El costo es que la sangre se vuelve más espesa y cuesta más bombearla. Es uno de los pocos cambios que se revierten solos al suspender el tratamiento."],
- "Falanges alargadas":["Falanges alargadas","Los huesos de los dedos se alargan. En etapa 2 es un par de milímetros que solo se ven midiendo; en etapa 4 la mano cambia de forma visiblemente. Es permanente."],
+ "Falanges alargadas":["Falanges alargadas","Los huesos de los dedos se alargan. Un 12% es un par de milímetros que solo se ven midiendo; en etapa 4 la mano cambia de forma visiblemente. Es permanente."],
  "Caja torácica engrosada":["Caja torácica engrosada","Las costillas y el cartílago costal se refuerzan y el tórax gana volumen. Sirve para presión y frío. Se nota desde etapa 2."],
  "Prominencia mandibular":["Prominencia mandibular","La mandíbula crece hacia adelante. Casi nunca lo pide nadie: aparece como efecto colateral cuando usás un regulador de cartílago sin apuntarlo. <b>Se nota desde la etapa 1</b>, así que arruina cualquier contrato que exija discreción."],
  "Piel engrosada":["Piel engrosada","La dermis gana espesor y resistencia. Aguanta calor, abrasión y químicos. No necesita andamio óseo pero sí colágeno para que quede bien."],
@@ -1610,7 +1629,7 @@ const GLOS = {
  eje:["Eje","La propiedad que un reactivo mueve y en qué dirección. Alargar y acortar son el mismo eje con el signo cambiado, así que el mismo motor hace las dos cosas."],
  notoriedad:["Notoriedad","Cuánto se le nota encima al sujeto. Sale de sumar cada desvío por lo visible que sea esa pieza: lo mismo en la nariz pesa mucho más que en la columna."],
  cualidad:["Cualidad","Las cinco lecturas de cuerpo entero: fuerza, destreza, movilidad, resistencia y notoriedad. No se pueden tocar directamente, salen de lo que les hiciste a las piezas."],
- escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse una etapa. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
+ escala:["Escala de la pieza","Cuánta señal necesita una pieza para moverse lo mismo que otra. Una nariz se mueve con la mitad que un muslo, porque hay mucho menos que cambiar."],
  pureza:["Pureza del lote","Qué fracción de lo que comprás es realmente el compuesto. Lo que falta se paga igual y no hace nada. Un químico de síntesis puede subirla al 99,5%."],
  prestigio:["Prestigio","Lo que los clientes creen que sabés hacer. Sube al entregar, baja al fallar o al rechazar un encargo sin una administrativa que lo maneje. Abre los niveles de contrato: el nivel IV no se lo dan a un laboratorio nuevo."],
  expediente:["Expediente","El calor que juntaste: sujetos muertos, rasgos visibles que nadie pidió, gente sin documentación entrando al laboratorio. Alto, trae inspecciones y clientes que dejan de llamar. Un gestor sabe archivarlo."],
@@ -2055,7 +2074,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             const cruza = Math.floor(Math.abs(et)) !== Math.floor(Math.abs(ant))
               || Math.sign(et) !== Math.sign(ant);
             log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et, cruza,
-              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${sigEt(et)}.`+
+              t:`${nombreSlot(sl.id)}: ${PROP[pr.k].n.toLowerCase()} ${pct(pr.k,et)}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
         }
@@ -2344,16 +2363,21 @@ const TOL_OBJ = 0.35;
 const banda = (id,prop,e) => { const a=enReal(id,prop,e), b=enReal(id,prop,e+TOL_OBJ);
   const d=Math.abs(parseFloat(b.ahora)-parseFloat(a.ahora));
   return d>=0.05 ? `±${d.toFixed(prop==="tamano"?1:0)}${a.u?"\u00a0"+a.u:""}` : null; };
-const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`
-  // a size is asked for in what it measures, not only in stages
-  + (prop==="tamano" ? ` (${enReal(id,prop,e).cambio})` : "");
+/**
+ * How a client says what they want. Nobody asks for "+2": they ask for a
+ * finger of six and a half centimetres, or for a tenth more strength. A size
+ * is quoted against the reference body, because that is the body a contract
+ * is written in; the check then reads it on whoever is on the table.
+ */
+const firma = (id,prop,e) => prop==="tamano"
+  ? `el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nombreSlot(id).toLowerCase()} a ${lee(id,prop,e)} (${pct(prop,e)})`
+  : `la ${PROP[prop].n.toLowerCase()} ${art(id)}${nombreSlot(id).toLowerCase()} un ${pct(prop,Math.abs(e)).replace("+","")}`;
 const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
    txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)}${
-         prop==="tamano"?` · ${enReal(id,prop,v,s).ahora} ${enReal(id,prop,v,s).u}`:""} (pedían ${sig(e)}${
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${lee(id,prop,v,s)} (pedían ${lee(id,prop,e)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  /**
@@ -2364,19 +2388,21 @@ const CL = {
   * different magnitude on a long finger than on a short one.
   */
  minimoReal:(id,prop,v)=>({tipo:"minimo", slot:id, prop, cm:v,
-   txt:`${v>0?"Agrandar":"Achicar"} ${PROP[prop].n.toLowerCase()==="tamaño"?"":PROP[prop].n.toLowerCase()+" de "}${
-     nombreSlot(id).toLowerCase()} ${Math.abs(v)}\u00a0${enReal(id,prop,1).u} o más`,
+   txt:`${v>0?"Agrandar":"Achicar"} ${prop==="tamano" ? elArt(id)
+     : "la "+PROP[prop].n.toLowerCase()+" "+art(id)}${nombreSlot(id).toLowerCase()} ${
+     Math.abs(v)}\u00a0${enReal(id,prop,1).u} o más`,
    chk:s=>{const r=enReal(id,prop,etC(s,id,prop),s);
      const d=+(parseFloat(r.ahora)-parseFloat(r.antes)).toFixed(2);
      return [(v>0 ? d>=v : d<=v) ? 1:0,
        `${nombreSlot(id)}: ${r.antes} → ${r.ahora} ${r.u} (pedían ${v>0?"+":"−"}${Math.abs(v)} o más)`]}}),
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
-   txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
-           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos${prop==="tamano"?` (${enReal(id,prop,e).cambio})`:""}`,
+   txt:e>0 ? (prop==="tamano" ? `Llevar ${firma(id,prop,e)} o más` : `Subir ${firma(id,prop,e)} o más`)
+           : prop==="tamano" ? `Bajar el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nombreSlot(id).toLowerCase()} a ${lee(id,prop,e)} (${pct(prop,e)}) o menos`
+           : `Bajar la ${PROP[prop].n.toLowerCase()} ${art(id)}${nombreSlot(id).toLowerCase()} un ${pct(prop,Math.abs(e)).replace("+","")} o más`,
    chk:s=>{const v=etC(s,id,prop);
      return [(e>0 ? v>=e : v<=e) ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${e>0?"≥":"≤"} ${sig(e)})`]}}),
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e)})`]}}),
 
  exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
    txt:`No tocar ninguna otra parte del cuerpo`,
@@ -2438,7 +2464,7 @@ function revivir(c){
 const TIPO_CL = {objetivo:"objetivo", minimo:"mínimo", prohibicion:"prohibido",
   estetica:"aspecto", integridad:"salud", plazo:"plazo"};
 
-const sig = sigEt;
+
 const nombreCual = k => (CUALIDADES.find(c=>c.k===k)||{n:k}).n.toLowerCase();
 
 /** The parts and properties a contract actually asks about. */
@@ -3295,8 +3321,9 @@ function detectar(s, T){
     if(umbral<=4 && Math.abs(d.etapa)>=MEDIBLE && Math.abs(d.etapa)<umbral){
       visto["col:"+key]=1;
       return {k:"colateral",
-        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${sigEt(d.etapa)}`,
-        d:`Nadie lo pidió. Se nota a simple vista desde ±${umbral}, y va en ${Math.abs(d.etapa).toFixed(1)}.`,
+        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${pct(d.prop,d.etapa)}`,
+        d:`Nadie lo pidió. En esta pieza se empieza a ver a simple vista desde ${
+          pct(d.prop,umbral)}, y va en ${pct(d.prop,Math.abs(d.etapa))}.`,
         op:[
           {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo logrado."},
           {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}
@@ -3597,7 +3624,7 @@ function rango(valor, info){
 
 /** What has already been done to them, as short lines. */
 const rasgosDe = s => desvios(s).map(d=>
-  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${sigEt(d.etapa)}`);
+  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${pct(d.prop,d.etapa)}`);
 
 /** A bigger liver and kidney filter more, so the subject takes more next time. */
 function bonoReserva(s){
@@ -3695,7 +3722,7 @@ function verMedidas(cod){
       y el vademécum.</p>
     <table class="izq alcance"><tr><th>Pieza</th><th>Mide</th><th>vs. ref.</th></tr>
       ${PIEZAS.filter(p=>p.med).map(fila).join("")}</table>
-    <div class="leyenda">Un encargo que pide dos pasos de tamaño pide un 12% de <b>esta</b> pieza,
+    <div class="leyenda">Un encargo que pide un 12% más de tamaño pide un 12% de <b>esta</b> pieza,
       así que en centímetros cada sujeto da un número distinto.</div>`);
 }
 
@@ -4014,8 +4041,9 @@ function balance(key, d, et){
   if(usa) limites.push({k:"andamio", n:"Andamio", d:`${material.toFixed(0)} UR`,
     v:d.porAndamio===undefined ? etapaDe(dir*material,id,prop) : d.porAndamio});
   if(d.general!==undefined) limites.push({k:"riego", n:"Sangre", v:Math.max(0,d.general+d.propia+HOLGURA),
-    d:tieneProp(id,"irrigacion") ? `capilares ${signo(d.general)} · propia ${signo(d.propia)}` : `capilares ${signo(d.general)}`});
-  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,d.dur+HOLGURA), d:`dureza ${signo(d.dur)}`});
+    d:tieneProp(id,"irrigacion") ? `capilares ${pct("irrigacion",d.general)} · propia ${pct("irrigacion",d.propia)}`
+      : `capilares ${pct("irrigacion",d.general)}`});
+  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,d.dur+HOLGURA), d:`dureza ${pct("dureza",d.dur)}`});
   const piso=Math.min(...limites.map(l=>Math.abs(l.v)));
   return {id, prop, dir, et, pide, usa,
     limites, piso, manda:limites.filter(l=>Math.abs(l.v)===piso).map(l=>l.k),
@@ -4055,10 +4083,10 @@ function origenAndamio(s, id){
 /** What is braking a part, in one sentence with its numbers. */
 function frase(b){
   const l=b.limites.find(x=>x.k===b.tope); if(!l) return "";
-  const pz=nombreSlot(b.id).toLowerCase(), quiere=signo(b.conTodo);
+  const pz=nombreSlot(b.id).toLowerCase(), quiere=lee(b.id,b.prop,b.conTodo);
   return b.tope==="riego"
-    ? `La sangre frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
-    : `El hueso frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
+    ? `La sangre frenó ${pz} en ${lee(b.id,b.prop,b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
+    : `El hueso frenó ${pz} en ${lee(b.id,b.prop,b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
 }
 
 /** The scaffolds of a formula that actually reach a part. */
@@ -4105,7 +4133,7 @@ function ajustar(f, b){
   return out;
 }
 const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
-const signo = sigEt;
+/* the player never reads a magnitude: a size is centimetres, the rest is a share */
 
 /** "de 4.5 a 5.0 cm" for a size, "+36%" for the rest. */
 const conReal = (id,prop,v,s) => { const r=enReal(id,prop,v,s);
@@ -4152,7 +4180,7 @@ function relato(s, pieza, termino){
     const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
   for(const ls of dias.values())
     va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et,s).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
+        `${Math.abs(l.et)>=MEDIBLE?(l.prop==="tamano"?`${enReal(l.id,l.prop,l.et,s).cambio} (${pct(l.prop,l.et)})`:pct(l.prop,l.et)):"vuelve a lo normal"}`).join(", ")}`+
       `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
@@ -4174,7 +4202,7 @@ function relato(s, pieza, termino){
   for(const b of cuentas) if(b.tope && !viejo) va(ult,"hallazgo",frase(b));
   for(const b of cortos)
     va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
-      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${signo(b.conTodo)}.`);
+      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${lee(b.id,b.prop,b.conTodo)}.`);
 
   /* organs: when each one starts to complain, and the worst it got */
   const org={};
@@ -4205,7 +4233,7 @@ function relato(s, pieza, termino){
         const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
         items.push({mag:Math.abs(v),
           t:`${grupo.length>1 ? g.split("|")[0].toLowerCase() : cortoSlot(id).toLowerCase()} ${
-            PROP[prop].n.toLowerCase()} ${signo(v)}${grupo.length>1?` y hasta ${signo(grupo[grupo.length-1][1])}`:""}${
+            PROP[prop].n.toLowerCase()} ${pct(prop,v)}${grupo.length>1?` y hasta ${pct(prop,grupo[grupo.length-1][1])}`:""}${
             c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`});
       }
     }
@@ -4217,7 +4245,7 @@ function relato(s, pieza, termino){
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
       .map(([k,v])=>{ const [id,prop]=k.split("|");
-        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v,s)})`; });
+        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+pct(prop,v)+` (${conReal(id,prop,v,s)})`; });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
         (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
@@ -4271,7 +4299,7 @@ function resumenCambios(s, n){
     || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
   const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+
-    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : sigEt(d.etapa));
+    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : pct(d.prop,d.etapa));
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }
@@ -4817,7 +4845,7 @@ function comparador(){
   const etapas=x=>Object.values(x.etapa).reduce((m,v)=>m+Math.abs(v),0);
   return `<div class="card"><h3>Comparador <span>${esc(A.nombre)} vs actual</span></h3><div>
     <table class="cmp"><tr><th></th><th>ref</th><th>actual</th><th>dif</th></tr>
-      ${fil("Etapas logradas",etapas(A.s),B?etapas(B):null)}
+      ${fil("Cambio total logrado",etapas(A.s),B?etapas(B):null)}
       ${fil("Carga máxima (UTX)",pico(A.s),B?pico(B):null)}
       ${fil("Crisis",A.s.crisis.length,B?B.crisis.length:null)}
     </table>
@@ -4831,21 +4859,22 @@ function fijarA(){
   renderExp();
 }
 function verEscala(){
-  abrirHoja("Cuánto se puede cambiar", `<p style="margin:0 0 7px">Lo que importa es la medida: la lengua
-    mide ${enReal("lengua","tamano",0).antes} cm y la dejás en ${enReal("lengua","tamano",2).ahora}, o en
-    ${enReal("lengua","tamano",-2).ahora}. Al lado de cada medida vas a ver un número con signo: es
-    cuántos <b>pasos</b> se movió, y un paso de tamaño es un 6% de lo que mide la pieza.</p>
+  abrirHoja("Cuánto se puede cambiar", `<p style="margin:0 0 7px">Todo se dice en lo que la pieza se mide:
+    la lengua del cuerpo de referencia mide ${enReal("lengua","tamano",0).antes} cm, y la dejás en
+    ${enReal("lengua","tamano",2).ahora} o en ${enReal("lengua","tamano",-2).ahora}. Al lado va el cambio en
+    porcentaje, que es lo que sirve para comparar una lengua con un dedo o con la fuerza de un brazo.
+    Lo que no tiene centímetros —fuerza, dureza, sensibilidad— se lee directamente en porcentaje.</p>
     <p style="margin:0 0 7px"><b>No hay un máximo.</b> Nada en el cuerpo dice que una lengua no pueda
     medir el doble. Lo que frena es el cuerpo: hace falta material para construir, sangre para
     alimentarlo, hueso que lo sostenga, y cada día que una pieza está lejos de su medida normal los
     órganos pagan por mantenerla ahí. Cuanto más lejos, más caro, y más rápido de lo que crece el
     cambio. Pasado cierto punto no alcanzan los protectores y el sujeto no llega a fin de mes.</p>
-    <p style="margin:0 0 7px">El signo dice para qué lado: <b>+</b> es más grande, <b>−</b> es más chico.
-    Y cuántos pasos se movió una pieza es lo que decide si se le nota:</p>
-    <div class="kv"><span>1 paso</span><b>solo aparece en un análisis</b></div>
-    <div class="kv"><span>2 pasos</span><b>un médico lo mide</b></div>
-    <div class="kv"><span>3 pasos</span><b>se nota si se presta atención</b></div>
-    <div class="kv"><span>4 pasos o más</span><b>se ve de lejos</b></div>
+    <p style="margin:0 0 7px">El signo dice para qué lado: <b>+</b> más, <b>-</b> menos. Y cuánto se corrió
+    de lo normal es lo que decide si se le nota:</p>
+    <div class="kv"><span>6%</span><b>solo aparece en un análisis</b></div>
+    <div class="kv"><span>12%</span><b>un médico lo mide</b></div>
+    <div class="kv"><span>18%</span><b>se nota si se presta atención</b></div>
+    <div class="kv"><span>24% o más</span><b>se ve de lejos</b></div>
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }
@@ -5018,9 +5047,9 @@ function tarjetaDosimetria(){
         <div class="kv"><span>El andamio cubre</span><b class="${b.cubre<0.93?"baja":"sube"}">${Math.floor(b.cubre*100)}%${
           b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`:""}
       ${G.sandbox?`<div class="kv"><span>Llegaría a</span><b>${b.et?enReal(b.id,b.prop,b.et).cambio:"nada"}${
-          b.et?` <span class="u">${sigEt(b.et)}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
+          b.et?` <span class="u">${pct(b.prop,b.et)}</span>`:""}</b></div>${tablaLimites(b)}`:""}`).join("")
       :`<div class="nada">A esta pieza no le llega ninguna señal.</div>`}
-    <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada etapa está en el vademécum.
+    <div class="leyenda">Total de todas las tomas en un sujeto promedio. Cuántos UR pide cada tramo está en el vademécum.
       <span class="g" onclick="verPieza('${G.guia}')">Ver ${esc(nombreSlot(G.guia).toLowerCase())}</span></div>
   </div></div>`;
 }
@@ -5229,7 +5258,7 @@ function tarjetaBarrido(){
         <th>resultado</th><th>carga</th></tr>
       ${b.filas.map(f=>`<tr><td>${f.v}</td>
         <td>${f.des.length?f.des.slice(0,2).map(d=>cortoSlot(d.id).toLowerCase()+" "+
-          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+(d.etapa>0?"+":"")+d.etapa).join(", ")
+          PROP[d.prop].n.toLowerCase().slice(0,4)+" "+pct(d.prop,d.etapa)).join(", ")
           +(f.des.length>2?" +"+(f.des.length-2):""):"—"}</td>
         <td class="${f.crisis?'up':''}">${f.carga.toFixed(0)}${f.vivo?"":" ✕"}</td></tr>`).join("")}
       </table>`:""}
@@ -5288,7 +5317,7 @@ function verPieza(id){
     <div class="det"><div class="kv"><span>Hecha de</span><b>${Object.entries(p.tej)
       .sort((a,b)=>b[1]-a[1]).map(([t,v])=>`${NOMBRE_TEJ[t]} ${Math.round(v*100)}%`).join(" · ")}</b></div>
       ${p.med?`<div class="kv"><span>Mide</span><b>${enReal(id,"tamano",0).antes} ${p.med[2]} <span class="u">${p.med[0]}</span></b></div>`:""}
-      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal por etapa</b></div>
+      <div class="kv"><span>Escala</span><b>×${p.esc.toFixed(2)} de señal</b></div>
       <div class="kv"><span>Qué tan visible es</span><b>${Math.round(p.vis*100)}%</b></div></div>
     ${props.map(pr=>`<p class="lbl" style="margin:11px 0 3px">${pr.n}</p>
       <div style="font-size:11px;color:var(--dim);margin-bottom:4px">${esc(pr.d)}</div>
@@ -5309,21 +5338,21 @@ function verEje(id, prop){
       return `<div class="rend">
         <span>${esc(r.n)}</span>
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
-        ${como==="eje"?`<i>${et?`${sigEt(et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
+        ${como==="eje"?`<i>${et?`${pct(prop,et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
       </div>`}).join(""):"";
   abrirHoja(`${nombreSlot(id)} · ${pr.n.toLowerCase()}`, `
     <p style="margin:0 0 9px">${esc(pr.d)}</p>
     <div class="det">
       <div class="kv"><span>Subir</span><b>${pr.mas}</b></div>
       <div class="kv"><span>Bajar</span><b>${pr.menos}</b></div>
-      <div class="kv"><span>Señal por paso</span><b>${UMBRAL.map(u=>
+      <div class="kv"><span>Señal para ${[1,2,3,4].map(n=>pct(prop,n)).join(" · ")}</span><b>${UMBRAL.map(u=>
         Math.round(u*PIEZA[SLOT[id].k].esc)).join(" · ")} …<span class="u">UR</span></b></div>
-      <div class="kv"><span>Cada paso cambia</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
+      <div class="kv"><span>Un ${pct(prop,1)} es</span><b>${enReal(id,prop,1).cambio.slice(1)}</b></div>
       <div class="kv"><span>Hasta dónde</span><b>no hay tope: lo frena el cuerpo</b></div>
       <div class="kv"><span>Bajarla cuesta</span><b>${Math.round(COSTO_BAJA[prop]*100)}% de eso</b></div>
       <div class="kv"><span>Al suspender</span><b>${pr.rev?"revierte sola":"es permanente"}</b></div>
       <div class="kv"><span>Se nota desde</span><b>${visibleDesde(id,prop)>4
-        ? "nunca, solo en un análisis" : "etapa ±"+visibleDesde(id,prop)}</b></div>
+        ? "nunca, solo en un análisis" : "desde "+pct(prop,visibleDesde(id,prop))}</b></div>
       ${NECESITA_ANDAMIO(prop,1)?`<div class="kv"><span>Para subirla</span><b>hace falta andamio</b></div>`:""}
     </div>
     ${u("Lo mueven",act,"eje")}${NECESITA_ANDAMIO(prop,1)?u("Material",mat,"mat"):""}${u("Lo amplifican",amp,"amp")}
@@ -5393,12 +5422,15 @@ const MAPA = {
 };
 
 /** The strongest deviation on a part, which is what the map colours by. */
+/** The furthest a slot has been moved, and on which axis, so a chip can say
+ *  it in that property's own percentage. */
 function picoSlot(h, id){
-  let m=0;
+  let m=0, cual=null;
   for(const pr of PROPIEDADES){
     const v=(h.etapa||{})[id+"|"+pr.k]||0;
-    if(Math.abs(v)>Math.abs(m)) m=v;
+    if(Math.abs(v)>Math.abs(m)){ m=v; cual=pr.k; }
   }
+  picoSlot.prop = cual;
   return m;
 }
 const colorEtapa = v => v===0 ? "#d9d4c4"
@@ -5408,14 +5440,14 @@ function mapa(h){
   const cuerpo = Object.entries(MAPA).map(([id,[x,y,w,ht,r]])=>{
     const v=picoSlot(h,id);
     return `<g style="cursor:pointer" onclick="verEnInforme('${id}')">
-      <title>${nombreSlot(id)}${v?" · "+sigEt(v):""}</title>
+      <title>${nombreSlot(id)}${v?" · "+PROP[picoSlot.prop].n.toLowerCase()+" "+pct(picoSlot.prop,v):""}</title>
       <rect x="${x}" y="${y}" width="${w}" height="${ht}" rx="${r}"
         fill="${colorEtapa(v)}" stroke="#2b2f3a" stroke-width="1"/></g>`;
   }).join("");
   const sis = SLOTS.filter(s=>PIEZA[s.k].sis).map(s=>{
     const v=picoSlot(h,s.id);
     return `<button class="sisb" style="background:${colorEtapa(v)}" onclick="verEnInforme('${s.id}')">
-      ${esc(cortoSlot(s.id))}${v?`<b>${sigEt(v)}</b>`:""}</button>`;
+      ${esc(cortoSlot(s.id))}${v?`<b>${pct(picoSlot.prop,v)}</b>`:""}</button>`;
   }).join("");
   return `<div class="figura"><svg viewBox="58 6 104 264">${cuerpo}</svg>
     <div class="sisrow"><p class="lbl">Por dentro</p>${sis}</div></div>`;
@@ -5438,7 +5470,7 @@ function tabCuerpo(s,h){
       const [id,prop]=k.split("|");
       const vis=Math.abs(v)>=visibleDesde(id,prop);
       return `<div class="kv" onclick="verCausa('${k}')"><span><span class="g">${esc(nombreSlot(id))}</span> · ${PROP[prop].n.toLowerCase()}</span>
-        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v,s).cambio} <span class="u">${et(v)}${vis?" · se ve":""}</span></b></div>`;
+        <b class="${v>0?'sube':'baja'}">${enReal(id,prop,v,s).cambio} <span class="u">${pct(prop,v)}${vis?" · se ve":""}</span></b></div>`;
     }).join("")
     :`<div class="empty" style="padding:12px">Todavía no se movió nada.</div>`}
   </div></div>`;
@@ -5446,7 +5478,8 @@ function tabCuerpo(s,h){
 
 /* ---------- medidas: el balance ---------- */
 const ur = v => `${v.toFixed(0)}<span class="u">UR</span>`;
-const et = sigEt;
+/** Every reading on this screen goes through here: measurement first. */
+const et = (v, prop, id) => prop ? lee(id||piezaVista(), prop, v, G.sujeto) : pct("tamano", v);
 
 /** Before, after and difference, in what a clinic would write down. */
 const medicion = (id,prop,v,s) => { const r=enReal(id,prop,v,s||G.sujeto);
@@ -5464,9 +5497,9 @@ function tarjetaBalance(b){
                b.faltaAndamio>0?`${b.faltaAndamio.toFixed(0)} UR de andamio`:""].filter(Boolean).join(" y ");
   const dice = b.tope==="riego" ? "Frenada por sangre: no le llega suficiente para crecer más."
     : b.tope==="hueso" ? "Frenada por hueso: no sostiene más tamaño."
-    : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo)}, pero el andamio solo alcanza para ${b.et?et(b.et):"quedarse en 0"}.`
+    : b.usa && Math.abs(b.conTodo)>Math.abs(b.et) ? `Hay señal para llegar a ${et(b.conTodo,b.prop,b.id)}, pero el andamio solo alcanza para ${b.et?et(b.et,b.prop,b.id):"quedarse en 0"}.`
     : "";
-  return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>${et(b.et)}</span></h3><div>
+  return `<div class="card balance"><h3>${esc(cortoSlot(b.id))} · ${nom} <span>${et(b.et,b.prop,b.id)}</span></h3><div>
     ${medicion(b.id,b.prop,b.et)}
     <div class="kv"><span>${g("senal","Señal recibida")}</span><b class="n-senal">${ur(b.pide)}</b></div>
     ${barra(b.pide,b.dir<0?"baja":"")}
@@ -5476,12 +5509,12 @@ function tarjetaBalance(b){
         b.falta>=1?` · faltan ${b.falta.toFixed(0)} UR`:""}</b></div>`
      :`<div class="leyenda" style="margin:0 0 5px">Este cambio no necesita andamio.</div>`}
     <div class="escalera">${b.escala.map(([n,u])=>`<div class="${Math.abs(b.et)>=Math.abs(n)?"on":""}">
-      <b>${et(n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n,G.sujeto).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
+      <b>${pct(b.prop,n)}</b>${u.toFixed(0)} UR<i>${enReal(b.id,b.prop,n,G.sujeto).cambio.replace("\u00a0cap/mm²","")}</i></div>`).join("")}</div>
     ${dice?`<div class="warn ${b.sig?"bad":""}">${dice}</div>`:""}
     ${tablaLimites(b)}
     ${causas(G.sujeto,b.id+"|"+b.prop,{pide:b.pide*b.dir}).length?`<div class="leyenda" style="margin:0 0 6px"><span class="g"
       onclick="verCausa('${b.id}|${b.prop}')">De dónde salió cada UR</span></div>`:""}
-    ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig)} faltan</span><b class="falta">${falta}</b></div>`:""}
+    ${b.sig&&!b.tope&&falta?`<div class="kv"><span>Para ${et(b.sig,b.prop,b.id)} faltan</span><b class="falta">${falta}</b></div>`:""}
     ${consejo(b)}
   </div></div>`;
 }
@@ -5503,15 +5536,15 @@ function tablaLimites(b){
     if(falta<=0) return "";
     const mia=k==="hueso"||tieneProp(b.id,"irrigacion"), prop=k==="hueso"?"dureza":"irrigacion";
     const con=alcanzan(mia?b.id:"vasos",prop).act.filter(([,,v])=>v>0).slice(0,3).map(([,r])=>r.n).join(", ");
-    return `Para ${et(b.sig)} hay que subir ${falta.toFixed(1)} de ${PROP[prop].n.toLowerCase()}${
+    return `Para ${et(b.sig,b.prop,b.id)} hay que subir ${falta.toFixed(1)} de ${PROP[prop].n.toLowerCase()}${
       mia?` en ${esc(nombreSlot(b.id).toLowerCase())}`:" en capilares, porque esta pieza no tiene vasos propios"}. Lo suben: ${esc(con)}.`; };
   return `<p class="lbl" style="margin:8px 0 2px">Qué la limita</p>
     <table class="izq limites">${b.limites.map(l=>`<tr class="${b.manda.includes(l.k)?"manda":""}">
-      <td>${l.n}</td><td>${l.d}</td><td>hasta ${et(l.v)}</td></tr>`).join("")}</table>
+      <td>${l.n}</td><td>${l.d}</td><td>hasta ${et(l.v*b.dir,b.prop,b.id)}</td></tr>`).join("")}</table>
     <div class="leyenda" style="margin:3px 0 6px">Manda el más bajo.
       ${b.sig?["riego","hueso"].filter(k=>b.manda.includes(k)).map(sube).join(" ")
         +(b.limites.some(l=>l.k==="riego")&&b.manda.includes("riego")?" La sangre es la suma de los capilares del cuerpo y la irrigación propia.":""):""}</div>
-    ${b.cierra?"":`<div class="warn bad"><b>Esto no cierra.</b> Los límites dan ${et(b.piso*b.dir)} y la pieza está en ${et(b.et)}.
+    ${b.cierra?"":`<div class="warn bad"><b>Esto no cierra.</b> Los límites dan ${et(b.piso*b.dir,b.prop,b.id)} y la pieza está en ${et(b.et,b.prop,b.id)}.
       Es un error del juego, no de tu fórmula.</div>`}`;
 }
 
@@ -5531,17 +5564,17 @@ function consejo(b){
     if(!d) return `<div class="leyenda"><b>${quienEs}:</b> está frenada por ${
       b.tope==="hueso"?"el hueso":"la sangre"}, y no hay con qué subir ${eje} desde esta mezcla.</div>`;
     return `<div class="consejo"><b>${quienEs}:</b> la dosis no es el problema: está frenada por ${
-        b.tope==="hueso"?"el hueso":"la sangre"}. Para pasar de ${et(b.et)} hay que subir ${eje}, y
+        b.tope==="hueso"?"el hueso":"la sangre"}. Para pasar de ${et(b.et,b.prop,b.id)} hay que subir ${eje}, y
       ${esc(CAT[d.suma].n.toLowerCase())} de ${(f.partes[d.suma]||0).toFixed(1)} a ${d.partes[d.suma].toFixed(1)} lo hace.
       <button class="gh" onclick="llevarDestrabe('${b.id}|${b.prop}')">Llevar a la Mesa con eso</button></div>`;
   }
   const a=ajustar(f,b), quienDice=quienEs;
-  if(!a) return `<div class="leyenda"><b>${quienDice}:</b> con esta mezcla no se llega a ${et(b.sig)}. Hace falta otra.</div>`;
+  if(!a) return `<div class="leyenda"><b>${quienDice}:</b> con esta mezcla no se llega a ${et(b.sig,b.prop,b.id)}. Hace falta otra.</div>`;
   const cambia=[a.dosis!==f.dosis?`dosis de ${f.dosis.toFixed(2)} a ${a.dosis.toFixed(2)} DP`:"",
     a.tomas!==f.tomas?`tomas de ${f.tomas} a ${a.tomas}`:"",
     ...Object.keys(a.partes).filter(k=>a.partes[k]!==f.partes[k])
       .map(k=>`${CAT[k].n.toLowerCase()} de ${f.partes[k].toFixed(1)} a ${a.partes[k].toFixed(1)}`)].filter(Boolean);
-  return `<div class="consejo"><b>${quienDice}:</b> para llegar a ${et(b.sig)}, ${esc(cambia.join(" y "))}.
+  return `<div class="consejo"><b>${quienDice}:</b> para llegar a ${et(b.sig,b.prop,b.id)}, ${esc(cambia.join(" y "))}.
       ${G.sujeto.cultivo?"":"Vale para este sujeto; otro puede responder distinto."}
     <button class="gh" onclick="llevarAjuste('${b.id}|${b.prop}')">Llevar a la Mesa con el ajuste</button></div>`;
 }
@@ -5574,7 +5607,7 @@ function verCausa(key){
   const d=(h.detalle||{})[key], nom=PROP[prop].n.toLowerCase(), p=PIEZA[SLOT[id].k];
   // sources are kept as they stand now; the day on screen may be an earlier one
   const cs=causas(s,key,d), and=origenAndamio(s,id), mia=buscadas(s,piezaVista()).has(id);
-  const titulo=`${nombreSlot(id)}: ${nom} ${et(v)}`;
+  const titulo=`${nombreSlot(id)}: ${nom} ${et(v,prop,id)}`;
   if(!cs.length) return abrirHoja(titulo, `<p style="margin:0 0 8px">Esta prueba es anterior a que el informe anotara de dónde venía cada cambio.</p>
     <button class="gh" onclick="verPieza('${id}')">Ver la pieza</button>`);
   const [rx]=cs[0], r=CAT[rx];
@@ -5592,7 +5625,7 @@ function verCausa(key){
       ${comun.map(t=>`${Math.round(p.tej[t]*100)}% ${NOMBRE_TEJ[t]}`).join(" y ")}. Lo que ${mia?"le das":"se escapa de donde apuntaste"}
       se reparte entre todo lo que esté hecho de lo mismo.</p>
     <p class="lbl" style="margin:11px 0 3px">${v?"Por qué se movió":"Por qué no se movió"}</p>
-    <p style="margin:0">Acá la primera etapa pide ${uno.toFixed(0)} UR${d?` y recibió ${Math.abs(d.pide===undefined?d.senal:d.pide).toFixed(0)}`:""}.
+    <p style="margin:0">Acá el primer ${pct(prop,1)} pide ${uno.toFixed(0)} UR${d?` y recibió ${Math.abs(d.pide===undefined?d.senal:d.pide).toFixed(0)}`:""}.
       ${uno<medio*0.9?`Es una pieza que cambia con poco: lo mismo en ${esc(nombreSlot(grande[0]).toLowerCase())} pide ${grande[1].toFixed(0)}.`
        :uno>medio*1.1?"Es una pieza que pide más que la mayoría.":"Es lo que pide la mayoría de las piezas."}</p>
     ${and.length&&NECESITA_ANDAMIO(prop,dir)?`<p class="lbl" style="margin:11px 0 3px">Andamio que recibió</p>${aportes(and)}`:""}
@@ -5610,18 +5643,18 @@ function verEnInforme(id){
   if(!ks.length) return verPieza(id);
   if(ks.length===1) return verCausa(ks[0]);
   abrirHoja(nombreSlot(id), ks.map(k=>`<div class="vd" onclick="verCausa('${k}')">
-    <b>${PROP[k.split("|")[1]].n} ${et(h.etapa[k]||0)}</b><i>Tocá para ver qué pasó</i></div>`).join(""));
+    <b>${PROP[k.split("|")[1]].n} ${et(h.etapa[k]||0,k.split("|")[1],id)}</b><i>Tocá para ver qué pasó</i></div>`).join(""));
 }
 
 /** Everything else the dose reached, even where nothing moved. */
-const filasOtras = (h, ks, fam) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Etapa</th></tr>
+const filasOtras = (h, ks, fam) => `<table class="izq alcance"><tr><th>Pieza</th><th>Señal</th><th>Andamio</th><th>Cambio</th></tr>
   ${ks.map((kk,i)=>{ const k=fam?kk.k:kk, [id,prop]=k.split("|"), d=h.detalle[k], v=h.etapa[k]||0, b=balance(k,d,v);
     const cab = fam&&kk.n ? `<span class="g">${esc(kk.n)}</span><i>${PROP[prop].n.toLowerCase()} · ${kk.c} piezas</i>`
       : `<span class="g">${esc(cortoSlot(id))}</span><i>${PROP[prop].n.toLowerCase()}</i>`;
     return `<tr onclick="verCausa('${k}')"><td>${cab}</td>
       <td>${(b?d.pide:d.senal).toFixed(0)}</td>
       <td class="${b&&b.usa&&b.cubre<0.93?"baja":""}">${b?(b.usa?b.material.toFixed(0):"no usa"):"—"}</td>
-      <td class="${v>0?"sube":v<0?"baja":""}">${et(v)}</td></tr>`; }).join("")}</table>`;
+      <td class="${v>0?"sube":v<0?"baja":""}">${pct(prop,v)}</td></tr>`; }).join("")}</table>`;
 /**
  * The preview of everything else the dose reached. Ten toes moving the same
  * way is one row, not ten: with 54 slots a systemic dose fills the first page
@@ -5657,7 +5690,7 @@ function tabPropiedades(s,h){
       raras.slice(0,4).map(b=>esc(cortoSlot(b.id).toLowerCase())+" "+PROP[b.prop].n.toLowerCase()).join(", ")}: es un error del juego.</div>`:""}
   ${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
       return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(k.split("|")[0]))} · ${PROP[k.split("|")[1]].n.toLowerCase()}
-        <span>${et(h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
+        <span>${pct(k.split("|")[1],h.etapa[k]||0)}</span></h3><div><div class="kv"><span>Señal útil</span><b>${ur(Math.abs(D[k].senal))}</b></div>
         <div class="leyenda">Esta prueba es anterior a que el informe guardara el andamio.</div></div></div>`; }).join("")
     :`<div class="card"><h3>Medidas</h3><div><div class="nada">Todavía no le llegó señal a la pieza.</div></div></div>`}
   ${s.cultivo?"":`<div class="card"><h3>Otras piezas alcanzadas <span>${otras.length} · en UR</span></h3><div>

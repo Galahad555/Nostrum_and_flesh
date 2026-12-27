@@ -224,6 +224,12 @@ EOF
 - **A new cap on a stage needs a row in `limites` (`balance()`)**, or the free
   lab will tell the player the game contradicts itself. A test sweeps 250 random
   mixes for exactly that.
+- **The player never reads a magnitude.** `pct(prop, e)` (share of normal) and
+  `lee(id, prop, e, s)` (the measurement, or the share where there is no ruler)
+  are the only two ways to print one, and there is no `sigEt` any more. "Pasos"
+  is an internal unit: it belongs in the code and in `docs/missions.md`, never
+  on screen. Part names carry gender (`art`, `elArt`) because the clauses say
+  "del cráneo" and "de la piel".
 - **Real units come from `enReal()`** and nowhere else. A part that can change
   size needs a `med` in `body.js`; a test fails without it. Pass the subject:
   every subject measures differently, and `enReal` without one quotes the

@@ -7,7 +7,7 @@
  */
 
 import { ORGANOS, NOMBRE_ORG } from '../data/tissues.js';
-import { PROP, nombreSlot, tieneProp, sigEt, MEDIBLE } from '../data/body.js';
+import { PROP, nombreSlot, tieneProp, pct, MEDIBLE } from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 import { visibleDesde } from '../engine/simulate.js';
 
@@ -101,8 +101,9 @@ export function detectar(s, T){
     if(umbral<=4 && Math.abs(d.etapa)>=MEDIBLE && Math.abs(d.etapa)<umbral){
       visto["col:"+key]=1;
       return {k:"colateral",
-        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${sigEt(d.etapa)}`,
-        d:`Nadie lo pidió. Se nota a simple vista desde ±${umbral}, y va en ${Math.abs(d.etapa).toFixed(1)}.`,
+        t:`${nombreSlot(d.id)}: ${PROP[d.prop].n.toLowerCase()} ${pct(d.prop,d.etapa)}`,
+        d:`Nadie lo pidió. En esta pieza se empieza a ver a simple vista desde ${
+          pct(d.prop,umbral)}, y va en ${pct(d.prop,Math.abs(d.etapa))}.`,
         op:[
           {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo logrado."},
           {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}

@@ -12,7 +12,7 @@
 
 import { nuevoSujeto } from '../engine/subject.js';
 import { ORGANOS, cero } from '../data/tissues.js';
-import { PROP, PIEZAS, nombreSlot, sigEt, enReal } from '../data/body.js';
+import { PROP, PIEZAS, nombreSlot, pct, enReal } from '../data/body.js';
 import { ANTEC, fisicoEnPalabras } from '../data/physique.js';
 import { desvios } from '../engine/subject.js';
 
@@ -51,7 +51,7 @@ export function rango(valor, info){
 
 /** What has already been done to them, as short lines. */
 export const rasgosDe = s => desvios(s).map(d=>
-  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${sigEt(d.etapa)}`);
+  `${nombreSlot(d.id).toLowerCase()} ${PROP[d.prop].n.toLowerCase()} ${pct(d.prop,d.etapa)}`);
 
 /** A bigger liver and kidney filter more, so the subject takes more next time. */
 export function bonoReserva(s){
@@ -149,7 +149,7 @@ export function verMedidas(cod){
       y el vademécum.</p>
     <table class="izq alcance"><tr><th>Pieza</th><th>Mide</th><th>vs. ref.</th></tr>
       ${PIEZAS.filter(p=>p.med).map(fila).join("")}</table>
-    <div class="leyenda">Un encargo que pide dos pasos de tamaño pide un 12% de <b>esta</b> pieza,
+    <div class="leyenda">Un encargo que pide un 12% más de tamaño pide un 12% de <b>esta</b> pieza,
       así que en centímetros cada sujeto da un número distinto.</div>`);
 }
 

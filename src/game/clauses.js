@@ -9,7 +9,7 @@
  * code, comments and documentation are English.
  */
 
-import { nombreSlot, PROP, enReal, sigEt, MEDIBLE } from '../data/body.js';
+import { nombreSlot, PROP, enReal, pct, lee, art, elArt, comoSeMide, MEDIBLE } from '../data/body.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
 import { visibleDesde } from '../engine/simulate.js';
 import { cualidades, CUALIDADES } from './qualities.js';
@@ -26,17 +26,22 @@ export const TOL_OBJ = 0.35;
 const banda = (id,prop,e) => { const a=enReal(id,prop,e), b=enReal(id,prop,e+TOL_OBJ);
   const d=Math.abs(parseFloat(b.ahora)-parseFloat(a.ahora));
   return d>=0.05 ? `±${d.toFixed(prop==="tamano"?1:0)}${a.u?"\u00a0"+a.u:""}` : null; };
-const firma = (id,prop,e) => `${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e>0?"+":""}${e}`
-  // a size is asked for in what it measures, not only in stages
-  + (prop==="tamano" ? ` (${enReal(id,prop,e).cambio})` : "");
+/**
+ * How a client says what they want. Nobody asks for "+2": they ask for a
+ * finger of six and a half centimetres, or for a tenth more strength. A size
+ * is quoted against the reference body, because that is the body a contract
+ * is written in; the check then reads it on whoever is on the table.
+ */
+const firma = (id,prop,e) => prop==="tamano"
+  ? `el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nombreSlot(id).toLowerCase()} a ${lee(id,prop,e)} (${pct(prop,e)})`
+  : `la ${PROP[prop].n.toLowerCase()} ${art(id)}${nombreSlot(id).toLowerCase()} un ${pct(prop,Math.abs(e)).replace("+","")}`;
 
 export const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
    txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
    chk:s=>{const v=etC(s,id,prop);
      return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)}${
-         prop==="tamano"?` · ${enReal(id,prop,v,s).ahora} ${enReal(id,prop,v,s).u}`:""} (pedían ${sig(e)}${
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${lee(id,prop,v,s)} (pedían ${lee(id,prop,e)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  /**
@@ -47,19 +52,21 @@ export const CL = {
   * different magnitude on a long finger than on a short one.
   */
  minimoReal:(id,prop,v)=>({tipo:"minimo", slot:id, prop, cm:v,
-   txt:`${v>0?"Agrandar":"Achicar"} ${PROP[prop].n.toLowerCase()==="tamaño"?"":PROP[prop].n.toLowerCase()+" de "}${
-     nombreSlot(id).toLowerCase()} ${Math.abs(v)}\u00a0${enReal(id,prop,1).u} o más`,
+   txt:`${v>0?"Agrandar":"Achicar"} ${prop==="tamano" ? elArt(id)
+     : "la "+PROP[prop].n.toLowerCase()+" "+art(id)}${nombreSlot(id).toLowerCase()} ${
+     Math.abs(v)}\u00a0${enReal(id,prop,1).u} o más`,
    chk:s=>{const r=enReal(id,prop,etC(s,id,prop),s);
      const d=+(parseFloat(r.ahora)-parseFloat(r.antes)).toFixed(2);
      return [(v>0 ? d>=v : d<=v) ? 1:0,
        `${nombreSlot(id)}: ${r.antes} → ${r.ahora} ${r.u} (pedían ${v>0?"+":"−"}${Math.abs(v)} o más)`]}}),
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
-   txt:e>0 ? `Llevar ${firma(id,prop,e)} o más`
-           : `Bajar ${PROP[prop].n.toLowerCase()} de ${nombreSlot(id).toLowerCase()} a ${e} o menos${prop==="tamano"?` (${enReal(id,prop,e).cambio})`:""}`,
+   txt:e>0 ? (prop==="tamano" ? `Llevar ${firma(id,prop,e)} o más` : `Subir ${firma(id,prop,e)} o más`)
+           : prop==="tamano" ? `Bajar el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nombreSlot(id).toLowerCase()} a ${lee(id,prop,e)} (${pct(prop,e)}) o menos`
+           : `Bajar la ${PROP[prop].n.toLowerCase()} ${art(id)}${nombreSlot(id).toLowerCase()} un ${pct(prop,Math.abs(e)).replace("+","")} o más`,
    chk:s=>{const v=etC(s,id,prop);
      return [(e>0 ? v>=e : v<=e) ? 1:0,
-       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${sig(v)} (pedían ${e>0?"≥":"≤"} ${sig(e)})`]}}),
+       `${PROP[prop].n} ${nombreSlot(id).toLowerCase()}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e)})`]}}),
 
  exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
    txt:`No tocar ninguna otra parte del cuerpo`,
@@ -121,7 +128,7 @@ export function revivir(c){
 export const TIPO_CL = {objetivo:"objetivo", minimo:"mínimo", prohibicion:"prohibido",
   estetica:"aspecto", integridad:"salud", plazo:"plazo"};
 
-const sig = sigEt;
+
 const nombreCual = k => (CUALIDADES.find(c=>c.k===k)||{n:k}).n.toLowerCase();
 
 /** The parts and properties a contract actually asks about. */

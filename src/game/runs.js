@@ -41,7 +41,7 @@ export function resumenCambios(s, n){
     || (b.prop==="tamano"?1:0)-(a.prop==="tamano"?1:0));
   if(!des.length) return "sin cambios";
   const txt = d => (s.cultivo?"":cortoSlot(d.id)+" ")+PROP[d.prop].n.toLowerCase()+" "+
-    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : sigEt(d.etapa));
+    (d.prop==="tamano" ? enReal(d.id,d.prop,d.etapa,s).cambio : pct(d.prop,d.etapa));
   const t = des.slice(0,n||1).map(txt).join(", ")+(des.length>(n||1)?` y ${des.length-(n||1)} más`:"");
   return t[0].toUpperCase()+t.slice(1);
 }

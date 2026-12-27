@@ -498,3 +498,32 @@ saying ±1 of what, and the glass was a fight.
   something out by pressing `−` nine times is a chore, and the glass has
   *Vaciar el vaso* with *Deshacer*, so starting over costs one tap and
   regretting it costs one more.
+
+## The player never reads a magnitude
+
+The owner, one message after the ladder was relabelled in *pasos*: "pasos de
+qué? si ya no usamos pasos". He is right, and the ceiling change had been left
+half done: the model went continuous and the measurement was declared to lead,
+but the internal unit was still printed everywhere next to it.
+
+A step is 6% of a part for size, 5% for hardness, 9% for strength — an
+internal quantum with no meaning outside the engine. So it is gone from the
+screen entirely. What is left is what a person already has:
+
+- **A size is its measurement**: `5.6 cm`, `11.8 mm`, with the share of normal
+  in brackets when both help.
+- **Everything else is the share of normal**: `+15%` of hardness, `-36%` of
+  strength, `121 cap/mm²` of irrigation where the property has a unit.
+- **`pct` and `lee` in `body.js` are the only two ways to print one**, and
+  `sigEt` — which printed `+2.4` — is deleted, so it cannot come back by
+  habit.
+- **Contracts ask in measurements too**: "Llevar el largo del dedo meñique
+  izquierdo a 6.5 cm (+12%) o más", "Subir la dureza de la piel un 15% o más".
+  Which meant the parts needed grammatical gender (`art`, `elArt`), and the
+  measurement labels needed a short form, because "el largo fuera de la boca
+  de la lengua" is not a sentence anybody writes.
+- The ladder of what shows reads **6% · 12% · 18% · 24% o más** instead of
+  ±1 to ±4.
+
+The word survives in `docs/missions.md` and in the code, where it is the unit
+the arithmetic is done in. It does not survive anywhere the player can see.

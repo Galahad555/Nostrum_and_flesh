@@ -10,7 +10,7 @@
  */
 
 import { nombreSlot, cortoSlot, PROP, SLOT, PIEZA, enReal, tieneProp, etapaDe, umbralDe, alcance,
-         NECESITA_ANDAMIO, sigEt, MEDIBLE } from '../data/body.js';
+         NECESITA_ANDAMIO, pct, lee, MEDIBLE } from '../data/body.js';
 import { CAT } from '../data/reagents.js';
 import { HOLGURA } from '../engine/simulate.js';
 import { NOMBRE_ORG } from '../data/tissues.js';
@@ -37,8 +37,9 @@ export function balance(key, d, et){
   if(usa) limites.push({k:"andamio", n:"Andamio", d:`${material.toFixed(0)} UR`,
     v:d.porAndamio===undefined ? etapaDe(dir*material,id,prop) : d.porAndamio});
   if(d.general!==undefined) limites.push({k:"riego", n:"Sangre", v:Math.max(0,d.general+d.propia+HOLGURA),
-    d:tieneProp(id,"irrigacion") ? `capilares ${signo(d.general)} · propia ${signo(d.propia)}` : `capilares ${signo(d.general)}`});
-  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,d.dur+HOLGURA), d:`dureza ${signo(d.dur)}`});
+    d:tieneProp(id,"irrigacion") ? `capilares ${pct("irrigacion",d.general)} · propia ${pct("irrigacion",d.propia)}`
+      : `capilares ${pct("irrigacion",d.general)}`});
+  if(d.dur!==undefined) limites.push({k:"hueso", n:"Hueso", v:Math.max(0,d.dur+HOLGURA), d:`dureza ${pct("dureza",d.dur)}`});
   const piso=Math.min(...limites.map(l=>Math.abs(l.v)));
   return {id, prop, dir, et, pide, usa,
     limites, piso, manda:limites.filter(l=>Math.abs(l.v)===piso).map(l=>l.k),
@@ -78,10 +79,10 @@ export function origenAndamio(s, id){
 /** What is braking a part, in one sentence with its numbers. */
 export function frase(b){
   const l=b.limites.find(x=>x.k===b.tope); if(!l) return "";
-  const pz=nombreSlot(b.id).toLowerCase(), quiere=signo(b.conTodo);
+  const pz=nombreSlot(b.id).toLowerCase(), quiere=lee(b.id,b.prop,b.conTodo);
   return b.tope==="riego"
-    ? `La sangre frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
-    : `El hueso frenó ${pz} en ${signo(b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
+    ? `La sangre frenó ${pz} en ${lee(b.id,b.prop,b.et)}: la señal pedía ${quiere} y la irrigación (${l.d.replace(" · "," y ")}) solo alimenta hasta ahí.`
+    : `El hueso frenó ${pz} en ${lee(b.id,b.prop,b.et)}: la señal pedía ${quiere} y con ${l.d} no sostiene más.`;
 }
 
 /** The scaffolds of a formula that actually reach a part. */
@@ -129,7 +130,7 @@ export function ajustar(f, b){
   return out;
 }
 const mayus = t => t ? t[0].toUpperCase()+t.slice(1) : t;
-const signo = sigEt;
+/* the player never reads a magnitude: a size is centimetres, the rest is a share */
 
 /** "de 4.5 a 5.0 cm" for a size, "+36%" for the rest. */
 const conReal = (id,prop,v,s) => { const r=enReal(id,prop,v,s);
@@ -176,7 +177,7 @@ export function relato(s, pieza, termino){
     const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
   for(const ls of dias.values())
     va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${Math.abs(l.et)>=MEDIBLE?signo(l.et)+(l.prop==="tamano"?` (${enReal(l.id,l.prop,l.et,s).cambio})`:""):"vuelve a lo normal"}`).join(", ")}`+
+        `${Math.abs(l.et)>=MEDIBLE?(l.prop==="tamano"?`${enReal(l.id,l.prop,l.et,s).cambio} (${pct(l.prop,l.et)})`:pct(l.prop,l.et)):"vuelve a lo normal"}`).join(", ")}`+
       `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
 
   /* what held it back, only where it matters */
@@ -198,7 +199,7 @@ export function relato(s, pieza, termino){
   for(const b of cuentas) if(b.tope && !viejo) va(ult,"hallazgo",frase(b));
   for(const b of cortos)
     va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+cortoSlot(b.id).toLowerCase():""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
-      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${signo(b.conTodo)}.`);
+      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${lee(b.id,b.prop,b.conTodo)}.`);
 
   /* organs: when each one starts to complain, and the worst it got */
   const org={};
@@ -229,7 +230,7 @@ export function relato(s, pieza, termino){
         const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
         items.push({mag:Math.abs(v),
           t:`${grupo.length>1 ? g.split("|")[0].toLowerCase() : cortoSlot(id).toLowerCase()} ${
-            PROP[prop].n.toLowerCase()} ${signo(v)}${grupo.length>1?` y hasta ${signo(grupo[grupo.length-1][1])}`:""}${
+            PROP[prop].n.toLowerCase()} ${pct(prop,v)}${grupo.length>1?` y hasta ${pct(prop,grupo[grupo.length-1][1])}`:""}${
             c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`});
       }
     }
@@ -241,7 +242,7 @@ export function relato(s, pieza, termino){
   if(termino && s.vivo!==false){
     const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(k.split("|")[0]))
       .map(([k,v])=>{ const [id,prop]=k.split("|");
-        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+signo(v)+` (${conReal(id,prop,v,s)})`; });
+        return (mias.size>1?cortoSlot(id).toLowerCase()+" ":"")+PROP[prop].n.toLowerCase()+" "+pct(prop,v)+` (${conReal(id,prop,v,s)})`; });
     va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
       : `Termina sin cambios en ${nombreSlot(pieza||s.cultivo||"").toLowerCase()||"la pieza"}. `+
         (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
