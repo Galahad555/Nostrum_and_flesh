@@ -16,10 +16,21 @@ export const g = (clave, texto) => `<span class="g" onclick="verG('${clave}')">$
  */
 export function abrirHoja(titulo, html, volver){
   $("#sh-t").textContent = titulo;
+  // the sheet ends with a way out, so there is never any doubt about where the
+  // box finishes and whether something else is hiding below it
   $("#sh-b").innerHTML = (volver
-    ? `<div class="volver" onclick="${volver}">← volver</div>` : "") + html;
+    ? `<div class="volver" onclick="${volver}">← volver</div>` : "") + html +
+    `<div class="hoja-fin"><button class="gh" onclick="cerrarG()">Cerrar</button></div>`;
   $("#sheet").classList.add("on");
   const pan = $("#sheet .pan"); if(pan) pan.scrollTop = 0;
+  const cuerpo = $("#sh-b"); if(cuerpo){ cuerpo.scrollTop = 0; marcarHoja(); }
+}
+
+/** Says "hay más abajo" only while there is, so a full sheet never pretends. */
+export function marcarHoja(){
+  const c = $("#sh-b"), pan = $("#sheet .pan"); if(!c || !pan) return;
+  const mas = c.scrollHeight - c.clientHeight - c.scrollTop > 6;
+  pan.classList.toggle("mas", mas);
 }
 export function verG(k){ const e=GLOS[k]; if(!e) return; abrirHoja(e[0], e[1]); }
 

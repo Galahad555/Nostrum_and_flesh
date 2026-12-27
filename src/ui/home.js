@@ -84,7 +84,8 @@ export function renderDock(){
     (espera ? `<button class="alerta" onclick="irDecision()">${espera===1?"Hay que decidir":espera+" por decidir"}</button>`
       : reloj ? `<button class="dia" onclick="avanzarDia()">+1 día</button>
         <button class="dia" onclick="avanzarHasta()">${G.app==="s-inf"?"Novedad ▶▶":"Hasta que pase algo ▶▶"}</button>`
-      : `<span class="appnom">${G.corridas.length?G.corridas.length+" en curso":""}</span>`);
+      : `<span class="appnom">${G.corridas.length ? G.corridas.length+" en curso"
+          : G.app!=="s-inicio" && APP[G.app] ? APP[G.app].n : ""}</span>`);
 }
 /** Straight to the test that is holding the calendar. */
 export function irDecision(){ const c=pendientes()[0]; if(c) abrirPrueba(c.id); }

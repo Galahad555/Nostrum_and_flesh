@@ -145,10 +145,12 @@ export function verEscala(){
     alimentarlo, hueso que lo sostenga, y cada día que una pieza está lejos de su medida normal los
     órganos pagan por mantenerla ahí. Cuanto más lejos, más caro, y más rápido de lo que crece el
     cambio. Pasado cierto punto no alcanzan los protectores y el sujeto no llega a fin de mes.</p>
-    <div class="kv"><span>±1</span><b>solo aparece en un análisis</b></div>
-    <div class="kv"><span>±2</span><b>un médico lo mide</b></div>
-    <div class="kv"><span>±3</span><b>se nota si se presta atención</b></div>
-    <div class="kv"><span>±4 o más</span><b>se ve de lejos</b></div>
+    <p style="margin:0 0 7px">El signo dice para qué lado: <b>+</b> es más grande, <b>−</b> es más chico.
+    Y cuántos pasos se movió una pieza es lo que decide si se le nota:</p>
+    <div class="kv"><span>1 paso</span><b>solo aparece en un análisis</b></div>
+    <div class="kv"><span>2 pasos</span><b>un médico lo mide</b></div>
+    <div class="kv"><span>3 pasos</span><b>se nota si se presta atención</b></div>
+    <div class="kv"><span>4 pasos o más</span><b>se ve de lejos</b></div>
     <p style="margin:7px 0 0">Depende de la pieza: un cambio en la nariz se nota mucho antes que el mismo
     cambio en la columna.</p>`);
 }

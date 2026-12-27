@@ -198,9 +198,10 @@ def _(p):
     assert 1 <= p.locator("#estante .rx").count() <= 4, "el buscador no filtró"
     p.locator("#estante .rx-n").first.click(); p.wait_for_timeout(500)
     assert "UR" in p.inner_text("#s-banco .det"), "la ficha no trae UR por DP"
-    p.locator("#estante .step button", has_text="+").first.click(); p.wait_for_timeout(100)
-    assert "Adrenalina" in p.inner_text("#vaso"), "el + no lo puso en el vaso"
-    p.locator("#vaso .rx", has_text="Adrenalina").locator("button").first.click()
+    p.locator("#estante .rx .sumar").first.click(); p.wait_for_timeout(120)
+    assert "Adrenalina" in p.inner_text("#vaso"), "agregar no lo puso en el vaso"
+    p.locator("#vaso .rx", has_text="Adrenalina").locator(".quitar").click(); p.wait_for_timeout(100)
+    assert "Adrenalina" not in p.inner_text("#vaso"), "la cruz no lo sacó del vaso"
 
 
 @check("los deslizadores se arrastran de punta a punta")
@@ -327,6 +328,62 @@ def _(p):
     # leave the board as it was found: the luthier's job active, unpaid
     p.evaluate("""() => { G.prestigio = 0; G.usados = [];
       G.ofertas = [armar(TRABAJOS.find(j => j.k === 'n1-luthier'))]; tomar(0); }""")
+
+
+@check("se agrega y se saca del vaso sin pelear con el contador")
+def _(p):
+    abrir(p, "s-banco")
+    p.evaluate("() => { G.paso='mezcla'; renderBanco(); }"); p.wait_for_timeout(150)
+    p.locator("#estante .fam-h").first.click(); p.wait_for_timeout(150)
+    # on the shelf there is no stepper to fight with: one button puts it in the glass
+    assert not p.locator("#estante .rx .step").count(), "el estante todavía tiene contador"
+    antes = p.evaluate("Object.values(G.partes).filter(v => v > 0).length")
+    p.locator("#estante .rx .sumar").first.click(); p.wait_for_timeout(200)
+    assert p.evaluate("Object.values(G.partes).filter(v => v > 0).length") == antes + 1, \
+        "agregar no lo puso en el vaso"
+    assert p.evaluate("Object.values(G.partes).some(v => v === PARTE_INICIAL)"), \
+        "entró con una cantidad rara en vez de una parte"
+    sin_corte(p, "Mesa · mezcla")
+    # and one tap takes it out again
+    p.locator("#vaso .quitar").first.click(); p.wait_for_timeout(200)
+    assert p.evaluate("Object.values(G.partes).filter(v => v > 0).length") == antes, "la cruz no lo sacó"
+    p.locator("#vaso .vaciar").click(); p.wait_for_timeout(200)
+    assert p.evaluate("Object.values(G.partes).every(v => v === 0)"), "vaciar dejó algo adentro"
+    p.locator("#vaso .g", has_text="Deshacer").click(); p.wait_for_timeout(200)
+    assert p.evaluate("Object.values(G.partes).filter(v => v > 0).length") == antes, "deshacer no devolvió la mezcla"
+
+
+@check("una hoja dice dónde termina y si hay más abajo")
+def _(p):
+    p.evaluate("() => { ir('s-exp'); verComo(); }"); p.wait_for_timeout(250)
+    assert p.locator("#sheet .hoja-fin button").count(), "la hoja no tiene final"
+    assert not p.evaluate("document.querySelector('#sheet .pan').classList.contains('mas')"), \
+        "dice que hay más abajo cuando entra entera"
+    p.locator("#sheet .hoja-fin button").click(); p.wait_for_timeout(150)
+    assert not p.evaluate("document.querySelector('#sheet').classList.contains('on')"), "no cerró"
+    # a long one has to admit that it continues
+    p.evaluate("() => verEscala()"); p.wait_for_timeout(250)
+    assert p.evaluate("document.querySelector('#sheet .pan').classList.contains('mas')"), \
+        "una hoja larga no avisa que sigue"
+    cuerpo = p.inner_text("#sheet")
+    assert "±1" not in cuerpo and "paso" in cuerpo.lower(), "todavía dice ±1 sin decir de qué"
+    p.evaluate("() => { const c = document.querySelector('#sh-b'); c.scrollTop = c.scrollHeight; }")
+    p.wait_for_timeout(200)
+    assert not p.evaluate("document.querySelector('#sheet .pan').classList.contains('mas')"), \
+        "sigue diciendo que hay más abajo con la hoja al final"
+    p.evaluate("() => cerrarG()"); p.wait_for_timeout(100)
+
+
+@check("en pantalla grande el dock es parte del aparato")
+def _(p):
+    p.set_viewport_size({"width": 1280, "height": 820}); p.wait_for_timeout(250)
+    caja = p.evaluate("""() => { const d = document.querySelector('nav#dock').getBoundingClientRect();
+      const a = document.querySelector('#app').getBoundingClientRect();
+      return {dock:[d.left, d.right, d.bottom], app:[a.left, a.right], alto: innerHeight}; }""")
+    assert abs(caja["dock"][0] - caja["app"][0]) < 2 and abs(caja["dock"][1] - caja["app"][1]) < 2, \
+        "el dock no está alineado con el aparato"
+    assert caja["alto"] - caja["dock"][2] < 4, "el dock quedó flotando arriba del borde de abajo"
+    p.set_viewport_size({"width": 375, "height": 667}); p.wait_for_timeout(250)
 
 
 @check("cada sujeto trae su propio cuerpo y se pueden ver sus medidas")

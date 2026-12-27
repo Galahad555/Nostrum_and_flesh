@@ -31,5 +31,8 @@ export const MANTENER=0.55, MANT_EXP=1.8;
  *  kidney handle its turnover. */
 export const REPARTO_MANT = {corazon:.26, higado:.34, rinon:.26, inmune:.14};
 
+/** What one part is, when a reagent goes into the glass from the shelf. */
+export const PARTE_INICIAL=1.0;
+
 /** Signal wasted by an ungated trait turns into load on the named organ. */
 export const FUGA_CARGA=0.003;

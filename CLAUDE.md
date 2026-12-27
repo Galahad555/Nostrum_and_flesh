@@ -147,7 +147,7 @@ two paths cannot diverge.
 npm test                                      # 59 model tests
 node build.mjs                                # → dist/index.html
 python3 -m http.server 8731 --directory dist &
-python3 tools/clickthrough.py                 # 29 real-tap checks, at 375 px
+python3 tools/clickthrough.py                 # 32 real-tap checks, at 375 px
 python3 tools/screens.py                      # refresh dev/screens/
 ```
 
@@ -192,7 +192,13 @@ EOF
   `ev.target.closest(".pan")` returns null and the sheet closes. Close only on
   the backdrop or the ✕.
 - **Fixed dock**: every screen needs `padding-bottom` or its last control is
-  unreachable.
+  unreachable. On screens 640 px and wider the dock is drawn as the bottom of
+  the handset — flush with the viewport, the app's side rings carried around
+  it — so anything that moves `#app`'s margin or the dock's offset has to keep
+  the two aligned. A click-through check resizes the window and compares them.
+- **A sheet always ends with `Cerrar`** (`abrirHoja` appends it) and says "hay
+  más abajo" only while `#sh-b` can still scroll (`marcarHoja`, wired to its
+  `onscroll`). Anything that writes into the sheet by hand has to keep both.
 - **The vademécum once printed a flat ±1.00** because the display read the
   direction instead of the weight. A suspiciously round number in a readout is
   usually the readout, not the model — but check the model first anyway.

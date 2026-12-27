@@ -471,3 +471,30 @@ all five.
 - The save had to learn it too: the treated part keeps its arithmetic for every
   day, every other part keeps it for the last day only, and a past day keeps
   only the readings a clinic could have taken that day.
+
+## Four things that were in the way
+
+From the owner, playing it: the dock looked wrong on a desktop screen, a sheet
+gave no sign of where it ended, the magnitude ladder still said "±1" without
+saying ±1 of what, and the glass was a fight.
+
+- **The dock is the bottom of the handset.** On a wide screen the device is
+  drawn as an object, and the dock used to float below the frame as a separate
+  box with daylight between the two. It now sits flush at the bottom with the
+  frame's own side rings carried around it, and it carries the current app's
+  name on the right so the bar is not an empty shelf with one button.
+- **A sheet ends with a way out.** Every sheet now closes with a dashed rule
+  and a *Cerrar* button, so the bottom of the box is never in doubt, and the
+  panel shows "▼ hay más abajo" only while there actually is — it appears when
+  the content overflows and goes away at the end of the scroll. On a wide
+  screen the sheet stops above the dock with a visible bottom edge instead of
+  bleeding off the window.
+- **"±1" was a number without a noun.** The ladder reads *1 paso*, *2 pasos*,
+  *4 pasos o más*, with the sign explained on its own line: + bigger, − smaller.
+- **The glass.** On the shelf a reagent has one button, `Agregar`, which puts
+  it in at one part: tapping `+` used to drop it in at 0.1 and make the row
+  jump to the top of the screen, which is a strange way to say "I want this".
+  In the glass each row keeps its stepper and gains a cross, because taking
+  something out by pressing `−` nine times is a chore, and the glass has
+  *Vaciar el vaso* with *Deshacer*, so starting over costs one tap and
+  regretting it costs one more.

@@ -31,14 +31,24 @@ export function pintarEstante(){
     || `<div class="nada">Ningún reactivo coincide.</div>`;
 }
 
+/**
+ * A reagent's row. On the shelf it has one button, `Agregar`, because on the
+ * shelf the amount is always zero and there is nothing to step: tapping `+`
+ * used to drop it into the glass at 0.1 and make it jump up the screen. In the
+ * glass it has the stepper and a cross, because taking something out by
+ * pressing `−` nine times is not a decision, it is a chore.
+ */
 export function filaRx(claves, vaso){
   if(!claves.length) return "";
   return claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
       return `<div class="rx ${d>0?'active':''}">
         <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
           <b>${r.n}</b><i>${ejesTxt(r)}</i></div>
-        <div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
-          <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div></div>
+        ${vaso
+          ? `<div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
+              <span>${d.toFixed(1)}</span><button onclick="dosRx('${k}',0.1)">+</button></div>
+             <button class="quitar" title="Sacar del vaso" onclick="sacarRx('${k}')">✕</button>`
+          : `<button class="sumar" onclick="sumarRx('${k}')">Agregar</button>`}</div>
       ${vaso?ventana(k):""}${ab?fichaRx(k):""}`}).join("");
 }
 
@@ -283,7 +293,10 @@ export function ventana(k){
 export function pintarVaso(){
   const v=enVaso(), fuera=v.filter(k=>G.ph<CAT[k].ph[0]||G.ph>CAT[k].ph[1]);
   $("#v-ph").textContent=G.ph.toFixed(1);
-  $("#vaso").innerHTML=v.length?filaRx(v,true):`<div class="nada">Vacío. Sumá reactivos del estante.</div>`;
+  $("#vaso").innerHTML = v.length
+    ? filaRx(v,true)+`<button class="gh vaciar" onclick="vaciarVaso()">Vaciar el vaso</button>`
+    : `<div class="nada">Vacío. Agregá reactivos del estante.${G.vasoPrevio
+        ? ` <span class="g" onclick="deshacerVaciado()">Deshacer</span>`:""}</div>`;
   $("#ph-aviso").innerHTML = fuera.length
     ? `<div class="warn bad">Se ${fuera.length===1?"degrada":"degradan"}: ${fuera.map(k=>CAT[k].n).join(", ")}: pierden efecto y se pagan igual.</div>`
     : v.length ? `<div class="leyenda">La marca roja tiene que caer en la zona verde de cada uno.</div>` : "";
@@ -299,6 +312,21 @@ export function textoVia(){
 export function dosRx(k,d){
   G.partes[k]=Math.max(0,Math.round((G.partes[k]+d)*10)/10);
   renderBanco();
+}
+/** Into the glass, at one part, which is where anybody starts. */
+export function sumarRx(k){ G.partes[k]=PARTE_INICIAL; G.vasoPrevio=null; renderBanco(); }
+/** Out of the glass, in one tap. */
+export function sacarRx(k){ G.partes[k]=0; G.abierto=null; renderBanco(); }
+/** Empty it and keep what was there, because emptying by accident is cheap to undo. */
+export function vaciarVaso(){
+  const v=enVaso(); if(!v.length) return;
+  G.vasoPrevio=Object.fromEntries(v.map(k=>[k,G.partes[k]]));
+  for(const k of v) G.partes[k]=0;
+  G.abierto=null; renderBanco();
+}
+export function deshacerVaciado(){
+  if(!G.vasoPrevio) return;
+  Object.assign(G.partes, G.vasoPrevio); G.vasoPrevio=null; renderBanco();
 }
 export function fijaBanco(){
   if(G.app!=="s-banco") return;     // other screens redraw the bench too
