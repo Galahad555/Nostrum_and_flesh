@@ -523,7 +523,7 @@ button.gh.vaciar{margin-top:9px}
 .reloj{text-align:center;margin:10px 0 16px}
 .reloj b{display:block;font-size:17px;color:var(--navy);letter-spacing:.02em}
 .reloj span{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.rejilla{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 4px}
+.rejilla{display:grid;grid-template-columns:repeat(5,1fr);gap:9px 4px}
 button.app{position:relative;background:transparent;border:0;padding:4px 0 2px;
   color:var(--navy);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
 button.app svg.ico{width:34px;height:34px;padding:5px;background:var(--panel);
@@ -831,3 +831,13 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .etapa .kvl{display:flex;gap:6px;font-size:12px;padding:2px 0;clear:both}
 .etapa .kvl i{font-style:normal;width:12px;color:var(--phos);font-weight:700}
 .etapa .kvl span{margin-left:auto;color:var(--dim);white-space:nowrap}
+
+/* the handset's boot and Turno */
+#arranque{display:none;position:fixed;inset:0;z-index:300;background:#121a2e;color:#cfe3ff;padding:28px 22px;cursor:pointer}
+#arranque.on{display:block}
+#arranque .arr b{display:block;font-size:22px;margin-bottom:14px;color:#fff}
+#arranque .arr span{display:block;font-size:13px;opacity:0;animation:aparece .3s forwards}
+@keyframes aparece{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#arranque .arr span{opacity:1;animation:none}}
+#s-turno .cerrar{display:grid;gap:8px;margin-top:10px}
+#s-turno .cerrar button:disabled{opacity:.45}

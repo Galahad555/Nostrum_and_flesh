@@ -61,6 +61,7 @@ PANTALLAS = [
     ("vademecum",     "() => { cerrarG(); ir('s-banco'); verPieza('menique:i'); }"),
     ("laboratorio",   "() => { cerrarG(); G.lab = nuevoLab(); G.hechos = 1; G.caja = 250000; ir('s-lab'); renderLab(); }"),
     ("inicio-sotano", "() => { ir('s-inicio'); renderInicio(); }"),
+    ("turno",         "() => { cerrarG(); ir('s-turno'); }"),
 ]
 
 def limpiar(html):

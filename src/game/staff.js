@@ -46,6 +46,7 @@ const CARACTERES = [
 export const NOMBRES = ["Beverly Olson","Hugh Patterson","Nell Arden","Frank Cooper",
   "Mira Sutton","Oscar Krause","Elsie Burke","Tom Iverson","Dora Vaughn","Neil Cutler","Susan Reed","Mario Benson"];
 
+export const nombreRol = rol => ROLES[rol].n;
 export const tiene  = rol => G.plantel.some(e=>e.rol===rol);
 export const quien  = rol => G.plantel.find(e=>e.rol===rol);
 

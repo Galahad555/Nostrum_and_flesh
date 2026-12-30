@@ -48,6 +48,8 @@ export const ORDER = [
   'src/game/report.js',
   'src/game/runs.js',
   'src/ui/scene.js',
+  'src/ui/turno.js',
+  'src/ui/arranque.js',
   'src/ui/home.js',
   'src/ui/case.js',
   'src/ui/bench.js',
@@ -89,7 +91,7 @@ export function bundle() {
     'if (!G.arrancado) { G.arrancado = 1; primerCorreo(); guardar(); }',
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();',
     'renderCorreo(); renderPlata(); renderPruebas(); renderLab();',
-    'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', 'apertura(habia);', ''
+    'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', 'arrancar();', 'apertura(habia);', ''
   ].join('\n');
   // the replacements are functions on purpose: a plain string would let the
   // code's own $$ and $1 be read as replacement patterns and silently mangle it

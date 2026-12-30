@@ -575,3 +575,17 @@ screen in words, so a player can see why an install is worth it.
 
 Not yet done, proposed: a bigger lab that shows more of the report at once, and
 information rewards (a clinical file on each subject, the market price of each reagent).
+
+## The handset: boot splash and Turno
+
+Two first steps of `dev/design/progresion-v2.md`.
+
+- **Arranque.** A short AdaptOS splash runs once per tab (`sessionStorage`), with
+  the lab's state in four lines. A tap skips it. It does not block anything else.
+- **Turno.** The day's one screen, the app with the new icon. Its blocks, top to
+  bottom: *Para decidir* (open runs that wait for the player), *Gente* (the plantel,
+  with each person's role and level), *Equipo* (bancadas and camillas free of the
+  total), *Mañana* (days until the rent), and *Cerrar el día* / *Cerrar varios
+  días*, which call `avanzarDia()` and `avanzarHasta()`. The day controls stay in the
+  dock for now; moving them here is a later step.
+- The home grid moves to five columns so nine apps fit without scrolling on a phone.

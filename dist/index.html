@@ -530,7 +530,7 @@ button.gh.vaciar{margin-top:9px}
 .reloj{text-align:center;margin:10px 0 16px}
 .reloj b{display:block;font-size:17px;color:var(--navy);letter-spacing:.02em}
 .reloj span{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
-.rejilla{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 4px}
+.rejilla{display:grid;grid-template-columns:repeat(5,1fr);gap:9px 4px}
 button.app{position:relative;background:transparent;border:0;padding:4px 0 2px;
   color:var(--navy);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
 button.app svg.ico{width:34px;height:34px;padding:5px;background:var(--panel);
@@ -838,6 +838,16 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .etapa .kvl{display:flex;gap:6px;font-size:12px;padding:2px 0;clear:both}
 .etapa .kvl i{font-style:normal;width:12px;color:var(--phos);font-weight:700}
 .etapa .kvl span{margin-left:auto;color:var(--dim);white-space:nowrap}
+
+/* the handset's boot and Turno */
+#arranque{display:none;position:fixed;inset:0;z-index:300;background:#121a2e;color:#cfe3ff;padding:28px 22px;cursor:pointer}
+#arranque.on{display:block}
+#arranque .arr b{display:block;font-size:22px;margin-bottom:14px;color:#fff}
+#arranque .arr span{display:block;font-size:13px;opacity:0;animation:aparece .3s forwards}
+@keyframes aparece{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#arranque .arr span{opacity:1;animation:none}}
+#s-turno .cerrar{display:grid;gap:8px;margin-top:10px}
+#s-turno .cerrar button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -856,6 +866,7 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
   <div id="fija"></div>
   </div>
   <section id="s-inicio" class="on"></section>
+  <section id="s-turno"></section>
   <section id="s-correo"></section>
   <section id="s-exp"></section>
   <section id="s-banco"></section>
@@ -870,6 +881,7 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 <div id="sheet" onclick="cerrarG(event)"><div class="pan"><span class="x" onclick="cerrarG()">✕</span><h4 id="sh-t"></h4><p id="sh-b" onscroll="marcarHoja()"></p></div></div>
 <nav id="dock"></nav>
 <div id="intro"></div>
+<div id="arranque"></div>
 <script>
 /* ====== src/data/tissues.js ====== */
 /**
@@ -4063,6 +4075,7 @@ const CARACTERES = [
 ];
 const NOMBRES = ["Beverly Olson","Hugh Patterson","Nell Arden","Frank Cooper",
   "Mira Sutton","Oscar Krause","Elsie Burke","Tom Iverson","Dora Vaughn","Neil Cutler","Susan Reed","Mario Benson"];
+const nombreRol = rol => ROLES[rol].n;
 const tiene  = rol => G.plantel.some(e=>e.rol===rol);
 const quien  = rol => G.plantel.find(e=>e.rol===rol);
 
@@ -5178,6 +5191,69 @@ const escena = (k, nombre) =>
   `<svg class="escena" viewBox="0 0 128 56" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges"
     role="img" aria-label="${nombre||""}">${k==="ciudad"?ciudad():ESCENAS_PX[k]()}</svg>`;
 
+/* ====== src/ui/turno.js ====== */
+/**
+ * Turno: the day's one screen. What needs a decision comes first, then the
+ * people and the rooms, then what tomorrow holds, then closing the day.
+ * Assigning tasks to staff comes later; for now the payroll is only shown.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+
+/** Days until the next rent is charged, the first of the month. */
+const diasHastaAlquiler = () => {
+  for(let n=1; n<=40; n++) if(sumarDias(G.fecha, n).d===1) return n;
+  return 0;
+};
+function renderTurno(){
+  const pend = pendientes(), bloqueado = pend.length>0, dias = diasHastaAlquiler();
+  $("#s-turno").innerHTML = `
+    ${bloqueado ? card("Para decidir", pend.map(c=>`<div class="run espera" onclick="abrirPrueba(${c.id})">
+        <div class="sh"><b>${esc(nombrePrueba(c))}</b><span>decidir</span></div></div>`).join(""),
+        String(pend.length)) : ""}
+    ${card("Gente", G.plantel.length
+        ? G.plantel.map(e=>kv(esc(e.nombre), `${nombreRol(e.rol)} · nivel ${nivel(e)}`)).join("")
+        : leyenda("Nadie en el plantel todavía."))}
+    ${card("Equipo",
+        kv("Bancadas libres", `${libreBancada()} de ${G.bancadas}`)+
+        kv("Camillas libres", `${libreCamilla()} de ${G.camillas}`))}
+    ${card("Mañana", leyenda(`Se paga el alquiler (${fmt(ALQUILER)}) en ${dias} ${dias===1?"día":"días"}.`))}
+    <div class="cerrar">
+      ${bloqueado ? leyenda("Hay decisiones pendientes: resolvelas antes de cerrar el día.", true) : ""}
+      <button class="go" ${bloqueado?"disabled":""} onclick="avanzarDia()">Cerrar el día</button>
+      <button class="gh" ${bloqueado?"disabled":""} onclick="avanzarHasta()">Cerrar varios días</button>
+    </div>`;
+}
+
+/* ====== src/ui/arranque.js ====== */
+/**
+ * The handset's boot: a short AdaptOS splash, once per tab, that a tap skips.
+ * Its lines say the state of the lab, so the first thing the player reads is
+ * where they are.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+function arrancar(){
+  if(sessionStorage.getItem("arranque")) return;
+  sessionStorage.setItem("arranque", "1");
+  const el = $("#arranque");
+  const lineas = [
+    `AdaptOS ${G.lab.tier+1}.0`,
+    `Cadena de frío: ${G.bancadas} ${G.bancadas===1?"bancada":"bancadas"}`,
+    "Señal: sin servicio",
+    `Expediente: ${G.expediente}`
+  ];
+  el.innerHTML = `<div class="arr"><b>AdaptOS</b>${lineas.map((t,i)=>
+    `<span style="animation-delay:${i*0.3}s">${esc(t)}</span>`).join("")}</div>`;
+  el.classList.add("on");
+  const fin = () => el.classList.remove("on");
+  el.onclick = fin;
+  setTimeout(fin, 1600);
+}
+
 /* ====== src/ui/home.js ====== */
 /**
  * The handset: a home screen of apps, the dock, and the two services the
@@ -5189,6 +5265,7 @@ const escena = (k, nombre) =>
 
 /* Pixel glyphs, drawn as strings so they stay editable. */
 const G_ICONOS = {
+ turno:    [".########.","##########","#........#","#.##.##.##","#........#","#.##.##.##","#........#","#.##.##.##","#........#",".########."],
  correo:   ["..........","##########","#........#","##......##","#.##..##.#","#...##...#","#........#","#........#","##########",".........."],
  casos:    ["..####....",".#....#...",".######...",".#....#...",".#.###.#..",".#....#...",".#.###.#..",".#....#...",".######...",".........."],
  mesa:     ["..#....#..","..#....#..","..#....#..","..##..##..","...####...","...#..#...","...####...","..######..","..######..",".........."],
@@ -5209,6 +5286,7 @@ const icono = (k,cls) => {
 
 /** Every app, in the order they sit on the screen. */
 const APPS = [
+ {id:"s-turno",   k:"turno",    n:"Turno"},
  {id:"s-correo",   k:"correo",   n:"Correo"},
  {id:"s-exp",      k:"casos",    n:"Encargos"},
  {id:"s-banco",    k:"mesa",     n:"Mesa"},
@@ -6850,6 +6928,7 @@ function modoLibre(){
 
 /* ---------- navegación del aparato ---------- */
 const PANTALLAS = {
+  "s-turno":   ()=>renderTurno(),
   "s-inicio":   ()=>renderInicio(),
   "s-correo":   ()=>renderCorreo(),
   "s-exp":      ()=>renderExp(),
@@ -7037,5 +7116,6 @@ if (!G.arrancado) { G.arrancado = 1; primerCorreo(); guardar(); }
 renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();
 renderCorreo(); renderPlata(); renderPruebas(); renderLab();
 ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");
+arrancar();
 apertura(habia);
 </script>

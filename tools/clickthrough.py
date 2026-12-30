@@ -112,7 +112,7 @@ def _(p):
 @check("el escritorio abre las ocho aplicaciones y entra sin deslizar")
 def _(p):
     assert p.is_visible("#s-inicio"), "el aparato no arrancó en el escritorio"
-    assert p.locator("#s-inicio button.app").count() == 8, "faltan iconos"
+    assert p.locator("#s-inicio button.app").count() == 9, "faltan iconos"
     alto = p.evaluate("document.documentElement.scrollHeight - innerHeight")
     assert alto <= 1, f"el inicio desliza {alto}px"
     for sid in ["s-correo", "s-exp", "s-banco", "s-suj", "s-pruebas", "s-ofi", "s-plata", "s-lab"]:
@@ -678,6 +678,16 @@ def _(p):
     assert alto <= 1, f"el inicio desliza {alto}px"
 
 
+@check("el turno muestra la gente y cierra el día")
+def _(p):
+    p.evaluate("() => document.querySelector('#intro').classList.remove('on')")
+    abrir(p, "s-turno")
+    assert p.locator("#s-turno button.go", has_text="Cerrar el día").count() == 1, "falta Cerrar el día"
+    sin_corte(p, "turno")
+    antes = p.evaluate("JSON.stringify(G.fecha)")
+    p.locator("#s-turno button.go", has_text="Cerrar el día").click(); p.wait_for_timeout(200)
+    assert p.evaluate("JSON.stringify(G.fecha)") != antes, "el día no avanzó"
+
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     page = nav.new_page(viewport={"width": 375, "height": 667})
@@ -686,7 +696,7 @@ with sync_playwright() as pw:
     page.on("console", lambda m: m.type == "error" and consola.append(m.text[:200]))
     page.goto(URL)
     page.wait_for_selector("#s-inicio button.app", timeout=20000)
-    page.evaluate("() => localStorage.clear()")
+    page.evaluate("() => { localStorage.clear(); sessionStorage.setItem(\"arranque\",\"1\"); }")
     page.reload()
     page.wait_for_selector("#s-inicio button.app", timeout=20000)
 

@@ -250,6 +250,7 @@ export function modoLibre(){
 
 /* ---------- navegación del aparato ---------- */
 const PANTALLAS = {
+  "s-turno":   ()=>renderTurno(),
   "s-inicio":   ()=>renderInicio(),
   "s-correo":   ()=>renderCorreo(),
   "s-exp":      ()=>renderExp(),
