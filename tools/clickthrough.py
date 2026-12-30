@@ -689,6 +689,13 @@ def _(p):
     antes = p.evaluate("JSON.stringify(G.fecha)")
     p.locator("#s-turno button.go", has_text="Cerrar el día").click(); p.wait_for_timeout(200)
     assert p.evaluate("JSON.stringify(G.fecha)") != antes, "el día no avanzó"
+    p.evaluate("() => { G.corridas.push({id:999, evento:{}, tipo:'cultivo', s:{cod:'X', historia:[]}, contrato:null, dias:[0], total:30, dosis:1, via:'oral', partes:{}}); renderTurno(); }")
+    assert p.locator("#s-turno button.go").is_disabled(), "cierra el día con una decisión pendiente"
+    p.evaluate("() => { G.corridas = G.corridas.filter(c => c.id !== 999); renderTurno(); }")
+    p.evaluate("() => { sessionStorage.removeItem('arranque'); arrancar(); }")
+    assert p.is_visible("#arranque"), "no muestra el arranque"
+    p.click("#arranque"); p.wait_for_timeout(80)
+    assert not p.is_visible("#arranque"), "el arranque no se saltea"
 
 with sync_playwright() as pw:
     nav = pw.chromium.launch()

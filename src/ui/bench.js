@@ -31,6 +31,8 @@ export function pintarEstante(){
     || `<div class="nada">Ningún reactivo coincide.</div>`;
   const faltan=Object.keys(CAT).filter(k=>!desbloqueado(k)).length;
   if(faltan) $("#estante").innerHTML+=leyenda(`Faltan ${faltan} reactivos: se abren en Laboratorio.`);
+  const cortados=Object.keys(CAT).filter(k=>desbloqueado(k)&&faltaReactivo(k)).map(k=>CAT[k].n);
+  if(cortados.length) $("#estante").innerHTML+=leyenda(`El proveedor no entrega: ${cortados.join(", ")}.`, true);
 }
 
 /**
@@ -193,7 +195,7 @@ export function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); }
 /** Four steps instead of one page seven screens long. */
 export function renderBanco(){
   // a saved mix, or one from before a raid, cannot smuggle in what is not on the shelf
-  for(const k in G.partes) if(!desbloqueado(k)) G.partes[k]=0;
+  for(const k in G.partes) if(!enMercado(k)) G.partes[k]=0;
   if(!PASOS.some(([k])=>k===G.paso)) G.paso="donde";
   const i=PASOS.findIndex(([k])=>k===G.paso), sig=PASOS[i+1];
   $("#s-banco").innerHTML=

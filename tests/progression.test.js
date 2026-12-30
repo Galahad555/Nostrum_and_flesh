@@ -130,7 +130,8 @@ test('the opening job is offered first, Ray explains the lab once, and closes it
 test('a veteran save has no scripted opening', () => {
   nueva(); G.lab = nuevoLab(true); G.ofertas = []; G.usados = [];
   reponerOfertas();
-  assert.ok(!G.ofertas.some(o => o.trabajo === PRIMER_ENCARGO.trabajo));
+  // the bank may draw that job by chance; what a veteran never gets is the script
+  assert.ok(!correo.includes(PRIMER_ENCARGO.bienvenida[0]), 'recibe la bienvenida');
 });
 
 test('a milestone can give more offers on the board, not only things to buy', () => {

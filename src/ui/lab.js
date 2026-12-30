@@ -132,7 +132,7 @@ export function objetosDe(l){
 export function cierreEntrega(c){
   const l=G.lab, p=l&&!l.veterano&&!todoAbierto()?proximo():null;
   const cifra=(h,n)=>h.pide==="ingresos"?fmt(n):n;
-  let bloque="<div class=\"leyenda\">Esta etapa ya está completa.</div>";
+  let bloque="";
   if(p){
     const q=progreso(p), lista=porReclamar();
     bloque=kv("Próximo", esc(p.n))+`<div class="kv"><span>Avance</span>
@@ -150,6 +150,5 @@ export function cuaderno(l){
   const lista = hechos.length
     ? hechos.sort((a,b)=>usos[b]-usos[a]).map(k=>kv(CAT[k].n,`${usos[k]} ${usos[k]===1?"cultivo":"cultivos"}`)).join("")
     : leyenda("Todavía no anotaste nada. Cada cultivo que termina escribe acá los reactivos que usó.");
-  return card("Cuaderno", lista+leyenda(`Anotados ${hechos.length} de ${keys.length}. Lo que nunca probaste
-    no se sabe: no lo podés usar en encargos fijos ni en series.`), `${hechos.length}/${keys.length}`);
+  return card("Cuaderno", lista+leyenda(`Anotados ${hechos.length} de ${keys.length} reactivos.`), `${hechos.length}/${keys.length}`);
 }

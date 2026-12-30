@@ -2687,6 +2687,7 @@ const pagoDe = (p, nv) =>
 
 
 
+
 /** A fresh campaign. `veterano` is a save from before there was one. */
 function nuevoLab(veterano){
   return {cuaderno:{}, semanas:0, faltan:{},
@@ -2717,7 +2718,7 @@ function alcanzable(slot, prop, dir, hay){
 /** A job the current shelf can at least attempt: every ask has something that pushes it. */
 const factible = (cl, hay) => cl.every(c=>{
   const dir = Math.sign(c.cm || c.etapa || 0);
-  return !c.slot || !dir || alcanzable(c.slot, c.prop, dir, hay||desbloqueado);
+  return !c.slot || !dir || alcanzable(c.slot, c.prop, dir, hay||enMercado);
 });
 
 /* ---------- topes que pone la escala del laboratorio ---------- */
@@ -2878,12 +2879,13 @@ function avisarGuion(paso){
 const NOVEDADES = [
   {asunto:"Control en el barrio", texto:"Un inspector pasó por la cuadra y miró el depósito. No encontró nada, pero lo anotó.",
    efecto:()=>subirExpediente(4)},
-  {asunto:"Proveedor sin stock", texto:"Un proveedor de reactivos dejó de atender. Ese reactivo no se consigue por dos semanas.",
-   efecto:(l)=>{ const k=Object.keys(CAT)[Math.floor(Math.random()*Object.keys(CAT).length)];
-     l.faltan[k]=l.semanas+2; return `Falta ${CAT[k].n} hasta la semana ${l.faltan[k]}.`; }},
+  {asunto:"Proveedor sin stock", texto:"Un proveedor de reactivos dejó de atender. Uno de tus reactivos no se consigue por dos semanas.",
+   efecto:(l)=>{ const libres=cortables(); if(!libres.length) return "";
+     const k=libres[Math.floor(Math.random()*libres.length)];
+     l.faltan[k]=l.semanas+2; return `Es ${CAT[k].n}.`; }, hay:()=>cortables().length>0},
   {asunto:"Helix pide datos", texto:"Helix ofrece pagar por los datos de tus cultivos. Es poca plata, pero entra sin hacer nada.",
-   efecto:()=>ingresar(40000,"Datos vendidos a Helix")},
-  {asunto:"Semana tranquila", texto:"Nadie pidió nada, nadie se murió. Aprovechá para mirar el cuaderno.", efecto:()=>{}}
+   efecto:()=>ingresar(40000,"Datos vendidos a Helix"), hay:()=>lab().cultivos>0},
+  {asunto:"Semana tranquila", texto:"No hay nada que reportar.", efecto:()=>{}}
 ];
 /** Called once per calendar day; acts only on Mondays, and only in the campaign. */
 function semanaNueva(){
@@ -2892,12 +2894,23 @@ function semanaNueva(){
   const f = G.fecha, lunes = new Date(f.a, f.m-1, f.d).getDay()===1;
   if(!lunes) return;
   l.semanas++;
-  const n = NOVEDADES[Math.floor(Math.random()*NOVEDADES.length)];
+  const posibles = NOVEDADES.filter(x=>!x.hay||x.hay());
+  const n = posibles[Math.floor(Math.random()*posibles.length)];
   const extra = n.efecto(l);
   avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso", "Operaciones");
 }
 /** A reagent that the supplier has cut off, until its week comes back. */
 const faltaReactivo = k => { const l=lab(); return !!(l && l.faltan && l.faltan[k]>l.semanas); };
+/** On the shelf of the world: unlocked, and the supplier still sells it. */
+const enMercado = k => desbloqueado(k) && !faltaReactivo(k);
+/** Reagents a supplier may cut without stranding the opening job, the active
+ *  contract or anything on the board. */
+function cortables(){
+  const guion = guionActivo(), inicial = guion && TRABAJOS.find(t=>t.k===guion.trabajo);
+  const pedidos = [...(G.ofertas||[]), G.activo, inicial].filter(c=>c&&c.cl);
+  return Object.keys(CAT).filter(k=>enMercado(k)
+    && pedidos.every(c=>!factible(c.cl) || factible(c.cl, x=>x!==k&&enMercado(x))));
+}
 
 /* ====== src/game/clauses.js ====== */
 /**
@@ -3726,7 +3739,7 @@ function objetivosPosibles(nivel){
 }
 function generarContrato(nivel){
   const cliente = elegir(CLIENTES.filter(c=>nivel>=3 || c.k!=="seguridad"));
-  const o = elegir(objetivosPosibles(nivel).filter(x=>alcanzable(x.id,x.prop,x.dir,desbloqueado)));
+  const o = elegir(objetivosPosibles(nivel).filter(x=>alcanzable(x.id,x.prop,x.dir,enMercado)));
   const mag = Math.max(1, Math.min(3, Math.round(nivel*0.7)+Math.floor(Math.random()*2)));
   const et = o.dir * mag;
   const dif = UMBRAL[Math.abs(et)-1]*PIEZA[SLOT[o.id].k].esc*(et<0?COSTO_BAJA[o.prop]:1);
@@ -5249,6 +5262,7 @@ const diasHastaAlquiler = () => {
   return 0;
 };
 function renderTurno(){
+  if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el laboratorio libre los días no corren.")); return; }
   const pend = pendientes(), bloqueado = pend.length>0, dias = diasHastaAlquiler();
   $("#s-turno").innerHTML = `
     ${bloqueado ? card("Para decidir", pend.map(c=>`<div class="run espera" onclick="abrirPrueba(${c.id})">
@@ -5260,7 +5274,7 @@ function renderTurno(){
     ${card("Equipo",
         kv("Bancadas libres", `${libreBancada()} de ${G.bancadas}`)+
         kv("Camillas libres", `${libreCamilla()} de ${G.camillas}`))}
-    ${card("Mañana", leyenda(`Se paga el alquiler (${fmt(ALQUILER)}) en ${dias} ${dias===1?"día":"días"}.`))}
+    ${card("Mañana", leyenda(`Se pagan alquiler y sueldos (${fmt(gastoMensual())}) en ${dias} ${dias===1?"día":"días"}.`))}
     <div class="cerrar">
       ${bloqueado ? leyenda("Hay decisiones pendientes: resolvelas antes de cerrar el día.", true) : ""}
       <button class="go" ${bloqueado?"disabled":""} onclick="avanzarDia()">Cerrar el día</button>
@@ -5687,6 +5701,8 @@ function pintarEstante(){
     || `<div class="nada">Ningún reactivo coincide.</div>`;
   const faltan=Object.keys(CAT).filter(k=>!desbloqueado(k)).length;
   if(faltan) $("#estante").innerHTML+=leyenda(`Faltan ${faltan} reactivos: se abren en Laboratorio.`);
+  const cortados=Object.keys(CAT).filter(k=>desbloqueado(k)&&faltaReactivo(k)).map(k=>CAT[k].n);
+  if(cortados.length) $("#estante").innerHTML+=leyenda(`El proveedor no entrega: ${cortados.join(", ")}.`, true);
 }
 
 /**
@@ -5846,7 +5862,7 @@ function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); }
 /** Four steps instead of one page seven screens long. */
 function renderBanco(){
   // a saved mix, or one from before a raid, cannot smuggle in what is not on the shelf
-  for(const k in G.partes) if(!desbloqueado(k)) G.partes[k]=0;
+  for(const k in G.partes) if(!enMercado(k)) G.partes[k]=0;
   if(!PASOS.some(([k])=>k===G.paso)) G.paso="donde";
   const i=PASOS.findIndex(([k])=>k===G.paso), sig=PASOS[i+1];
   $("#s-banco").innerHTML=
@@ -7136,7 +7152,7 @@ function objetosDe(l){
 function cierreEntrega(c){
   const l=G.lab, p=l&&!l.veterano&&!todoAbierto()?proximo():null;
   const cifra=(h,n)=>h.pide==="ingresos"?fmt(n):n;
-  let bloque="<div class=\"leyenda\">Esta etapa ya está completa.</div>";
+  let bloque="";
   if(p){
     const q=progreso(p), lista=porReclamar();
     bloque=kv("Próximo", esc(p.n))+`<div class="kv"><span>Avance</span>
@@ -7154,8 +7170,7 @@ function cuaderno(l){
   const lista = hechos.length
     ? hechos.sort((a,b)=>usos[b]-usos[a]).map(k=>kv(CAT[k].n,`${usos[k]} ${usos[k]===1?"cultivo":"cultivos"}`)).join("")
     : leyenda("Todavía no anotaste nada. Cada cultivo que termina escribe acá los reactivos que usó.");
-  return card("Cuaderno", lista+leyenda(`Anotados ${hechos.length} de ${keys.length}. Lo que nunca probaste
-    no se sabe: no lo podés usar en encargos fijos ni en series.`), `${hechos.length}/${keys.length}`);
+  return card("Cuaderno", lista+leyenda(`Anotados ${hechos.length} de ${keys.length} reactivos.`), `${hechos.length}/${keys.length}`);
 }
 
 /* ====== src/ui/intro.js ====== */

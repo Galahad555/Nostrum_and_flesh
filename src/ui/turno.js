@@ -15,6 +15,7 @@ const diasHastaAlquiler = () => {
 };
 
 export function renderTurno(){
+  if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el laboratorio libre los días no corren.")); return; }
   const pend = pendientes(), bloqueado = pend.length>0, dias = diasHastaAlquiler();
   $("#s-turno").innerHTML = `
     ${bloqueado ? card("Para decidir", pend.map(c=>`<div class="run espera" onclick="abrirPrueba(${c.id})">
@@ -26,7 +27,7 @@ export function renderTurno(){
     ${card("Equipo",
         kv("Bancadas libres", `${libreBancada()} de ${G.bancadas}`)+
         kv("Camillas libres", `${libreCamilla()} de ${G.camillas}`))}
-    ${card("Mañana", leyenda(`Se paga el alquiler (${fmt(ALQUILER)}) en ${dias} ${dias===1?"día":"días"}.`))}
+    ${card("Mañana", leyenda(`Se pagan alquiler y sueldos (${fmt(gastoMensual())}) en ${dias} ${dias===1?"día":"días"}.`))}
     <div class="cerrar">
       ${bloqueado ? leyenda("Hay decisiones pendientes: resolvelas antes de cerrar el día.", true) : ""}
       <button class="go" ${bloqueado?"disabled":""} onclick="avanzarDia()">Cerrar el día</button>

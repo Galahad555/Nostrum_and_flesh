@@ -7,7 +7,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { nuevoLab, semanaNueva, faltaReactivo, anotarFormula } from '../src/game/progression.js';
+import { nuevoLab, semanaNueva, faltaReactivo, anotarFormula, cortables, factible,
+         enMercado } from '../src/game/progression.js';
+import { PRIMER_ENCARGO } from '../src/data/story.js';
+import { TRABAJOS } from '../src/data/jobs.js';
 import { CAT } from '../src/data/reagents.js';
 
 let correo = [];
@@ -22,11 +25,11 @@ const nueva = (fecha, veterano=false) => {
   globalThis.G = { lab: nuevoLab(veterano), caja: 0, expediente: 0, hechos: 0,
     fecha, corridas: [], plantel: [], sujetos: [], partes: {} };
 };
-const lunes = {d:4, m:1, a:2030};   // 4 January 2030 is a Friday; 7 is a Monday
+const lunes = {d:7, m:1, a:2030};
 const martes = {d:8, m:1, a:2030};
 
 test("a Monday brings one news item and counts the week", () => {
-  nueva({d:7, m:1, a:2030});
+  nueva(lunes);
   semanaNueva();
   assert.equal(G.lab.semanas, 1);
   assert.equal(correo.length, 1);
@@ -62,4 +65,15 @@ test("the free lab gets no news and keeps no notebook", () => {
   nueva(lunes, true);
   semanaNueva();
   assert.equal(correo.length, 0);
+});
+
+test("a supplier never strands the opening job or what is on the board", () => {
+  nueva(lunes);
+  const inicial = TRABAJOS.find(t => t.k === PRIMER_ENCARGO.trabajo);
+  G.ofertas = TRABAJOS.filter(t => t.nv === 0 && factible(t.cl)).slice(0, 3);
+  const pedidos = [inicial, ...G.ofertas];
+  const lista = cortables();
+  assert.ok(lista.length > 0, "no hay nada que cortar");
+  for (const k of lista) for (const p of pedidos)
+    assert.ok(factible(p.cl, x => x !== k && enMercado(x)), `sin ${k} no se puede ${p.k}`);
 });

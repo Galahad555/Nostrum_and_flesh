@@ -14,6 +14,7 @@ import { PAQUETES, TIERS, HITOS, NOMBRES_SUJETO } from '../data/progression.js';
 import { ESCENAS, ACTOS, FINALES, AVISO_INSPECCION, PRIMER_ENCARGO } from '../data/story.js';
 import { CAT } from '../data/reagents.js';
 import { PIEZA, SLOT, PROP, NECESITA_ANDAMIO } from '../data/body.js';
+import { TRABAJOS } from '../data/jobs.js';
 
 /** A fresh campaign. `veterano` is a save from before there was one. */
 export function nuevoLab(veterano){
@@ -46,7 +47,7 @@ export function alcanzable(slot, prop, dir, hay){
 /** A job the current shelf can at least attempt: every ask has something that pushes it. */
 export const factible = (cl, hay) => cl.every(c=>{
   const dir = Math.sign(c.cm || c.etapa || 0);
-  return !c.slot || !dir || alcanzable(c.slot, c.prop, dir, hay||desbloqueado);
+  return !c.slot || !dir || alcanzable(c.slot, c.prop, dir, hay||enMercado);
 });
 
 /* ---------- topes que pone la escala del laboratorio ---------- */
@@ -207,12 +208,13 @@ export function avisarGuion(paso){
 const NOVEDADES = [
   {asunto:"Control en el barrio", texto:"Un inspector pasó por la cuadra y miró el depósito. No encontró nada, pero lo anotó.",
    efecto:()=>subirExpediente(4)},
-  {asunto:"Proveedor sin stock", texto:"Un proveedor de reactivos dejó de atender. Ese reactivo no se consigue por dos semanas.",
-   efecto:(l)=>{ const k=Object.keys(CAT)[Math.floor(Math.random()*Object.keys(CAT).length)];
-     l.faltan[k]=l.semanas+2; return `Falta ${CAT[k].n} hasta la semana ${l.faltan[k]}.`; }},
+  {asunto:"Proveedor sin stock", texto:"Un proveedor de reactivos dejó de atender. Uno de tus reactivos no se consigue por dos semanas.",
+   efecto:(l)=>{ const libres=cortables(); if(!libres.length) return "";
+     const k=libres[Math.floor(Math.random()*libres.length)];
+     l.faltan[k]=l.semanas+2; return `Es ${CAT[k].n}.`; }, hay:()=>cortables().length>0},
   {asunto:"Helix pide datos", texto:"Helix ofrece pagar por los datos de tus cultivos. Es poca plata, pero entra sin hacer nada.",
-   efecto:()=>ingresar(40000,"Datos vendidos a Helix")},
-  {asunto:"Semana tranquila", texto:"Nadie pidió nada, nadie se murió. Aprovechá para mirar el cuaderno.", efecto:()=>{}}
+   efecto:()=>ingresar(40000,"Datos vendidos a Helix"), hay:()=>lab().cultivos>0},
+  {asunto:"Semana tranquila", texto:"No hay nada que reportar.", efecto:()=>{}}
 ];
 /** Called once per calendar day; acts only on Mondays, and only in the campaign. */
 export function semanaNueva(){
@@ -221,9 +223,20 @@ export function semanaNueva(){
   const f = G.fecha, lunes = new Date(f.a, f.m-1, f.d).getDay()===1;
   if(!lunes) return;
   l.semanas++;
-  const n = NOVEDADES[Math.floor(Math.random()*NOVEDADES.length)];
+  const posibles = NOVEDADES.filter(x=>!x.hay||x.hay());
+  const n = posibles[Math.floor(Math.random()*posibles.length)];
   const extra = n.efecto(l);
   avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso", "Operaciones");
 }
 /** A reagent that the supplier has cut off, until its week comes back. */
 export const faltaReactivo = k => { const l=lab(); return !!(l && l.faltan && l.faltan[k]>l.semanas); };
+/** On the shelf of the world: unlocked, and the supplier still sells it. */
+export const enMercado = k => desbloqueado(k) && !faltaReactivo(k);
+/** Reagents a supplier may cut without stranding the opening job, the active
+ *  contract or anything on the board. */
+export function cortables(){
+  const guion = guionActivo(), inicial = guion && TRABAJOS.find(t=>t.k===guion.trabajo);
+  const pedidos = [...(G.ofertas||[]), G.activo, inicial].filter(c=>c&&c.cl);
+  return Object.keys(CAT).filter(k=>enMercado(k)
+    && pedidos.every(c=>!factible(c.cl) || factible(c.cl, x=>x!==k&&enMercado(x))));
+}

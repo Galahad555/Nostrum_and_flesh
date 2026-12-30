@@ -14,7 +14,7 @@
 import { CL } from './clauses.js';
 import { TRABAJOS } from '../data/jobs.js';
 import { puntos, nivelDe, pagoDe } from './difficulty.js';
-import { factible, cupoOfertas, alcanzable, desbloqueado, guionActivo, avisarGuion } from './progression.js';
+import { factible, cupoOfertas, alcanzable, enMercado, guionActivo, avisarGuion } from './progression.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
          tieneProp, nombreSlot , nomPieza} from '../data/body.js';
 
@@ -76,7 +76,7 @@ export function objetivosPosibles(nivel){
 
 export function generarContrato(nivel){
   const cliente = elegir(CLIENTES.filter(c=>nivel>=3 || c.k!=="seguridad"));
-  const o = elegir(objetivosPosibles(nivel).filter(x=>alcanzable(x.id,x.prop,x.dir,desbloqueado)));
+  const o = elegir(objetivosPosibles(nivel).filter(x=>alcanzable(x.id,x.prop,x.dir,enMercado)));
   const mag = Math.max(1, Math.min(3, Math.round(nivel*0.7)+Math.floor(Math.random()*2)));
   const et = o.dir * mag;
   const dif = UMBRAL[Math.abs(et)-1]*PIEZA[SLOT[o.id].k].esc*(et<0?COSTO_BAJA[o.prop]:1);
