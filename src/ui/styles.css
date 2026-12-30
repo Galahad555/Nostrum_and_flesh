@@ -841,3 +841,10 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 @media (prefers-reduced-motion:reduce){#arranque .arr span{opacity:1;animation:none}}
 #s-turno .cerrar{display:grid;gap:8px;margin-top:10px}
 #s-turno .cerrar button:disabled{opacity:.45}
+
+/* the lab as a room: one tile per milestone */
+.sala{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.obj{border:2px solid #9aa3b3;padding:6px 7px;background:#eceae0;color:#6d7384;font-size:12px}
+.obj.on{border-color:var(--navy);background:var(--panel);color:var(--ink)}
+.obj b{display:block;font-weight:400}
+.obj span{display:block;font-size:10px;margin-top:2px;opacity:.8}

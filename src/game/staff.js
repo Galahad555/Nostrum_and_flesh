@@ -68,6 +68,7 @@ export const falla = e => e.caracter==="rapida" && Math.random()<1/7;
 /** A reagent is on the shelf unless it has to be ordered and nobody can. */
 export function disponible(k){
   if(!desbloqueado(k)) return false;
+  if(faltaReactivo(k)) return false;
   if(G.sandbox || !BAJO_PEDIDO.includes(k)) return true;
   if(tiene("quimico")) return true;
   return G.plantel.some(e=>e.caracter==="contactos" && e.consigue===k);

@@ -589,3 +589,19 @@ Two first steps of `dev/design/progresion-v2.md`.
   días*, which call `avanzarDia()` and `avanzarHasta()`. The day controls stay in the
   dock for now; moving them here is a later step.
 - The home grid moves to five columns so nine apps fit without scrolling on a phone.
+
+## Steps 3, 5 and 7 of the second pass
+
+- **Cierre de entrega** (step 3): after a delivery, a sheet shows what it paid,
+  the cash, the deliveries made, and the next milestone with its bar. The
+  laboratory screen draws the room: one tile per milestone, lit when installed.
+- **Cuaderno** (step 5, campaign only): each finished culture writes down the
+  reagents it actually used, with a count. Reagents never tried are not listed
+  as known. The free lab and old saves keep everything visible.
+- **Novedades** (step 7): every Monday one news item lands in Correo. It does one
+  thing: a control in the neighbourhood (+4 expediente), a supplier cut off for two
+  weeks (that reagent is missing from the shelf), a data sale to Helix (+$40.000),
+  or a quiet week. The week count lives in the campaign state.
+- Not done yet: steps 4 (employees with turns, tiredness and loyalty), 6 (clientes
+  fijos) and 8 (Series and Sucursales). They change the run engine and the economy,
+  so they need their own design pass and a balance check.

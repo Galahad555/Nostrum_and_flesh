@@ -17,13 +17,13 @@ import { PIEZA, SLOT, PROP, NECESITA_ANDAMIO } from '../data/body.js';
 
 /** A fresh campaign. `veterano` is a save from before there was one. */
 export function nuevoLab(veterano){
-  return {
+  return {cuaderno:{}, semanas:0, faltan:{},
     guion:0, guionAviso:-1, guionCerrado:0, contactos:0, plantel:0,tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
     cultivos:0, racha:0, muertes:0, veteranos:0, limpias:0, ingresos:0, calma:0,
     porNivel:[0,0,0,0,0,0], dias:0, ultimaInsp:-15, avisada:false, helix:null, final:null};
 }
 const lab = () => (typeof G!=="undefined" && G.lab) || null;
-const todoAbierto = () => !lab() || lab().veterano;
+export const todoAbierto = () => !lab() || lab().veterano;
 
 export function desbloqueado(k){
   if(todoAbierto() || (G.sandbox && lab().final)) return true;
@@ -125,6 +125,13 @@ function terminar(cual){
 
 /* ---------- lo que el laboratorio hace ---------- */
 export function anotarCultivo(){ if(lab()) lab().cultivos++; }
+/** Every reagent a culture really used goes in the notebook, once per culture. */
+export function anotarFormula(formula){
+  if(!lab()||!formula) return;
+  lab().cuaderno = lab().cuaderno||{};
+  for(const [k,v] of Object.entries(formula)) if(v>0)
+    lab().cuaderno[k] = (lab().cuaderno[k]||0)+1;
+}
 export function anotarSujeto(s){
   if(!lab()) return;
   if(!s.vivo){ lab().muertes++; lab().racha=0; }
@@ -195,3 +202,28 @@ export function avisarGuion(paso){
   if(paso==="cierre"){ if(l.guionCerrado) return; l.guionCerrado = 1; }
   avisar(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
 }
+
+/** The week's news. Each one lands on a Monday and does one thing to the lab. */
+const NOVEDADES = [
+  {asunto:"Control en el barrio", texto:"Un inspector pasó por la cuadra y miró el depósito. No encontró nada, pero lo anotó.",
+   efecto:()=>subirExpediente(4)},
+  {asunto:"Proveedor sin stock", texto:"Un proveedor de reactivos dejó de atender. Ese reactivo no se consigue por dos semanas.",
+   efecto:(l)=>{ const k=Object.keys(CAT)[Math.floor(Math.random()*Object.keys(CAT).length)];
+     l.faltan[k]=l.semanas+2; return `Falta ${CAT[k].n} hasta la semana ${l.faltan[k]}.`; }},
+  {asunto:"Helix pide datos", texto:"Helix ofrece pagar por los datos de tus cultivos. Es poca plata, pero entra sin hacer nada.",
+   efecto:()=>ingresar(40000,"Datos vendidos a Helix")},
+  {asunto:"Semana tranquila", texto:"Nadie pidió nada, nadie se murió. Aprovechá para mirar el cuaderno.", efecto:()=>{}}
+];
+/** Called once per calendar day; acts only on Mondays, and only in the campaign. */
+export function semanaNueva(){
+  const l = lab();
+  if(!l || l.veterano) return;
+  const f = G.fecha, lunes = new Date(f.a, f.m-1, f.d).getDay()===1;
+  if(!lunes) return;
+  l.semanas++;
+  const n = NOVEDADES[Math.floor(Math.random()*NOVEDADES.length)];
+  const extra = n.efecto(l);
+  avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso", "Operaciones");
+}
+/** A reagent that the supplier has cut off, until its week comes back. */
+export const faltaReactivo = k => { const l=lab(); return !!(l && l.faltan && l.faltan[k]>l.semanas); };

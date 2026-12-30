@@ -848,6 +848,13 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 @media (prefers-reduced-motion:reduce){#arranque .arr span{opacity:1;animation:none}}
 #s-turno .cerrar{display:grid;gap:8px;margin-top:10px}
 #s-turno .cerrar button:disabled{opacity:.45}
+
+/* the lab as a room: one tile per milestone */
+.sala{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.obj{border:2px solid #9aa3b3;padding:6px 7px;background:#eceae0;color:#6d7384;font-size:12px}
+.obj.on{border-color:var(--navy);background:var(--panel);color:var(--ink)}
+.obj b{display:block;font-weight:400}
+.obj span{display:block;font-size:10px;margin-top:2px;opacity:.8}
 </style>
 </head>
 <body>
@@ -2682,7 +2689,7 @@ const pagoDe = (p, nv) =>
 
 /** A fresh campaign. `veterano` is a save from before there was one. */
 function nuevoLab(veterano){
-  return {
+  return {cuaderno:{}, semanas:0, faltan:{},
     guion:0, guionAviso:-1, guionCerrado:0, contactos:0, plantel:0,tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
     cultivos:0, racha:0, muertes:0, veteranos:0, limpias:0, ingresos:0, calma:0,
     porNivel:[0,0,0,0,0,0], dias:0, ultimaInsp:-15, avisada:false, helix:null, final:null};
@@ -2789,6 +2796,13 @@ function terminar(cual){
 
 /* ---------- lo que el laboratorio hace ---------- */
 function anotarCultivo(){ if(lab()) lab().cultivos++; }
+/** Every reagent a culture really used goes in the notebook, once per culture. */
+function anotarFormula(formula){
+  if(!lab()||!formula) return;
+  lab().cuaderno = lab().cuaderno||{};
+  for(const [k,v] of Object.entries(formula)) if(v>0)
+    lab().cuaderno[k] = (lab().cuaderno[k]||0)+1;
+}
 function anotarSujeto(s){
   if(!lab()) return;
   if(!s.vivo){ lab().muertes++; lab().racha=0; }
@@ -2859,6 +2873,31 @@ function avisarGuion(paso){
   if(paso==="cierre"){ if(l.guionCerrado) return; l.guionCerrado = 1; }
   avisar(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
 }
+
+/** The week's news. Each one lands on a Monday and does one thing to the lab. */
+const NOVEDADES = [
+  {asunto:"Control en el barrio", texto:"Un inspector pasó por la cuadra y miró el depósito. No encontró nada, pero lo anotó.",
+   efecto:()=>subirExpediente(4)},
+  {asunto:"Proveedor sin stock", texto:"Un proveedor de reactivos dejó de atender. Ese reactivo no se consigue por dos semanas.",
+   efecto:(l)=>{ const k=Object.keys(CAT)[Math.floor(Math.random()*Object.keys(CAT).length)];
+     l.faltan[k]=l.semanas+2; return `Falta ${CAT[k].n} hasta la semana ${l.faltan[k]}.`; }},
+  {asunto:"Helix pide datos", texto:"Helix ofrece pagar por los datos de tus cultivos. Es poca plata, pero entra sin hacer nada.",
+   efecto:()=>ingresar(40000,"Datos vendidos a Helix")},
+  {asunto:"Semana tranquila", texto:"Nadie pidió nada, nadie se murió. Aprovechá para mirar el cuaderno.", efecto:()=>{}}
+];
+/** Called once per calendar day; acts only on Mondays, and only in the campaign. */
+function semanaNueva(){
+  const l = lab();
+  if(!l || l.veterano) return;
+  const f = G.fecha, lunes = new Date(f.a, f.m-1, f.d).getDay()===1;
+  if(!lunes) return;
+  l.semanas++;
+  const n = NOVEDADES[Math.floor(Math.random()*NOVEDADES.length)];
+  const extra = n.efecto(l);
+  avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso", "Operaciones");
+}
+/** A reagent that the supplier has cut off, until its week comes back. */
+const faltaReactivo = k => { const l=lab(); return !!(l && l.faltan && l.faltan[k]>l.semanas); };
 
 /* ====== src/game/clauses.js ====== */
 /**
@@ -4097,6 +4136,7 @@ const falla = e => e.caracter==="rapida" && Math.random()<1/7;
 /** A reagent is on the shelf unless it has to be ordered and nobody can. */
 function disponible(k){
   if(!desbloqueado(k)) return false;
+  if(faltaReactivo(k)) return false;
   if(G.sandbox || !BAJO_PEDIDO.includes(k)) return true;
   if(tiene("quimico")) return true;
   return G.plantel.some(e=>e.caracter==="contactos" && e.consigue===k);
@@ -4936,6 +4976,7 @@ function avanzarDia(){
   if(alDia && corridaVista()) G.dia = ultimoDia(cv);
   revisarVencimiento();
   diaDeCampana();
+  semanaNueva();
   guardar(); pintarTodo();
   return true;
 }
@@ -5029,7 +5070,7 @@ function terminarCorrida(c){
       (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
     sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
-  if(c.tipo==="cultivo" && !G.sandbox) anotarCultivo();
+  if(c.tipo==="cultivo" && !G.sandbox){ anotarCultivo(); anotarFormula(c.formula); }
   if(c.tipo==="real" && !G.sandbox){
     const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
       && !c.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;
@@ -6882,6 +6923,7 @@ function entregar(){
   subirPrestigio(6+(c.nivel||1)*2); subirExpediente(c.calor||0);
   avisar("Pago acreditado", `Entraron ${fmt(c.pago)} por ${c.cod}.`, "bueno");
   cerrarCaso();
+  cierreEntrega(c);
 }
 function cobrarDatos(){
   const c=aCobrar(); if(!c) return;
@@ -7046,6 +7088,8 @@ function renderLab(){
   ${hitosDe(l.tier).map(tarjetaHito).join("")}
   ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
     ser «${TIERS[l.tier+1].n}».`):""}
+  ${objetosDe(l)}
+  ${cuaderno(l)}
   ${mapaCampana(l)}
   ${l.hitos.length?card("Ya instalado", l.hitos.map(k=>{const h=HITOS.find(x=>x.k===k);
     return kv(h.n, TIERS[h.tier].n);}).join(""), String(l.hitos.length)):""}`;
@@ -7057,6 +7101,61 @@ function pedirApodo(){
 }
 function ponerApodo(){
   G.lab.nombre=$("#lab-nombre").value.trim(); cerrarG(); guardar(); renderLab();
+}
+
+/** What each milestone leaves in the lab, in the order a player walks it. */
+const OBJETOS = {
+  "primer-cliente":"Pizarra con la primera entrega",
+  "mesa-propia":"Mesa de cultivo propia",
+  "sin-bajas":"Cámara de cultivo con registro",
+  "clientela":"Recepción con agenda",
+  "trabajo-serio":"Segunda bancada de bioseguridad",
+  "caja-fuerte":"Caja fuerte",
+  "nombre":"Placa en la puerta",
+  "vuelve":"Heladera de reactivos",
+  "limpio":"Cabina de flujo laminar",
+  "fino":"Microscopio de precisión",
+  "perfil-bajo":"Acceso por el depósito",
+  "volumen":"Depósito de cadena de frío",
+  "cima":"Sala de quirófano",
+  "trayectoria":"Archivo de sujetos",
+  "helix":"Contrato firmado con Helix",
+  "cierre":"Puerta blindada"
+};
+/** The lab as a room: every object the campaign has given it, lit or dark. */
+function objetosDe(l){
+  const sala = HITOS.filter(h=>h.tier<=l.tier).map(h=>{
+    const hecho=l.hitos.includes(h.k);
+    return `<div class="obj${hecho?" on":""}"><b>${hecho?OBJETOS[h.k]:"Sin instalar"}</b>
+      <span>${hecho?TIERS[h.tier].n:esc(h.n)}</span></div>`;
+  }).join("");
+  return card("En el laboratorio", `<div class="sala">${sala}</div>
+    <div class="leyenda">Cada hito instalado pone su objeto en la sala.</div>`);
+}
+/** The delivery's close: what it paid, and what the lab is waiting for next. */
+function cierreEntrega(c){
+  const l=G.lab, p=l&&!l.veterano&&!todoAbierto()?proximo():null;
+  const cifra=(h,n)=>h.pide==="ingresos"?fmt(n):n;
+  let bloque="<div class=\"leyenda\">Esta etapa ya está completa.</div>";
+  if(p){
+    const q=progreso(p), lista=porReclamar();
+    bloque=kv("Próximo", esc(p.n))+`<div class="kv"><span>Avance</span>
+      <b>${cifra(p,q.va)} de ${cifra(p,q.de)}</b></div>${barrita(q.va,q.de)}`+
+      (lista.length?leyenda(`Listo para instalar: ${lista.map(h=>h.n).join(", ")}. Está en Laboratorio.`):"");
+  }
+  abrirHoja("Cierre de entrega", kv("Pagó", fmt(c.pago))+kv("Caja", fmt(G.caja))+
+    kv("Entregas", G.hechos)+bloque);
+}
+
+/** The notebook: what the cultures have really shown, one line per reagent. */
+function cuaderno(l){
+  if(l.veterano) return "";
+  const usos=l.cuaderno||{}, keys=Object.keys(CAT), hechos=keys.filter(k=>usos[k]);
+  const lista = hechos.length
+    ? hechos.sort((a,b)=>usos[b]-usos[a]).map(k=>kv(CAT[k].n,`${usos[k]} ${usos[k]===1?"cultivo":"cultivos"}`)).join("")
+    : leyenda("Todavía no anotaste nada. Cada cultivo que termina escribe acá los reactivos que usó.");
+  return card("Cuaderno", lista+leyenda(`Anotados ${hechos.length} de ${keys.length}. Lo que nunca probaste
+    no se sabe: no lo podés usar en encargos fijos ni en series.`), `${hechos.length}/${keys.length}`);
 }
 
 /* ====== src/ui/intro.js ====== */

@@ -204,6 +204,7 @@ export function entregar(){
   subirPrestigio(6+(c.nivel||1)*2); subirExpediente(c.calor||0);
   avisar("Pago acreditado", `Entraron ${fmt(c.pago)} por ${c.cod}.`, "bueno");
   cerrarCaso();
+  cierreEntrega(c);
 }
 export function cobrarDatos(){
   const c=aCobrar(); if(!c) return;

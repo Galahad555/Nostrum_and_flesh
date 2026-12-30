@@ -124,6 +124,7 @@ export function avanzarDia(){
   if(alDia && corridaVista()) G.dia = ultimoDia(cv);
   revisarVencimiento();
   diaDeCampana();
+  semanaNueva();
   guardar(); pintarTodo();
   return true;
 }
@@ -217,7 +218,7 @@ export function terminarCorrida(c){
       (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
     sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
-  if(c.tipo==="cultivo" && !G.sandbox) anotarCultivo();
+  if(c.tipo==="cultivo" && !G.sandbox){ anotarCultivo(); anotarFormula(c.formula); }
   if(c.tipo==="real" && !G.sandbox){
     const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
       && !c.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;

@@ -473,6 +473,8 @@ def _(p):
     caja = p.evaluate("G.caja"); pago = p.evaluate("G.activo.pago")
     p.locator("#s-inf button.go", has_text="cobrar").click(); p.wait_for_timeout(150)
     assert p.evaluate("G.caja") == caja + pago, "no cobró lo pactado"
+    assert p.locator("#sheet.on", has_text="Cierre de entrega").count(), "no abre el cierre"
+    p.evaluate("cerrarG()"); p.wait_for_timeout(80)
     abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
     assert not p.locator("#s-inf button.go", has_text="cobrar").count(), "ofrece cobrar de nuevo"
     p.evaluate("entregar()")

@@ -84,6 +84,8 @@ export function renderLab(){
   ${hitosDe(l.tier).map(tarjetaHito).join("")}
   ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
     ser «${TIERS[l.tier+1].n}».`):""}
+  ${objetosDe(l)}
+  ${cuaderno(l)}
   ${mapaCampana(l)}
   ${l.hitos.length?card("Ya instalado", l.hitos.map(k=>{const h=HITOS.find(x=>x.k===k);
     return kv(h.n, TIERS[h.tier].n);}).join(""), String(l.hitos.length)):""}`;
@@ -95,4 +97,59 @@ export function pedirApodo(){
 }
 export function ponerApodo(){
   G.lab.nombre=$("#lab-nombre").value.trim(); cerrarG(); guardar(); renderLab();
+}
+
+/** What each milestone leaves in the lab, in the order a player walks it. */
+const OBJETOS = {
+  "primer-cliente":"Pizarra con la primera entrega",
+  "mesa-propia":"Mesa de cultivo propia",
+  "sin-bajas":"Cámara de cultivo con registro",
+  "clientela":"Recepción con agenda",
+  "trabajo-serio":"Segunda bancada de bioseguridad",
+  "caja-fuerte":"Caja fuerte",
+  "nombre":"Placa en la puerta",
+  "vuelve":"Heladera de reactivos",
+  "limpio":"Cabina de flujo laminar",
+  "fino":"Microscopio de precisión",
+  "perfil-bajo":"Acceso por el depósito",
+  "volumen":"Depósito de cadena de frío",
+  "cima":"Sala de quirófano",
+  "trayectoria":"Archivo de sujetos",
+  "helix":"Contrato firmado con Helix",
+  "cierre":"Puerta blindada"
+};
+/** The lab as a room: every object the campaign has given it, lit or dark. */
+export function objetosDe(l){
+  const sala = HITOS.filter(h=>h.tier<=l.tier).map(h=>{
+    const hecho=l.hitos.includes(h.k);
+    return `<div class="obj${hecho?" on":""}"><b>${hecho?OBJETOS[h.k]:"Sin instalar"}</b>
+      <span>${hecho?TIERS[h.tier].n:esc(h.n)}</span></div>`;
+  }).join("");
+  return card("En el laboratorio", `<div class="sala">${sala}</div>
+    <div class="leyenda">Cada hito instalado pone su objeto en la sala.</div>`);
+}
+/** The delivery's close: what it paid, and what the lab is waiting for next. */
+export function cierreEntrega(c){
+  const l=G.lab, p=l&&!l.veterano&&!todoAbierto()?proximo():null;
+  const cifra=(h,n)=>h.pide==="ingresos"?fmt(n):n;
+  let bloque="<div class=\"leyenda\">Esta etapa ya está completa.</div>";
+  if(p){
+    const q=progreso(p), lista=porReclamar();
+    bloque=kv("Próximo", esc(p.n))+`<div class="kv"><span>Avance</span>
+      <b>${cifra(p,q.va)} de ${cifra(p,q.de)}</b></div>${barrita(q.va,q.de)}`+
+      (lista.length?leyenda(`Listo para instalar: ${lista.map(h=>h.n).join(", ")}. Está en Laboratorio.`):"");
+  }
+  abrirHoja("Cierre de entrega", kv("Pagó", fmt(c.pago))+kv("Caja", fmt(G.caja))+
+    kv("Entregas", G.hechos)+bloque);
+}
+
+/** The notebook: what the cultures have really shown, one line per reagent. */
+export function cuaderno(l){
+  if(l.veterano) return "";
+  const usos=l.cuaderno||{}, keys=Object.keys(CAT), hechos=keys.filter(k=>usos[k]);
+  const lista = hechos.length
+    ? hechos.sort((a,b)=>usos[b]-usos[a]).map(k=>kv(CAT[k].n,`${usos[k]} ${usos[k]===1?"cultivo":"cultivos"}`)).join("")
+    : leyenda("Todavía no anotaste nada. Cada cultivo que termina escribe acá los reactivos que usó.");
+  return card("Cuaderno", lista+leyenda(`Anotados ${hechos.length} de ${keys.length}. Lo que nunca probaste
+    no se sabe: no lo podés usar en encargos fijos ni en series.`), `${hechos.length}/${keys.length}`);
 }
