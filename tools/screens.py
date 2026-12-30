@@ -53,6 +53,8 @@ def main():
         pg.wait_for_selector("#s-inicio button.app", timeout=20000)
         print("capturando en", SALIDA)
 
+        tomar(pg, "00-apertura")
+        pg.evaluate("() => terminarIntro('Vera')"); pg.wait_for_timeout(200)
         tomar(pg, "01-inicio")
 
         app(pg, "s-correo")

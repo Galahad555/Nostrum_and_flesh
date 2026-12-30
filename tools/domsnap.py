@@ -18,7 +18,7 @@ SEMILLA = """() => {
   // screens that draw people do it when first opened, so every snapshot starts
   // from the same point of the stream and two runs see the same four faces
   window.__semilla = () => { n = 99; };
-  G.lab = nuevoLab(true);
+  G.lab = nuevoLab(true); G.intro = 1; $('#intro').classList.remove('on');
   G.prestigio = 45; G.ofertas = []; reponerOfertas();
   // candidates are drawn at random on first view: draw them now, under the
   // seeded generator, so two runs show the same four people

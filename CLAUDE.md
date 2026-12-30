@@ -153,6 +153,7 @@ build.mjs    concatenates src/ into dist/index.html. Zero dependencies.
 | the arithmetic of a day | `engine/simulate.js`, which opens with a map of the day's phases |
 | the campaign: milestones, reagent packs, what unlocks | `data/progression.js`; the rules in `game/progression.js`, the screen in `ui/lab.js` |
 | the story: mails, acts, endings | `data/story.js` only, written to `docs/story.md` |
+| the opening, or the lab drawn on the home screen | `ui/intro.js`; the pixel scenes in `ui/scene.js` |
 | what the Registro says | `relato()` in `game/report.js` |
 | why a number is what it is | `game/report.js` (`balance`, `causas`) and `ui/balance.js` to show it |
 | a row, a card, a note on any screen | `kv` / `card` / `leyenda` in `ui/common.js` |

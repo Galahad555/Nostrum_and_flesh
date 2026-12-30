@@ -22,7 +22,7 @@ const G = {
   paso:"donde", tabOfi:"plantel", tabSuj:null, verTerm:8, campana:null,
   sujeto:null, log:null, res:null, resContrato:null, dia:0, tab:"reg",
   seco:false, barrido:null, comparar:null, sandbox:false,
-  lab:nuevoLab()
+  lab:nuevoLab(), intro:0
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
 

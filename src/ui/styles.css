@@ -791,3 +791,32 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .meta b{font-weight:700}
 .meta span{color:var(--dim);text-align:right}
 .campo{width:100%;box-sizing:border-box;font:inherit;padding:7px 8px}
+
+/* the opening and the home scene */
+.escena{display:block;width:100%;background:#121a2e}
+.luz{animation:parpadeo 5s steps(1) infinite}
+@keyframes parpadeo{0%,91%,95%{filter:none}92%,96%{filter:brightness(.55)}}
+@media (prefers-reduced-motion:reduce){.luz{animation:none}}
+.vista{position:relative;border:2px solid var(--edge);box-shadow:3px 3px 0 rgba(0,0,0,.28);background:#121a2e}
+.vista .escena{aspect-ratio:128/54}
+.placa{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 9px;
+  background:var(--navy);color:#fff;border-top:2px solid var(--edge)}
+.placa b{font-size:16px}
+.placa span{font-size:11.5px;color:#b9cbea}
+.estado{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);padding:5px 2px 0}
+.escritorio .meta{flex-wrap:wrap;margin-top:6px}
+.escritorio .meta .bar{flex:0 0 100%}
+.escritorio .rejilla{margin-top:10px}
+.carta{display:block;width:100%;margin-top:10px;text-align:left;font:inherit;font-size:12px;color:var(--ink);
+  background:#fff;border:2px solid var(--edge);box-shadow:3px 3px 0 rgba(0,0,0,.28);padding:5px 9px;cursor:pointer}
+.carta b{display:block;color:var(--navy)}
+.carta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#intro{display:none;position:fixed;inset:0;z-index:200;overflow-y:auto;background:#121a2e}
+#intro.on{display:block}
+#intro .hoja{max-width:430px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--paper)}
+#intro .escena{aspect-ratio:128/82;border-bottom:3px solid var(--edge)}
+#intro .texto{padding:14px 16px 22px;font-size:14px;line-height:1.45}
+#intro h1{margin:0 0 8px;font-size:30px;font-weight:700;color:var(--navy);line-height:1}
+#intro p{margin:0 0 12px}
+#intro .aviso{font-size:12.5px;color:var(--dim)}
+#intro button,#intro .campo{width:100%;margin:0 0 8px}

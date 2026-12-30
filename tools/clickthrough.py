@@ -35,6 +35,13 @@ PEDIDO = """G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
   Object.assign(G, {via:'local', guia:'menique:i', usaGuia:true, tomas:4, cada:2, dosis:0.35});"""
 
 
+def saltar_apertura(p):
+    """Tap through the opening the way a new player does."""
+    p.locator("#intro button", has_text="Empezar").click()
+    p.locator("#intro button", has_text="Seguir").click()
+    p.locator("#intro button", has_text="Bajar al").click()
+
+
 def abrir(p, sid):
     """Go home, then tap the app's icon, the way a player reaches a screen."""
     if p.locator("nav#dock button.casa").count():
@@ -74,6 +81,32 @@ def terminar(p):
             p.locator("nav#dock .dia").nth(1).click()
         p.wait_for_timeout(60)
     raise AssertionError("las pruebas no terminan nunca")
+
+
+@check("la apertura se ve una sola vez y guarda el apodo")
+def _(p):
+    assert p.is_visible("#intro .escena"), "no hay apertura"
+    sin_corte(p, "apertura")
+    p.locator("#intro button", has_text="Empezar").click()
+    p.locator("#intro button", has_text="Seguir").click()
+    p.fill("#intro-nombre", "Vera")
+    p.locator("#intro button", has_text="Bajar al").click()
+    p.reload(); p.wait_for_selector("#s-inicio button.app")
+    assert not p.is_visible("#intro"), "la apertura volvió a salir"
+    assert p.evaluate("G.lab.nombre") == "Vera", "no guardó el apodo"
+    assert p.is_visible("#s-inicio .escena"), "el inicio no dibuja el laboratorio"
+
+
+@check("una partida anterior a la campaña puede seguir o empezarla, avisando que borra")
+def _(p):
+    p.evaluate("() => { G.lab = nuevoLab(true); G.intro = 0; guardar(); }")
+    p.reload(); p.wait_for_selector("#intro.on")
+    p.locator("#intro button", has_text="Empezar la campaña").click()
+    assert "No se puede deshacer" in p.inner_text("#sh-b"), "borra sin avisar"
+    p.evaluate("cerrarG()")
+    p.locator("#intro button", has_text="Seguir con mi partida").click()
+    assert p.evaluate("G.lab.veterano") and not p.is_visible("#intro"), "no conservó la partida"
+    p.evaluate("() => { G.lab = nuevoLab(); guardar(); renderInicio(); }")
 
 
 @check("el escritorio abre las ocho aplicaciones y entra sin deslizar")
@@ -630,6 +663,7 @@ def _(p):
 
 @check("una partida nueva arranca en el sótano y un hito se instala una sola vez")
 def _(p):
+    saltar_apertura(p)
     abrir(p, "s-lab")
     assert "sótano" in p.inner_text("#s-lab").lower(), "no arranca en el sótano"
     assert not p.locator("#s-lab button.go").count(), "se puede instalar sin cumplir"

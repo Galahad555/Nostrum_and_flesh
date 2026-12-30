@@ -47,6 +47,7 @@ export const ORDER = [
   'src/game/formulas.js',
   'src/game/report.js',
   'src/game/runs.js',
+  'src/ui/scene.js',
   'src/ui/home.js',
   'src/ui/case.js',
   'src/ui/bench.js',
@@ -56,6 +57,7 @@ export const ORDER = [
   'src/ui/monitor.js',
   'src/ui/office.js',
   'src/ui/lab.js',
+  'src/ui/intro.js',
 ];
 
 /** Remove module syntax. Imports resolve to names already in scope once bundled. */
@@ -79,7 +81,7 @@ export function bundle() {
   const body = ORDER.map((f) => `/* ${'='.repeat(6)} ${f} ${'='.repeat(6)} */\n` +
     stripModuleSyntax(read(f))).join('\n\n');
   const boot = [
-    '', '', 'cargar();',
+    '', '', 'const habia = cargar();',
     'while (G.candidatos.length < 4) G.candidatos.push(nuevoCandidato());',
     'reponerOfertas();',
     'if (G.activo && !G.vence) G.vence = sumarDias(G.fecha, 52);',
@@ -87,7 +89,7 @@ export function bundle() {
     'if (!G.arrancado) { G.arrancado = 1; primerCorreo(); guardar(); }',
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();',
     'renderCorreo(); renderPlata(); renderPruebas(); renderLab();',
-    'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', ''
+    'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', 'apertura(habia);', ''
   ].join('\n');
   // the replacements are functions on purpose: a plain string would let the
   // code's own $$ and $1 be read as replacement patterns and silently mangle it

@@ -545,3 +545,18 @@ after each. `partes`/`slotDe`/`propDe`/`clave` for the key, `nomPieza`/
 is built from, `figure.js` and `balance.js` split out of the report and
 `vademecum.js` out of the bench, and a table in CLAUDE.md that says where each
 kind of change goes. Twenty-one screens identical, 59 tests, 32 taps.
+
+## The opening and the home scene
+
+The campaign has to be visible before the first tap. One bold element, pixel-art
+scenes; everything else keeps the office-software look.
+
+- **Opening** (once per save): Detroit skyline, the basement, Ray's first mail
+  and the player's name. Three screens, skippable.
+- **Home**: a scene of the laboratory that changes with the tier, the tier name
+  and date over it, the next milestone with a bar, and the latest mail.
+- **Old saves** keep everything, so they would see no change: the opening offers
+  them to start the campaign (which erases the save, after saying so) or to
+  carry on. The home scene keeps that offer available.
+- Scenes are generated from rectangles in `ui/scene.js`: no image files, no
+  randomness, and motion only on one light, off under reduced motion.

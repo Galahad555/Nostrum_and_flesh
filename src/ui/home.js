@@ -53,25 +53,29 @@ export function insignia(id){
 }
 
 export function renderInicio(){
-  const h=!G.sandbox && proximo(), p=h && progreso(h);
+  const h=!G.sandbox && proximo(), p=h && progreso(h), l=G.lab;
+  const vieja=l.veterano, tier=G.sandbox||vieja ? 3 : l.tier;
+  const nombre=G.sandbox ? "Laboratorio libre" : TIERS[tier].n;
+  const carta=!G.sandbox && G.correo[0];
+  const cifraH=n=>h.pide==="ingresos"?fmt(n):n;
   $("#s-inicio").innerHTML=`
   <div class="escritorio">
-    <div class="reloj"><b>${G.sandbox?"Laboratorio libre":fFecha(G.fecha)}</b>
-      <span>${G.sandbox?"nada cuesta y nada queda":`${g("prestigio","Prestigio")} ${G.prestigio} ·
-        ${g("expediente","Expediente")} ${G.expediente}`}</span></div>
+    <div class="vista">${escena(tier, nombre)}
+      <div class="placa"><b>${nombre}</b><span>${G.sandbox?"nada cuesta":fFecha(G.fecha)}</span></div></div>
+    ${G.sandbox?"":`<div class="estado"><span>${g("prestigio","Prestigio")} ${G.prestigio}</span>
+      <span>${g("expediente","Expediente")} ${G.expediente}</span></div>`}
+    ${h?`<button class="meta" onclick="ir('s-lab')"><b>${p.cumple?"Listo para instalar":"Próximo"}: ${h.n}</b>
+      <span>${cifraH(p.va)} de ${cifraH(p.de)}</span>${barrita(p.va,p.de)}</button>`:""}
+    ${vieja&&!G.sandbox?`<button class="meta" onclick="pedirCampana()"><b>Empezar la campaña desde el sótano</b></button>`:""}
     <div class="rejilla">
       ${APPS.map(a=>{const n=insignia(a.id);
         return `<button class="app" onclick="ir('${a.id}')">
           ${icono(a.k)}<b>${a.n}</b>${n?`<s>${n}</s>`:""}</button>`}).join("")}
     </div>
-    ${h?`<button class="meta" onclick="ir('s-lab')"><b>${p.cumple?"Listo para instalar":"Próximo"}: ${h.n}</b>
-      <span>${h.pide==="ingresos"?fmt(p.va):p.va} de ${h.pide==="ingresos"?fmt(p.de):p.de} ${p.unidad}</span></button>`:""}
-    ${G.sandbox?"":`<div class="card ahora"><h3>En curso <span>${G.corridas.length}</span></h3><div>
-      ${G.corridas.length ? G.corridas.map(filaCorrida).join("")
-        : `<div class="nada">Nada en marcha. Los días pasan igual, y el alquiler también.</div>`}
-    </div></div>`}
-    ${G.corridas.length>1?"":`<div class="sello"><b>NF · unidad ${String(2200+G.hechos*7).slice(0,4)}</b>
-      Propiedad de la empresa · no extraviar</div>`}
+    ${G.sandbox?"":G.corridas.length?`<div class="card ahora"><h3>En curso <span>${G.corridas.length}</span></h3><div>
+      ${G.corridas.map(filaCorrida).join("")}</div></div>`
+    :carta?`<button class="carta" onclick="ir('s-correo')"><b>${esc(carta.de)}</b>
+      <span>${esc(carta.cuerpo)}</span></button>`:""}
   </div>`;
   pintarBarra();
 }
