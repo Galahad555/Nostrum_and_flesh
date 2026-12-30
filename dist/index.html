@@ -840,12 +840,22 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .etapa .kvl span{margin-left:auto;color:var(--dim);white-space:nowrap}
 
 /* the handset's boot and Turno */
-#arranque{display:none;position:fixed;inset:0;z-index:300;background:#121a2e;color:#cfe3ff;padding:28px 22px;cursor:pointer}
+#arranque{display:none;position:fixed;inset:0;z-index:300;background:#000;color:#c0c0c0;padding:18px 14px;
+  cursor:pointer;overflow:auto;font:14px/1.6 "Lucida Console","Perfect DOS VGA 437",Consolas,"Courier New",monospace}
 #arranque.on{display:block}
-#arranque .arr b{display:block;font-size:22px;margin-bottom:14px;color:#fff}
-#arranque .arr span{display:block;font-size:13px;opacity:0;animation:aparece .3s forwards}
+#arranque>div{opacity:0;animation:aparece 0s forwards}
+#arranque .barrap{margin-top:8px;width:220px;max-width:100%;height:16px;border:2px solid #c0c0c0;padding:2px}
+#arranque .barrap i{display:block;height:100%;width:0;animation:carga 1.2s steps(12) forwards;
+  background:repeating-linear-gradient(90deg,#1c5cd6 0 12px,#000 12px 15px)}
+#arranque .seguir{margin-top:16px;color:#fff}
+#arranque .seguir span{animation:titila 1s steps(2,start) infinite}
+#arranque.listo>div{opacity:1;animation:none}
+#arranque.listo .barrap i{width:100%;animation:none}
 @keyframes aparece{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){#arranque .arr span{opacity:1;animation:none}}
+@keyframes carga{to{width:100%}}
+@keyframes titila{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#arranque>div{opacity:1;animation:none}#arranque .barrap i{width:100%;animation:none}
+  #arranque .seguir span{animation:none}}
 #s-turno .cerrar{display:grid;gap:8px;margin-top:10px}
 #s-turno .cerrar button:disabled{opacity:.45}
 
@@ -855,6 +865,12 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .obj.on{border-color:var(--navy);background:var(--panel);color:var(--ink)}
 .obj b{display:block;font-weight:400}
 .obj span{display:block;font-size:10px;margin-top:2px;opacity:.8}
+#s-turno .persona{padding:7px 0;border-bottom:1px solid #d6d3c6}
+#s-turno .persona:last-child{border-bottom:0}
+#s-turno .persona>b,#s-turno .persona>span,#s-turno .persona>i{display:block}
+#s-turno .persona>span{font-size:11px;color:var(--dim)}
+#s-turno .persona>i{font-style:normal;font-size:11px;margin-top:3px}
+#s-turno .persona>button{margin-top:6px;width:100%}
 </style>
 </head>
 <body>
@@ -4059,7 +4075,7 @@ function ingresar(n, concepto){
 function cobrarMes(){
   const g = gastoMensual();
   gastar(g, `Alquiler y sueldos de ${MES[(G.fecha.m+10)%12]}`);
-  G.plantel.forEach(e=>e.adelanto=0);
+  G.plantel.forEach(e=>{ e.adelanto=0; e.trabajo=0; });
   if(G.caja < 0)
     avisar("Caja en rojo",
       `El mes cerró en ${fmt(G.caja)}. Operaciones cubre el descubierto por ahora, pero no indefinidamente.`,
@@ -4174,7 +4190,53 @@ function contratarEmp(rol){
   }
   G.plantel.push(e); guardar(); renderOfi(); renderBanco();
 }
-function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco(); }
+/** Letting someone go after they worked a shift this month still pays it. */
+function echar(i){
+  const e=G.plantel[i]; if(!e) return;
+  if(e.trabajo) gastar(ROLES[e.rol].sueldo, `Liquidación de ${e.nombre}`);
+  G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco();
+}
+
+/* ---------- shifts ---------- */
+const CANSANCIO_MAX = 5;
+/** One shift per role. `da` runs when it ends and says what happened. */
+const TAREAS = {
+  cultivos:{n:"Cultivar tejido para afuera", dias:2, cansa:2, deja:"$6.000",
+    da:e=>{ ingresar(6000,`Tejido vendido · ${e.nombre}`); return "Entraron $6.000."; }},
+  quimico:{n:"Sintetizar un lote para afuera", dias:2, cansa:2, deja:"$9.000",
+    da:e=>{ ingresar(9000,`Lote vendido · ${e.nombre}`); return "Entraron $9.000."; }},
+  medico:{n:"Hacer una guardia afuera", dias:2, cansa:3, deja:"$11.000",
+    da:e=>{ ingresar(11000,`Guardia · ${e.nombre}`); return "Entraron $11.000."; }},
+  fisiologo:{n:"Dar una consulta privada", dias:2, cansa:2, deja:"+1 de prestigio",
+    da:()=>{ subirPrestigio(1); return "El nombre del laboratorio suma 1 de prestigio."; }},
+  admin:{n:"Buscar otros clientes", dias:1, cansa:1, deja:"encargos nuevos en el tablero",
+    da:()=>{ G.ofertas=[]; reponerOfertas(); return "El tablero de encargos se renovó."; }},
+  gestor:{n:"Hacer unas llamadas", dias:2, cansa:3, deja:"−3 de expediente",
+    da:()=>{ subirExpediente(-3); return "El expediente bajó 3."; }}
+};
+const cansancioDe = e => e.cansancio||0;
+const palabraCansancio = e => cansancioDe(e)>=4 ? "al límite" : cansancioDe(e)>=2 ? "cansado" : "entero";
+const puedeTarea = e => !e.tarea && cansancioDe(e)+TAREAS[e.rol].cansa<=CANSANCIO_MAX;
+function darTarea(i){
+  const e=G.plantel[i];
+  if(!e || G.sandbox || !puedeTarea(e)) return false;
+  const dias=diasAccion(e,TAREAS[e.rol].dias);
+  e.tarea={quedan:dias, total:dias};
+  e.cansancio=cansancioDe(e)+TAREAS[e.rol].cansa;
+  e.trabajo=1;
+  guardar(); pintarTodo(); return true;
+}
+/** One calendar day for the whole payroll: work moves on, the idle rest. */
+function turnoDelDia(){
+  for(const e of G.plantel){
+    if(!e.tarea){ e.cansancio=Math.max(0,cansancioDe(e)-1); continue; }
+    if(--e.tarea.quedan>0) continue;
+    const t=TAREAS[e.rol];
+    delete e.tarea; G.turnoFin=true;
+    avisar(`${e.nombre} terminó su turno`,
+      falla(e) ? `${t.n}: salió mal y no dejó nada.` : `${t.n}. ${t.da(e)}`, "bueno", "Operaciones");
+  }
+}
 
 /* ====== src/game/subjects.js ====== */
 /**
@@ -4990,17 +5052,18 @@ function avanzarDia(){
   revisarVencimiento();
   diaDeCampana();
   semanaNueva();
+  turnoDelDia();
   guardar(); pintarTodo();
   return true;
 }
 
 /** Days pass until something wants you: a decision, a result, a deadline. */
 function avanzarHasta(tope){
-  let n=0; G.ultimoFin=null;
+  let n=0; G.ultimoFin=null; G.turnoFin=false;
   while(n < (tope||60)){
     if(!avanzarDia()) break;
     n++;
-    if(pendientes().length || G.ultimoFin) break;
+    if(pendientes().length || G.ultimoFin || G.turnoFin) break;
   }
   return n;
 }
@@ -5248,8 +5311,7 @@ const escena = (k, nombre) =>
 /* ====== src/ui/turno.js ====== */
 /**
  * Turno: the day's one screen. What needs a decision comes first, then the
- * people and the rooms, then what tomorrow holds, then closing the day.
- * Assigning tasks to staff comes later; for now the payroll is only shown.
+ * people and their shifts, the rooms, what tomorrow holds, then closing the day.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
@@ -5261,6 +5323,20 @@ const diasHastaAlquiler = () => {
   for(let n=1; n<=40; n++) if(sumarDias(G.fecha, n).d===1) return n;
   return 0;
 };
+
+/** One person: how tired they are, and the shift they are on or can take. */
+function filaTurno(e,i){
+  const t=TAREAS[e.rol], c=cansancioDe(e);
+  const barra="■".repeat(c)+"□".repeat(CANSANCIO_MAX-c);
+  const abajo = e.tarea
+    ? `<i>${t.n}: ${e.tarea.quedan===1?"falta 1 día":`faltan ${e.tarea.quedan} días`}. Deja ${t.deja}.</i>`
+    : puedeTarea(e)
+      ? `<button class="gh" onclick="darTarea(${i})">${t.n}</button>
+         <i>${diasAccion(e,t.dias)} ${diasAccion(e,t.dias)===1?"día":"días"}, cansa ${t.cansa}, deja ${t.deja}.</i>`
+      : `<i>Necesita descansar antes de otro turno. Cada día libre le saca 1.</i>`;
+  return `<div class="persona"><b>${esc(e.nombre)}</b><span>${nombreRol(e.rol)} · nivel ${nivel(e)}</span>
+    <span class="cans">Cansancio ${barra} ${palabraCansancio(e)}</span>${abajo}</div>`;
+}
 function renderTurno(){
   if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el laboratorio libre los días no corren.")); return; }
   const pend = pendientes(), bloqueado = pend.length>0, dias = diasHastaAlquiler();
@@ -5269,8 +5345,8 @@ function renderTurno(){
         <div class="sh"><b>${esc(nombrePrueba(c))}</b><span>decidir</span></div></div>`).join(""),
         String(pend.length)) : ""}
     ${card("Gente", G.plantel.length
-        ? G.plantel.map(e=>kv(esc(e.nombre), `${nombreRol(e.rol)} · nivel ${nivel(e)}`)).join("")
-        : leyenda("Nadie en el plantel todavía."))}
+        ? G.plantel.map(filaTurno).join("")
+        : leyenda("Nadie en el plantel todavía. Se contrata en Oficina."))}
     ${card("Equipo",
         kv("Bancadas libres", `${libreBancada()} de ${G.bancadas}`)+
         kv("Camillas libres", `${libreCamilla()} de ${G.camillas}`))}
@@ -5284,7 +5360,8 @@ function renderTurno(){
 
 /* ====== src/ui/arranque.js ====== */
 /**
- * The handset's boot: a short AdaptOS splash, once per tab, that a tap skips.
+ * The handset's boot: a console-style AdaptOS screen, once per tab, that stays
+ * until the player taps it.
  * Its lines say the state of the lab, so the first thing the player reads is
  * where they are.
  *
@@ -5296,17 +5373,29 @@ function arrancar(){
   sessionStorage.setItem("arranque", "1");
   const el = $("#arranque");
   const lineas = [
-    `AdaptOS ${G.lab.tier+1}.0`,
-    `Cadena de frío: ${G.bancadas} ${G.bancadas===1?"bancada":"bancadas"}`,
-    "Señal: sin servicio",
-    `Expediente: ${G.expediente}`
+    "AdaptOS BIOS 4.10",
+    "Equipo de empresa. Uso no transferible.",
+    "",
+    "Memoria base: 640K OK",
+    `Bancadas en frío: ${G.bancadas} OK`,
+    `Camillas: ${G.camillas} OK`,
+    "Señal: SIN SERVICIO",
+    `Expediente: ${G.expediente} de 100`,
+    "",
+    `Iniciando AdaptOS ${G.lab.tier+1}.0 ...`
   ];
-  el.innerHTML = `<div class="arr"><b>AdaptOS</b>${lineas.map((t,i)=>
-    `<span style="animation-delay:${i*0.3}s">${esc(t)}</span>`).join("")}</div>`;
-  el.classList.add("on");
-  const fin = () => el.classList.remove("on");
-  el.onclick = fin;
-  setTimeout(fin, 1600);
+  const paso = 0.35, fin = lineas.length*paso;
+  el.innerHTML = lineas.map((t,i)=>
+    `<div style="animation-delay:${(i*paso).toFixed(2)}s">${t?esc(t):"&nbsp;"}</div>`).join("")+
+    `<div class="barrap" style="animation-delay:${fin.toFixed(2)}s"><i style="animation-delay:${fin.toFixed(2)}s"></i></div>
+     <div class="seguir" style="animation-delay:${(fin+1.2).toFixed(2)}s"><span>Tocá para continuar _</span></div>`;
+  el.className = "on";
+  // it waits for the player: one tap prints everything, the next one goes in
+  const listo = setTimeout(()=>el.classList.add("listo"), (fin+1.2)*1000);
+  el.onclick = () => {
+    if(el.classList.contains("listo")){ el.className = ""; return; }
+    clearTimeout(listo); el.classList.add("listo");
+  };
 }
 
 /* ====== src/ui/home.js ====== */
@@ -6845,7 +6934,8 @@ function renderOfi(){
         <i style="color:var(--phos)">${ROLES[r].abre}</i></div>
         <button class="mas" onclick="contratarEmp('${r}')">${fmt(ROLES[r].sueldo)}/mes</button></div>`).join("")}`:""}
     <div class="leyenda">Cuatro lugares como mucho y seis roles. Cada uno habilita algo que sin él no existe;
-      ninguno es un porcentaje escondido. El carácter se sortea al contratar.</div>
+      ninguno es un porcentaje escondido. El carácter se sortea al contratar. Los turnos se dan desde Turno.
+      Si echás a alguien que trabajó un turno este mes, le pagás el mes.</div>
   </div></div>`:""}
 
   ${q&&G.tabOfi==="lugar"?`<div class="card"><h3>Purificación <span>${esc(q.nombre)}</span></h3><div>

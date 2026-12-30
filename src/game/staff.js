@@ -95,4 +95,51 @@ export function contratarEmp(rol){
   }
   G.plantel.push(e); guardar(); renderOfi(); renderBanco();
 }
-export function echar(i){ G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco(); }
+/** Letting someone go after they worked a shift this month still pays it. */
+export function echar(i){
+  const e=G.plantel[i]; if(!e) return;
+  if(e.trabajo) gastar(ROLES[e.rol].sueldo, `Liquidación de ${e.nombre}`);
+  G.plantel.splice(i,1); guardar(); renderOfi(); renderBanco();
+}
+
+/* ---------- shifts ---------- */
+export const CANSANCIO_MAX = 5;
+/** One shift per role. `da` runs when it ends and says what happened. */
+export const TAREAS = {
+  cultivos:{n:"Cultivar tejido para afuera", dias:2, cansa:2, deja:"$6.000",
+    da:e=>{ ingresar(6000,`Tejido vendido · ${e.nombre}`); return "Entraron $6.000."; }},
+  quimico:{n:"Sintetizar un lote para afuera", dias:2, cansa:2, deja:"$9.000",
+    da:e=>{ ingresar(9000,`Lote vendido · ${e.nombre}`); return "Entraron $9.000."; }},
+  medico:{n:"Hacer una guardia afuera", dias:2, cansa:3, deja:"$11.000",
+    da:e=>{ ingresar(11000,`Guardia · ${e.nombre}`); return "Entraron $11.000."; }},
+  fisiologo:{n:"Dar una consulta privada", dias:2, cansa:2, deja:"+1 de prestigio",
+    da:()=>{ subirPrestigio(1); return "El nombre del laboratorio suma 1 de prestigio."; }},
+  admin:{n:"Buscar otros clientes", dias:1, cansa:1, deja:"encargos nuevos en el tablero",
+    da:()=>{ G.ofertas=[]; reponerOfertas(); return "El tablero de encargos se renovó."; }},
+  gestor:{n:"Hacer unas llamadas", dias:2, cansa:3, deja:"−3 de expediente",
+    da:()=>{ subirExpediente(-3); return "El expediente bajó 3."; }}
+};
+export const cansancioDe = e => e.cansancio||0;
+export const palabraCansancio = e => cansancioDe(e)>=4 ? "al límite" : cansancioDe(e)>=2 ? "cansado" : "entero";
+export const puedeTarea = e => !e.tarea && cansancioDe(e)+TAREAS[e.rol].cansa<=CANSANCIO_MAX;
+
+export function darTarea(i){
+  const e=G.plantel[i];
+  if(!e || G.sandbox || !puedeTarea(e)) return false;
+  const dias=diasAccion(e,TAREAS[e.rol].dias);
+  e.tarea={quedan:dias, total:dias};
+  e.cansancio=cansancioDe(e)+TAREAS[e.rol].cansa;
+  e.trabajo=1;
+  guardar(); pintarTodo(); return true;
+}
+/** One calendar day for the whole payroll: work moves on, the idle rest. */
+export function turnoDelDia(){
+  for(const e of G.plantel){
+    if(!e.tarea){ e.cansancio=Math.max(0,cansancioDe(e)-1); continue; }
+    if(--e.tarea.quedan>0) continue;
+    const t=TAREAS[e.rol];
+    delete e.tarea; G.turnoFin=true;
+    avisar(`${e.nombre} terminó su turno`,
+      falla(e) ? `${t.n}: salió mal y no dejó nada.` : `${t.n}. ${t.da(e)}`, "bueno", "Operaciones");
+  }
+}

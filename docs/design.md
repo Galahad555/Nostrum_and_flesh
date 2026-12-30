@@ -580,8 +580,9 @@ information rewards (a clinical file on each subject, the market price of each r
 
 Two first steps of `dev/design/progresion-v2.md`.
 
-- **Arranque.** A short AdaptOS splash runs once per tab (`sessionStorage`), with
-  the lab's state in four lines. A tap skips it. It does not block anything else.
+- **Arranque.** A console-style AdaptOS screen (BIOS lines, a Windows 98 style
+  progress bar, a monospace system font) runs once per tab (`sessionStorage`). It
+  never closes by itself: the first tap prints everything, the second goes in.
 - **Turno.** The day's one screen, the app with the new icon. Its blocks, top to
   bottom: *Para decidir* (open runs that wait for the player), *Gente* (the plantel,
   with each person's role and level), *Equipo* (bancadas and camillas free of the
@@ -606,3 +607,30 @@ Two first steps of `dev/design/progresion-v2.md`.
 - Not done yet: steps 4 (employees with turns, tiredness and loyalty), 6 (clientes
   fijos) and 8 (Series and Sucursales). They change the run engine and the economy,
   so they need their own design pass and a balance check.
+
+## Staff shifts (step 4, the small version)
+
+The core of the plan's employees and nothing else: a person can be given a
+shift, a shift takes days and tires them, and it pays out something visible.
+
+- **One shift per role**, one tap from Turno. It takes days, costs tiredness and
+  does one thing when it ends:
+
+  | Role | Shift | Days | Tires | Gives |
+  |---|---|---|---|---|
+  | Technician | tissue for outside | 2 | 2 | $6,000 |
+  | Chemist | batch for outside | 2 | 2 | $9,000 |
+  | Doctor | night duty elsewhere | 2 | 3 | $11,000 |
+  | Physiologist | private consultation | 2 | 2 | +1 prestige |
+  | Admin | look for other clients | 1 | 1 | a fresh board of offers |
+  | Fixer | make calls | 2 | 3 | −3 expediente |
+
+- **Tiredness** goes 0 to 5. Starting a shift adds its cost; a shift that would
+  pass 5 cannot be given. An idle day takes 1 off. Words: *entero*, *cansado*,
+  *al límite*.
+- The quirks that already change how long actions take apply to shifts too.
+- **Closing several days stops** when a shift ends, so nobody idles unnoticed.
+- **Firing someone who worked a shift this month pays their month.** Otherwise
+  hiring after the 1st and firing before the next one would be free labour.
+- Left out on purpose: candidates to choose from, loyalty, requests, quitting,
+  specialities, repeating shifts.

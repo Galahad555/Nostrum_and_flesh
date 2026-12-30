@@ -35,7 +35,7 @@ export function ingresar(n, concepto){
 export function cobrarMes(){
   const g = gastoMensual();
   gastar(g, `Alquiler y sueldos de ${MES[(G.fecha.m+10)%12]}`);
-  G.plantel.forEach(e=>e.adelanto=0);
+  G.plantel.forEach(e=>{ e.adelanto=0; e.trabajo=0; });
   if(G.caja < 0)
     avisar("Caja en rojo",
       `El mes cerró en ${fmt(G.caja)}. Operaciones cubre el descubierto por ahora, pero no indefinidamente.`,

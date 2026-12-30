@@ -110,7 +110,8 @@ export function renderOfi(){
         <i style="color:var(--phos)">${ROLES[r].abre}</i></div>
         <button class="mas" onclick="contratarEmp('${r}')">${fmt(ROLES[r].sueldo)}/mes</button></div>`).join("")}`:""}
     <div class="leyenda">Cuatro lugares como mucho y seis roles. Cada uno habilita algo que sin él no existe;
-      ninguno es un porcentaje escondido. El carácter se sortea al contratar.</div>
+      ninguno es un porcentaje escondido. El carácter se sortea al contratar. Los turnos se dan desde Turno.
+      Si echás a alguien que trabajó un turno este mes, le pagás el mes.</div>
   </div></div>`:""}
 
   ${q&&G.tabOfi==="lugar"?`<div class="card"><h3>Purificación <span>${esc(q.nombre)}</span></h3><div>

@@ -683,9 +683,16 @@ def _(p):
 @check("el turno muestra la gente y cierra el día")
 def _(p):
     p.evaluate("() => document.querySelector('#intro').classList.remove('on')")
+    p.evaluate("() => { G.sandbox = false; G.plantel = [{nombre:'Nell Arden', rol:'quimico', caracter:'papeles', desde:0}]; }")
     abrir(p, "s-turno")
     assert p.locator("#s-turno button.go", has_text="Cerrar el día").count() == 1, "falta Cerrar el día"
     sin_corte(p, "turno")
+    caja = p.evaluate("G.caja")
+    p.locator("#s-turno .persona button").click(); p.wait_for_timeout(150)
+    assert p.locator("#s-turno .persona", has_text="faltan 2 días").count(), "no empezó el turno"
+    p.locator("#s-turno button.gh", has_text="varios días").click(); p.wait_for_timeout(250)
+    assert p.evaluate("!G.plantel[0].tarea"), "cerrar varios días no paró al terminar el turno"
+    assert p.evaluate("G.movs.some(m => JSON.stringify(m).includes('Lote vendido'))"), "no quedó en la cuenta"
     antes = p.evaluate("JSON.stringify(G.fecha)")
     p.locator("#s-turno button.go", has_text="Cerrar el día").click(); p.wait_for_timeout(200)
     assert p.evaluate("JSON.stringify(G.fecha)") != antes, "el día no avanzó"
@@ -694,6 +701,10 @@ def _(p):
     p.evaluate("() => { G.corridas = G.corridas.filter(c => c.id !== 999); renderTurno(); }")
     p.evaluate("() => { sessionStorage.removeItem('arranque'); arrancar(); }")
     assert p.is_visible("#arranque"), "no muestra el arranque"
+    p.wait_for_timeout(2500)
+    assert p.is_visible("#arranque"), "el arranque se cierra solo"
+    p.click("#arranque"); p.wait_for_timeout(80)
+    assert p.is_visible("#arranque"), "el primer toque ya lo saca"
     p.click("#arranque"); p.wait_for_timeout(80)
     assert not p.is_visible("#arranque"), "el arranque no se saltea"
 

@@ -1,5 +1,6 @@
 /**
- * The handset's boot: a short AdaptOS splash, once per tab, that a tap skips.
+ * The handset's boot: a console-style AdaptOS screen, once per tab, that stays
+ * until the player taps it.
  * Its lines say the state of the lab, so the first thing the player reads is
  * where they are.
  *
@@ -12,15 +13,27 @@ export function arrancar(){
   sessionStorage.setItem("arranque", "1");
   const el = $("#arranque");
   const lineas = [
-    `AdaptOS ${G.lab.tier+1}.0`,
-    `Cadena de frío: ${G.bancadas} ${G.bancadas===1?"bancada":"bancadas"}`,
-    "Señal: sin servicio",
-    `Expediente: ${G.expediente}`
+    "AdaptOS BIOS 4.10",
+    "Equipo de empresa. Uso no transferible.",
+    "",
+    "Memoria base: 640K OK",
+    `Bancadas en frío: ${G.bancadas} OK`,
+    `Camillas: ${G.camillas} OK`,
+    "Señal: SIN SERVICIO",
+    `Expediente: ${G.expediente} de 100`,
+    "",
+    `Iniciando AdaptOS ${G.lab.tier+1}.0 ...`
   ];
-  el.innerHTML = `<div class="arr"><b>AdaptOS</b>${lineas.map((t,i)=>
-    `<span style="animation-delay:${i*0.3}s">${esc(t)}</span>`).join("")}</div>`;
-  el.classList.add("on");
-  const fin = () => el.classList.remove("on");
-  el.onclick = fin;
-  setTimeout(fin, 1600);
+  const paso = 0.35, fin = lineas.length*paso;
+  el.innerHTML = lineas.map((t,i)=>
+    `<div style="animation-delay:${(i*paso).toFixed(2)}s">${t?esc(t):"&nbsp;"}</div>`).join("")+
+    `<div class="barrap" style="animation-delay:${fin.toFixed(2)}s"><i style="animation-delay:${fin.toFixed(2)}s"></i></div>
+     <div class="seguir" style="animation-delay:${(fin+1.2).toFixed(2)}s"><span>Tocá para continuar _</span></div>`;
+  el.className = "on";
+  // it waits for the player: one tap prints everything, the next one goes in
+  const listo = setTimeout(()=>el.classList.add("listo"), (fin+1.2)*1000);
+  el.onclick = () => {
+    if(el.classList.contains("listo")){ el.className = ""; return; }
+    clearTimeout(listo); el.classList.add("listo");
+  };
 }

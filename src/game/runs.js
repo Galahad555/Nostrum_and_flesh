@@ -125,17 +125,18 @@ export function avanzarDia(){
   revisarVencimiento();
   diaDeCampana();
   semanaNueva();
+  turnoDelDia();
   guardar(); pintarTodo();
   return true;
 }
 
 /** Days pass until something wants you: a decision, a result, a deadline. */
 export function avanzarHasta(tope){
-  let n=0; G.ultimoFin=null;
+  let n=0; G.ultimoFin=null; G.turnoFin=false;
   while(n < (tope||60)){
     if(!avanzarDia()) break;
     n++;
-    if(pendientes().length || G.ultimoFin) break;
+    if(pendientes().length || G.ultimoFin || G.turnoFin) break;
   }
   return n;
 }

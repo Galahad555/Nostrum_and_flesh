@@ -833,12 +833,22 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .etapa .kvl span{margin-left:auto;color:var(--dim);white-space:nowrap}
 
 /* the handset's boot and Turno */
-#arranque{display:none;position:fixed;inset:0;z-index:300;background:#121a2e;color:#cfe3ff;padding:28px 22px;cursor:pointer}
+#arranque{display:none;position:fixed;inset:0;z-index:300;background:#000;color:#c0c0c0;padding:18px 14px;
+  cursor:pointer;overflow:auto;font:14px/1.6 "Lucida Console","Perfect DOS VGA 437",Consolas,"Courier New",monospace}
 #arranque.on{display:block}
-#arranque .arr b{display:block;font-size:22px;margin-bottom:14px;color:#fff}
-#arranque .arr span{display:block;font-size:13px;opacity:0;animation:aparece .3s forwards}
+#arranque>div{opacity:0;animation:aparece 0s forwards}
+#arranque .barrap{margin-top:8px;width:220px;max-width:100%;height:16px;border:2px solid #c0c0c0;padding:2px}
+#arranque .barrap i{display:block;height:100%;width:0;animation:carga 1.2s steps(12) forwards;
+  background:repeating-linear-gradient(90deg,#1c5cd6 0 12px,#000 12px 15px)}
+#arranque .seguir{margin-top:16px;color:#fff}
+#arranque .seguir span{animation:titila 1s steps(2,start) infinite}
+#arranque.listo>div{opacity:1;animation:none}
+#arranque.listo .barrap i{width:100%;animation:none}
 @keyframes aparece{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){#arranque .arr span{opacity:1;animation:none}}
+@keyframes carga{to{width:100%}}
+@keyframes titila{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#arranque>div{opacity:1;animation:none}#arranque .barrap i{width:100%;animation:none}
+  #arranque .seguir span{animation:none}}
 #s-turno .cerrar{display:grid;gap:8px;margin-top:10px}
 #s-turno .cerrar button:disabled{opacity:.45}
 
@@ -848,3 +858,9 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .obj.on{border-color:var(--navy);background:var(--panel);color:var(--ink)}
 .obj b{display:block;font-weight:400}
 .obj span{display:block;font-size:10px;margin-top:2px;opacity:.8}
+#s-turno .persona{padding:7px 0;border-bottom:1px solid #d6d3c6}
+#s-turno .persona:last-child{border-bottom:0}
+#s-turno .persona>b,#s-turno .persona>span,#s-turno .persona>i{display:block}
+#s-turno .persona>span{font-size:11px;color:var(--dim)}
+#s-turno .persona>i{font-style:normal;font-size:11px;margin-top:3px}
+#s-turno .persona>button{margin-top:6px;width:100%}
