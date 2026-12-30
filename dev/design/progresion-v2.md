@@ -104,15 +104,80 @@ y se va si cruzás su línea.
 - **Cierre del mes:** un resumen de qué entró, qué salió, quién está mal y qué
   viene.
 
+## El sistema del teléfono
+
+El juego se abre como el sistema operativo del aparato que te dieron:
+**AdaptOS**, software de empresa, gris y azul.
+
+1. **Arranque** (dos segundos, se saltea tocando): logo, versión y chequeos que
+   cuentan el estado de la partida ("Cadena de frío: 2 bancadas", "Señal: sin
+   servicio").
+2. **Bloqueo**: fecha grande, el dibujo de tu laboratorio y las notificaciones
+   (correo, pruebas que terminaron, alguien que quiere irse). Tocar una lleva
+   directo ahí.
+3. **Escritorio**: barra de estado arriba (fecha, caja, expediente), los íconos
+   y el acceso a Turno.
+
+El sistema cambia con la campaña: la versión sube con cada etapa, aparecen
+aplicaciones nuevas (instalar un hito se ve como instalar una app) y con el
+expediente alto aparece una notificación que no mandaste a instalar.
+
+La apertura con la historia pasa a ser el primer arranque del aparato. El nombre
+AdaptOS es provisorio.
+
+## La pantalla Turno
+
+El centro del día. Responde tres cosas, en este orden: qué necesita que decidas,
+quién está haciendo qué y qué pasa si cerrás el día.
+
+```
+ Turno · lun 12/05          Caja $840.000
+ --------------------------------------
+ PARA DECIDIR (2)
+ ! Nell pide dos días        [Sí] [No]
+ ! Prueba MR-1004 frenada    [Ver]
+ --------------------------------------
+ GENTE
+ Nell · cultivos      cansancio ███░░
+   Ficha de cafeína · 1 de 2 días
+ Frank · químico      cansancio █░░░░
+   Libre                    [Dar tarea]
+ --------------------------------------
+ EQUIPO
+ Bancadas 2/3    Camillas 1/1
+ --------------------------------------
+ MAÑANA
+ Termina: ficha de cafeína
+ Se paga: alquiler $60.000 en 3 días
+ --------------------------------------
+ [        Cerrar el día        ]
+```
+
+**Reglas**
+
+- Si no hay nada para decidir, esa parte no se muestra.
+- Dar una tarea son dos toques: la persona y la tarea. Cada tarea dice cuántos
+  días lleva, cuánto cansa y qué deja.
+- La tarea se puede dejar repitiendo, para no asignar todos los días.
+- Cansancio y lealtad se ven como barra con su palabra ("entero", "cansado",
+  "al límite"); tocando la persona se abre su ficha con el porqué.
+- "Cerrar el día" avisa si queda alguien libre o algo sin decidir, pero deja.
+- "Cerrar varios días" corre hasta que algo pida una decisión.
+- Sin empleados (Sótano), Turno muestra tus pruebas y el botón de cerrar el día.
+
+**Cambios en lo que hay**: los controles de tiempo del dock se mudan a Turno.
+La sección "En curso" del inicio desaparece, porque vive acá.
+
 ## Orden
 
-1. Que se sienta: cierre de entrega, laboratorio que se llena, próximo paso
-   tocable.
-2. Empleados: candidatos, turnos, cansancio y lealtad.
-3. Cuaderno.
-4. Clientes fijos, con la economía ajustada por un jugador automático.
-5. Insumos y novedades de la semana.
-6. Decisiones por etapa, Series y Sucursales.
+1. El sistema del teléfono (arranque, bloqueo, barra de estado).
+2. Turno, todavía sin empleados nuevos: decisiones, pruebas y cerrar el día.
+3. Cierre de entrega y laboratorio que se llena.
+4. Empleados: candidatos, tareas, cansancio y lealtad.
+5. Cuaderno.
+6. Clientes fijos, con la economía ajustada por un jugador automático.
+7. Insumos y novedades de la semana.
+8. Decisiones por etapa, Series y Sucursales.
 
 Cada paso se publica y se juega antes de empezar el siguiente.
 
