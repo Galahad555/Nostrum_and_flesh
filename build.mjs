@@ -23,6 +23,7 @@ export const ORDER = [
   'src/data/reagents.js',
   'src/data/routes.js',
   'src/data/glossary.js',
+  'src/data/progression.js', 'src/data/story.js',
   'src/data/symptoms.js',
   'src/engine/constants.js',
   'src/engine/compound.js',
@@ -31,6 +32,7 @@ export const ORDER = [
   'src/engine/simulate.js',
   'src/game/qualities.js',
   'src/game/difficulty.js',
+  'src/game/progression.js',
   'src/game/clauses.js',
   'src/data/jobs.js',
   'src/game/contracts.js',
@@ -53,6 +55,7 @@ export const ORDER = [
   'src/ui/balance.js',
   'src/ui/monitor.js',
   'src/ui/office.js',
+  'src/ui/lab.js',
 ];
 
 /** Remove module syntax. Imports resolve to names already in scope once bundled. */
@@ -83,7 +86,7 @@ export function bundle() {
     // the handset is handed over once, with the opening transfer in it
     'if (!G.arrancado) { G.arrancado = 1; primerCorreo(); guardar(); }',
     'renderExp(); renderBanco(); renderSuj(); renderOfi(); renderInf();',
-    'renderCorreo(); renderPlata(); renderPruebas();',
+    'renderCorreo(); renderPlata(); renderPruebas(); renderLab();',
     'ir(G.app && G.app !== "s-inicio" ? "s-inicio" : "s-inicio");', ''
   ].join('\n');
   // the replacements are functions on purpose: a plain string would let the

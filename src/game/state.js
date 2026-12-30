@@ -21,7 +21,8 @@ const G = {
   buscar:"", tejido:null, fam:null,
   paso:"donde", tabOfi:"plantel", tabSuj:null, verTerm:8, campana:null,
   sujeto:null, log:null, res:null, resContrato:null, dia:0, tab:"reg",
-  seco:false, barrido:null, comparar:null, sandbox:false
+  seco:false, barrido:null, comparar:null, sandbox:false,
+  lab:nuevoLab()
 };
 Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
 

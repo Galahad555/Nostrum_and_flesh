@@ -1,0 +1,67 @@
+/**
+ * The Laboratorio app: where the campaign stands, what is next, and the button
+ * that installs what has been earned.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+const cifra = (h, n) => h.pide==="ingresos" ? fmt(n) : String(n);
+
+/** What installing it gets you, in words. */
+function premio(h){
+  const a=h.abre;
+  if(a.paquete) return `Reactivos: ${PAQUETES[a.paquete].map(k=>CAT[k].n).join(", ")}`;
+  if(a.bancada) return "Una bancada de cultivo más";
+  if(a.camilla) return "Una camilla más";
+  if(a.helix) return "Cerrar la historia con Helix";
+  return "El final";
+}
+
+function tarjetaHito(h){
+  const p=progreso(h), caro=h.costo>G.caja;
+  const botones = !p.cumple ? "" : h.abre.helix
+    ? `<div class="par"><button class="pick on" ${caro?"disabled":""} onclick="instalar('${h.k}','absorber')">Comprarlos · ${fmt(h.costo)}</button>
+       <button class="pick on" ${caro?"disabled":""} onclick="instalar('${h.k}','quebrar')">Hundirlos · ${fmt(h.costo)}</button></div>`
+    : `<button class="go" ${caro?"disabled":""} onclick="instalar('${h.k}')">${
+        h.costo?`Instalar · ${fmt(h.costo)}`:"Instalar · sin costo"}</button>`;
+  return card(h.n, `
+    <p style="margin:0 0 6px;font-size:12.5px">${h.porque}</p>
+    ${p.hecho?"":`${kv(`${cifra(h,p.va)} de ${cifra(h,p.de)}`, p.unidad)}
+      ${barrita(p.va,p.de)}`}
+    ${leyenda(premio(h))}
+    ${p.cumple&&caro?leyenda("Todavía no te alcanza la plata.",true):""}
+    ${botones}`, p.hecho?"instalado":h.costo?fmt(h.costo):"", "hito");
+}
+
+export function instalar(k, bando){
+  if(!reclamar(k, bando)) return;
+  guardar(); renderLab(); renderBanco(); pintarBarra(); renderDock(); window.scrollTo(0,0);
+}
+
+export function renderLab(){
+  const l=G.lab, el=$("#s-lab");
+  if(!l || l.veterano){
+    el.innerHTML=card("Campaña", leyenda(`Esta partida es anterior a la campaña, así que tiene todo
+      desbloqueado. Para jugarla desde el sótano, borrá la partida en Oficina, Partida.`));
+    return pintarBarra();
+  }
+  const t=TIERS[l.tier];
+  el.innerHTML=`
+  ${card(t.n, `${kv(`Laboratorio en Detroit`, l.nombre?esc(l.nombre):"sin nombre")}
+    <button class="gh" onclick="pedirApodo()">${l.nombre?"Cambiar cómo te dicen":"Decir cómo te dicen"}</button>
+    ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`, t.acto)}
+  ${hitosDe(l.tier).map(tarjetaHito).join("")}
+  ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
+    ser «${TIERS[l.tier+1].n}».`):""}
+  ${l.hitos.length?card("Ya instalado", l.hitos.map(k=>{const h=HITOS.find(x=>x.k===k);
+    return kv(h.n, TIERS[h.tier].n);}).join(""), String(l.hitos.length)):""}`;
+  pintarBarra();
+}
+export function pedirApodo(){
+  abrirHoja("Cómo te dicen", `<input id="lab-nombre" class="campo" maxlength="18" value="${esc(G.lab.nombre)}">
+    <button class="go" style="margin-top:8px" onclick="ponerApodo()">Listo</button>`);
+}
+export function ponerApodo(){
+  G.lab.nombre=$("#lab-nombre").value.trim(); cerrarG(); guardar(); renderLab();
+}

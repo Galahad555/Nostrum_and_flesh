@@ -69,7 +69,7 @@ export function verEje(id, prop){
         : como==="mat" ? Math.abs(v).toFixed(1)+" UR"
         : (v>0?"↑":"↓")+" "+Math.abs(v).toFixed(1)+" UR";
       return `<div class="rend">
-        <span>${esc(r.n)}</span>
+        <span>${esc(r.n)}${disponible(k)?"":` <span class="u">sin conseguir</span>`}</span>
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
         ${como==="eje"?`<i>${et?`${pct(prop,et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
       </div>`}).join(""):"";

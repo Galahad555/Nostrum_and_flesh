@@ -43,9 +43,8 @@ const CARACTERES = [
   {k:"roce",      n:"Difícil de llevar",  d:"Pierde un nivel si trabaja con alguien que no soporta."}
 ];
 
-export const NOMBRES = ["Beatriz Olmedo","Hugo Pasquini","Nélida Arrieta","Raúl Cifuentes",
-  "Mirta Zaldívar","Osvaldo Krause","Elsa Bermúdez","Tomás Iriarte","Dora Villalba",
-  "Aníbal Cueto","Susana Recalde","Mario Benegas"];
+export const NOMBRES = ["Beverly Olson","Hugh Patterson","Nell Arden","Frank Cooper",
+  "Mira Sutton","Oscar Krause","Elsie Burke","Tom Iverson","Dora Vaughn","Neil Cutler","Susan Reed","Mario Benson"];
 
 export const tiene  = rol => G.plantel.some(e=>e.rol===rol);
 export const quien  = rol => G.plantel.find(e=>e.rol===rol);
@@ -67,6 +66,7 @@ export const falla = e => e.caracter==="rapida" && Math.random()<1/7;
 
 /** A reagent is on the shelf unless it has to be ordered and nobody can. */
 export function disponible(k){
+  if(!desbloqueado(k)) return false;
   if(G.sandbox || !BAJO_PEDIDO.includes(k)) return true;
   if(tiene("quimico")) return true;
   return G.plantel.some(e=>e.caracter==="contactos" && e.consigue===k);
@@ -80,7 +80,7 @@ export const gastoMensual = () =>
 export const purezaDe = k => (G.purificado&&G.purificado[k]) || 0;
 
 export function contratarEmp(rol){
-  if(G.plantel.length>=4 || tiene(rol)) return;
+  if(G.plantel.length>=cupoPlantel() || tiene(rol)) return;
   const usados=G.plantel.map(e=>e.nombre);
   const libres=NOMBRES.filter(x=>!usados.includes(x));
   const c=CARACTERES[Math.floor(Math.random()*CARACTERES.length)];

@@ -66,7 +66,7 @@ export function tablaLimites(b){
     const l=b.limites.find(x=>x.k===k), falta=Math.abs(b.sig)-l.v;
     if(falta<=0) return "";
     const mia=k==="hueso"||tieneProp(b.id,"irrigacion"), prop=k==="hueso"?"dureza":"irrigacion";
-    const con=alcanzan(mia?b.id:"vasos",prop).act.filter(([,,v])=>v>0).slice(0,3).map(([,r])=>r.n).join(", ");
+    const con=alcanzan(mia?b.id:"vasos",prop).act.filter(([k,,v])=>v>0&&disponible(k)).slice(0,3).map(([,r])=>r.n).join(", ");
     return `Para ${et(b.sig,b.prop,b.id)} hay que subir ${falta.toFixed(1)} de ${nomProp(prop)}${
       mia?` en ${esc(nomPieza(b.id))}`:" en capilares, porque esta pieza no tiene vasos propios"}. Lo suben: ${esc(con)}.`; };
   return `<p class="lbl" style="margin:8px 0 2px">Qué la limita</p>
@@ -84,7 +84,7 @@ function consejo(b){
   const f=formulaVista();
   if(corridaVista() || !f) return "";
   if(b.usa && !andamiosEn(f.partes,b.id).length){
-    const sirven=alcanzan(b.id,b.prop).mat.slice(0,3).map(([,r])=>r.n).join(", ");
+    const sirven=alcanzan(b.id,b.prop).mat.filter(([k])=>disponible(k)).slice(0,3).map(([,r])=>r.n).join(", ");
     return `<div class="leyenda">La mezcla no tenía ningún andamio que llegue acá. Sirven: ${esc(sirven)}.</div>`;
   }
   const e=quien("fisiologo");
@@ -113,7 +113,7 @@ function consejo(b){
  *  already in the glass so the mix does not grow a stranger. */
 export function rxDestrabe(f, b){
   const e=destrabarEje(b); if(!e || !f) return null;
-  const cand=alcanzan(e.id,e.prop).act.filter(([,,v])=>v>0);
+  const cand=alcanzan(e.id,e.prop).act.filter(([k,,v])=>v>0&&disponible(k));
   if(!cand.length) return null;
   return (cand.find(([k])=>f.partes[k]>0) || cand[0])[0];
 }

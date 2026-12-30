@@ -123,6 +123,7 @@ export function avanzarDia(){
   // a report that was on the latest day stays on the latest day
   if(alDia && corridaVista()) G.dia = ultimoDia(cv);
   revisarVencimiento();
+  diaDeCampana();
   guardar(); pintarTodo();
   return true;
 }
@@ -216,13 +217,16 @@ export function terminarCorrida(c){
       (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
     sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
+  if(c.tipo==="cultivo" && !G.sandbox) anotarCultivo();
   if(c.tipo==="real" && !G.sandbox){
     const visibles = desvios(s).filter(d=>Math.abs(d.etapa)>=visibleDesde(d.id,d.prop)
       && !c.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;
     subirExpediente(visibles*3 + (s.vivo?0:12));
+    G.historial[G.historial.length-1].limpio = visibles===0;
     if(!s.vivo) avisar("Un sujeto no sobrevivió",
-      `${s.cod} murió durante el protocolo. Queda un expediente abierto.`, "malo");
+      `${nombreSujeto(s.cod)} (${s.cod}) murió durante el protocolo. Queda un expediente abierto.`, "malo");
     desgastar(s);
+    anotarSujeto(s);
     if(agotado(s) && G.sujetoSel===s.cod) G.sujetoSel=null;
   }
   if(c.contrato){

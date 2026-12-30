@@ -12,7 +12,7 @@ export function renderSuj(){
   const mios=G.sujetos.filter(s=>s.vivo);
   const tab=G.tabSuj||(mios.length?"mios":"cand");
   const cab=(s,der)=>`<div class="sh"><b>${s.cod}</b>${der}</div>
-    <div class="exp-cli">${s.edad} años · ${origenDe(s).n}</div>`;
+    <div class="exp-cli">${nombreSujeto(s.cod)} · ${s.edad} años · ${origenDe(s).n}</div>`;
   $("#s-suj").innerHTML=`
   ${solapas([["mios",`Tuyos · ${mios.length}`],["cand",`Candidatos · ${G.candidatos.length}`]],tab,"G.tabSuj='$k';renderSuj()")}
   ${tab==="mios"?`
@@ -66,13 +66,15 @@ export function renderOfi(){
     <div class="kv"><span>Bancadas de cultivo</span>
       <b>${corridasDe("cultivo").length} de ${G.bancadas} ocupadas</b></div>
     <button class="gh" onclick="comprarBancada()"
-      ${PRECIO_BANCADA(G.bancadas)>G.caja?"disabled":""}>Sumar una bancada ·
+      ${PRECIO_BANCADA(G.bancadas)>G.caja||G.bancadas>=topeBancadas()?"disabled":""}>Sumar una bancada ·
       ${fmt(PRECIO_BANCADA(G.bancadas))}</button>
+    ${G.bancadas>=topeBancadas()?leyenda("No entra otra hasta que el laboratorio crezca."):""}
     <div class="kv" style="margin-top:9px"><span>Camillas</span>
       <b>${corridasDe("real").length} de ${G.camillas} ocupadas</b></div>
     <button class="gh" onclick="comprarCamilla()"
-      ${PRECIO_CAMILLA(G.camillas)>G.caja?"disabled":""}>Sumar una camilla ·
+      ${PRECIO_CAMILLA(G.camillas)>G.caja||G.camillas>=topeCamillas()?"disabled":""}>Sumar una camilla ·
       ${fmt(PRECIO_CAMILLA(G.camillas))}</button>
+    ${G.camillas>=topeCamillas()?leyenda("No entra otra hasta que el laboratorio crezca."):""}
     <div class="leyenda">Cada prueba ocupa su lugar de punta a punta. Más lugares, más pruebas a la vez.
       El alquiler no cambia.</div>
   </div></div>`:""}
@@ -92,7 +94,7 @@ export function renderOfi(){
       ${fmt(costoAccion(quien("gestor"),60000))} · ${diasAccion(quien("gestor"),3)} días</button>`:""}
   </div></div>`:""}
 
-  ${G.tabOfi==="plantel"?`<div class="card"><h3>Plantel <span>${G.plantel.length} de 4</span></h3><div>
+  ${G.tabOfi==="plantel"?`<div class="card"><h3>Plantel <span>${G.plantel.length} de ${cupoPlantel()}</span></h3><div>
     ${G.plantel.length?G.plantel.map((e,i)=>`<div class="emp">
       <div><b>${esc(e.nombre)}</b><i>${ROLES[e.rol].n} · ${fmt(ROLES[e.rol].sueldo)}/mes ·
         nivel ${nivel(e)}</i>
@@ -102,12 +104,12 @@ export function renderOfi(){
         e.caracter==="roce"?" ("+ROLES[e.roce].n+")":""}</i></div>
       <button onclick="echar(${i})">✕</button></div>`).join("")
     :`<div style="color:var(--faint);font-size:11.5px">Trabajás solo.</div>`}
-    ${libres.length&&G.plantel.length<4?`<p class="lbl" style="margin-top:12px">Para contratar</p>
+    ${libres.length&&G.plantel.length<cupoPlantel()?`<p class="lbl" style="margin-top:12px">Para contratar</p>
       ${libres.map(r=>`<div class="emp">
         <div><b>${ROLES[r].n}</b><i>${ROLES[r].detalle}</i>
         <i style="color:var(--phos)">${ROLES[r].abre}</i></div>
         <button class="mas" onclick="contratarEmp('${r}')">${fmt(ROLES[r].sueldo)}/mes</button></div>`).join("")}`:""}
-    <div class="leyenda">Cuatro lugares y seis roles. Cada uno habilita algo que sin él no existe;
+    <div class="leyenda">Cuatro lugares como mucho y seis roles. Cada uno habilita algo que sin él no existe;
       ninguno es un porcentaje escondido. El carácter se sortea al contratar.</div>
   </div></div>`:""}
 
@@ -121,10 +123,11 @@ export function renderOfi(){
   </div></div>`:""}
 
   ${G.tabOfi==="partida"?`<div class="card"><h3>Partida</h3><div>
-    <button class="gh" onclick="modoLibre()">${G.sandbox
+    <button class="gh" onclick="modoLibre()" ${G.sandbox||libreAbierto()?"":"disabled"}>${G.sandbox
       ? "Volver a la clínica" : "Laboratorio libre · sin contratos ni plata"}</button>
     <div class="leyenda">${G.sandbox
       ? "Estás en el laboratorio libre: todo desbloqueado, nada cuesta y los días no corren. Tu clínica quedó guardada."
+      : !libreAbierto() ? "Se abre cuando el laboratorio llega al acto IV."
       : "Un modo para probar química sin que nada cueste: todos los reactivos, sujetos a medida, resultado instantáneo y un comparador. Tu clínica te espera como la dejaste."}</div>
     <button class="gh" style="margin-top:8px" onclick="borrarPartida()">Borrar y empezar de nuevo</button>
   </div></div>`:""}`;
@@ -159,13 +162,13 @@ export function avanzar(n){
 /* ---------- instalaciones ---------- */
 export function comprarBancada(){
   const p=PRECIO_BANCADA(G.bancadas);
-  if(p>G.caja) return;
+  if(p>G.caja || G.bancadas>=topeBancadas()) return;
   gastar(p,"Bancada de cultivo"); G.bancadas++;
   guardar(); renderOfi(); pintarBarra();
 }
 export function comprarCamilla(){
   const p=PRECIO_CAMILLA(G.camillas);
-  if(p>G.caja) return;
+  if(p>G.caja || G.camillas>=topeCamillas()) return;
   gastar(p,"Camilla"); G.camillas++;
   guardar(); renderOfi(); pintarBarra();
 }
@@ -197,6 +200,7 @@ export function entregar(){
   const c=aCobrar(); if(!c) return;
   ingresar(c.pago, "Cobro de "+c.cod);
   G.hechos++;
+  anotarEntrega(c, c.pago, !!(G.historial[G.verHist]||{}).limpio);
   subirPrestigio(6+(c.nivel||1)*2); subirExpediente(c.calor||0);
   avisar("Pago acreditado", `Entraron ${fmt(c.pago)} por ${c.cod}.`, "bueno");
   cerrarCaso();
@@ -205,6 +209,7 @@ export function cobrarDatos(){
   const c=aCobrar(); if(!c) return;
   const n=Math.round(c.pago*0.35/5000)*5000;
   ingresar(n, "Informe de "+c.cod);
+  if(G.lab) G.lab.ingresos+=n;
   subirPrestigio(1);
   cerrarCaso();
 }
@@ -227,6 +232,7 @@ export function reintentar(){
 /* ---------- laboratorio libre ---------- */
 /** The campaign is parked whole on the way in and put back on the way out. */
 export function modoLibre(){
+  if(!G.sandbox && !libreAbierto()) return;
   if(G.sandbox){
     const t=G.campana, f=G.formulas;
     G.sandbox=false; G.campana=null; G.comparar=null; G.barrido=null;
@@ -252,7 +258,8 @@ const PANTALLAS = {
   "s-pruebas":  ()=>renderPruebas(),
   "s-inf":      ()=>renderInf(),
   "s-ofi":      ()=>renderOfi(),
-  "s-plata":    ()=>renderPlata()
+  "s-plata":    ()=>renderPlata(),
+  "s-lab":      ()=>renderLab()
 };
 export function ir(id){
   if(!PANTALLAS[id]) id="s-inicio";

@@ -784,3 +784,10 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .medicion i{font-style:normal;font-size:15px;font-weight:700}
 .escalera i{display:block;font-style:normal;font-size:11px;color:var(--navy)}
 .hist i{white-space:normal;overflow:visible}
+
+/* the campaign: the next goal on the home screen, and the name field */
+.meta{display:flex;justify-content:space-between;gap:8px;width:100%;margin-top:10px;text-align:left;
+  font:inherit;font-size:13px;padding:6px 9px;color:var(--ink);background:var(--panel);border:2px solid var(--edge)}
+.meta b{font-weight:700}
+.meta span{color:var(--dim);text-align:right}
+.campo{width:100%;box-sizing:border-box;font:inherit;padding:7px 8px}

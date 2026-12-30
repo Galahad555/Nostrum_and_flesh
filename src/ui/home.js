@@ -16,6 +16,7 @@ const G_ICONOS = {
  informe:  [".#........",".#........",".#....##..",".#....##..",".#.##.##..",".#.##.##..",".#.##.##.#",".#.##.##.#",".#########",".........."],
  oficina:  ["##########","#.#....#.#","##########","#.#....#.#","##########","#.#....#.#","##########","#..####..#","#..####..#","##########"],
  plata:    ["..........","##########","#........#","#..####..#","#.#....#.#","#.#....#.#","#..####..#","#........#","##########",".........."],
+ lab:      ["..........",".....##...","....####..","...##..##.","...##..##.","....####..",".....##...",".....##...","##########",".........."],
  libre:    ["...####...","....##....","....##....","...####...","..######..",".##.##.##.","##########",".########.","..######..","....##...."]
 };
 const icono = (k,cls) => {
@@ -33,7 +34,8 @@ export const APPS = [
  {id:"s-suj",      k:"sujetos",  n:"Sujetos"},
  {id:"s-pruebas",  k:"informe",  n:"Pruebas"},
  {id:"s-ofi",      k:"oficina",  n:"Oficina"},
- {id:"s-plata",    k:"plata",    n:"Cuenta"}
+ {id:"s-plata",    k:"plata",    n:"Cuenta"},
+ {id:"s-lab",      k:"lab",      n:"Laboratorio"}
 ];
 /** The report is not an app: it is a test seen from inside. */
 const APP = {...Object.fromEntries(APPS.map(a=>[a.id,a])), "s-inf":{id:"s-inf", n:"Informe"}};
@@ -45,11 +47,13 @@ export const sinVer = () => G.historial.filter(h=>h.nuevo && h.sujeto).length;
 export function insignia(id){
   if(id==="s-correo")   return sinLeer();
   if(id==="s-pruebas")  return pendientes().length + sinVer();
+  if(id==="s-lab")      return porReclamar().length;
   if(id==="s-exp")      return G.activo ? 0 : (G.ofertas||[]).length;
   return 0;
 }
 
 export function renderInicio(){
+  const h=!G.sandbox && proximo(), p=h && progreso(h);
   $("#s-inicio").innerHTML=`
   <div class="escritorio">
     <div class="reloj"><b>${G.sandbox?"Laboratorio libre":fFecha(G.fecha)}</b>
@@ -60,6 +64,8 @@ export function renderInicio(){
         return `<button class="app" onclick="ir('${a.id}')">
           ${icono(a.k)}<b>${a.n}</b>${n?`<s>${n}</s>`:""}</button>`}).join("")}
     </div>
+    ${h?`<button class="meta" onclick="ir('s-lab')"><b>${p.cumple?"Listo para instalar":"Próximo"}: ${h.n}</b>
+      <span>${h.pide==="ingresos"?fmt(p.va):p.va} de ${h.pide==="ingresos"?fmt(p.de):p.de} ${p.unidad}</span></button>`:""}
     ${G.sandbox?"":`<div class="card ahora"><h3>En curso <span>${G.corridas.length}</span></h3><div>
       ${G.corridas.length ? G.corridas.map(filaCorrida).join("")
         : `<div class="nada">Nada en marcha. Los días pasan igual, y el alquiler también.</div>`}

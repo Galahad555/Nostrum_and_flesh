@@ -14,6 +14,7 @@
 import { CL } from './clauses.js';
 import { TRABAJOS } from '../data/jobs.js';
 import { puntos, nivelDe, pagoDe } from './difficulty.js';
+import { factible, cupoOfertas, alcanzable, desbloqueado } from './progression.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
          tieneProp, nombreSlot , nomPieza} from '../data/body.js';
 
@@ -24,28 +25,28 @@ import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
 export const CONTRATOS = [];
 
 export const CLIENTES = [
- {k:"oficio", n:["Taller ortopédico Vence","Fundición Arlt y Cía.","Astillero Mazzola",
-    "Cooperativa de estibadores","Maderera Pons"], calor:0, cl:["plazo","sinCrisis"],
+ {k:"oficio", n:["Vance Orthotics","Arlt & Sons Foundry","Mazzola Shipyard",
+    "Port of Detroit Longshoremen","Pons Lumber"], calor:0, cl:["plazo","sinCrisis"],
   txt:["Trabajo manual pesado. Al cliente no le molesta que se note.",
        "Operarios de turno largo. Quieren rendimiento y lo quieren ya.",
        "Un oficio que desgasta el cuerpo. Vienen a reponer lo que perdieron."]},
- {k:"clinica", n:["Clínica Ferrer","Sanatorio del Este","Instituto Lacroze"],
+ {k:"clinica", n:["Farrell Clinic","Eastside Hospital","Lacross Institute"],
   calor:0, cl:["notoriedad","integridad","sinCrisis"],
   txt:["Paciente privado. Discreción total.",
        "El cliente pide que ningún colega pueda darse cuenta."]},
- {k:"deporte", n:["Club Atlético Sarandí","Federación de remo","Equipo Vialtti"],
+ {k:"deporte", n:["Hamtramck Athletic Club","Michigan Rowing Federation","Vialli Team"],
   calor:2, cl:["reversible","plazo","cualidad"],
   txt:["Compite en dos meses y pasa control médico.",
        "Quieren rendimiento ahora y que no quede rastro después."]},
- {k:"seguridad", n:["Seguridad Patagonia SRL","Consorcio Brandt (sin membrete)",
-    "Custodia privada Ferreyra"], calor:4, cl:["exclusivo","integridad","cualidad"],
+ {k:"seguridad", n:["Ironside Security LLC","Brandt Consortium (sin membrete)",
+    "Ferry Private Security"], calor:4, cl:["exclusivo","integridad","cualidad"],
   txt:["No preguntan y no quieren que preguntes. Pagan por adelantado.",
        "El sujeto lo ponen ellos. Quieren que aguante."]},
- {k:"estetica", n:["Consultorio Dalmasso","Estudio de imagen Prat","Encargo particular"],
+ {k:"estetica", n:["Dalton Aesthetics","Pratt Image Studio","Encargo particular"],
   calor:0, cl:["notoriedad","plazo"],
   txt:["Quiere cambiar cómo se ve y volver al trabajo el lunes.",
        "Es por estética. Paga bien y pregunta poco."]},
- {k:"ciencia", n:["Grupo de investigación Anselmi","Cátedra de fisiología aplicada"],
+ {k:"ciencia", n:["Anselm Research Group","Corktown Physiology Lab"],
   calor:0, cl:["sinCrisis"], paga_fallo:1,
   txt:["Quieren los datos, salga como salga. Pagan igual si el informe es completo.",
        "Estudio de dosis-respuesta. Les sirve tanto un éxito como un fracaso documentado."]}
@@ -75,7 +76,7 @@ export function objetivosPosibles(nivel){
 
 export function generarContrato(nivel){
   const cliente = elegir(CLIENTES.filter(c=>nivel>=3 || c.k!=="seguridad"));
-  const o = elegir(objetivosPosibles(nivel));
+  const o = elegir(objetivosPosibles(nivel).filter(x=>alcanzable(x.id,x.prop,x.dir,desbloqueado)));
   const mag = Math.max(1, Math.min(3, Math.round(nivel*0.7)+Math.floor(Math.random()*2)));
   const et = o.dir * mag;
   const dif = UMBRAL[Math.abs(et)-1]*PIEZA[SLOT[o.id].k].esc*(et<0?COSTO_BAJA[o.prop]:1);
@@ -128,8 +129,8 @@ const resumenDe = c => `${PROP[c.prop].n} de ${nomPieza(c.slot)}`;
 export function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);
   const banda = bandaOfrecida(G.prestigio||0);
-  while(G.ofertas.length<3){
-    const libres = TRABAJOS.filter(j=>banda.includes(j.nv)
+  while(G.ofertas.length<cupoOfertas()){
+    const libres = TRABAJOS.filter(j=>banda.includes(j.nv) && factible(j.cl)
       && !(G.usados||[]).includes(j.k) && !G.ofertas.some(o=>o.trabajo===j.k));
     // the bank is 120 jobs deep; past that the lab generates its own
     G.ofertas.push(libres.length

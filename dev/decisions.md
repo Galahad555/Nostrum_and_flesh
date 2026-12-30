@@ -206,3 +206,11 @@ two 500-line UI files are five files of under 400; and CLAUDE.md has a table
 that answers "where do I change X". The engine's `tratar` was left where it
 is, with a map of the day's phases at the top: it is the model's heart and the
 tests cannot prove a rewrite of it is free.
+
+## Campaign: claimable milestones
+
+A milestone that is met still has to be installed from the Laboratorio app, for
+a price, so money keeps mattering and unlocking is an act of the player. Only
+jobs the current shelf can attempt are offered. Saves from before the campaign
+keep everything unlocked. Section 16 of `dev/design/progresion-y-campana.md`
+overrides the older plan in `docs/superpowers/plans/`.

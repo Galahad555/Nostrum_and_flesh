@@ -29,6 +29,8 @@ export function buscador(){
 export function pintarEstante(){
   $("#estante").innerHTML=FAMILIAS.map(([m,t,p])=>familia(m,t,p)).join("")
     || `<div class="nada">Ningún reactivo coincide.</div>`;
+  const faltan=Object.keys(CAT).filter(k=>!desbloqueado(k)).length;
+  if(faltan) $("#estante").innerHTML+=leyenda(`Faltan ${faltan} reactivos: se abren en Laboratorio.`);
 }
 
 /**
@@ -190,6 +192,8 @@ export function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); }
 
 /** Four steps instead of one page seven screens long. */
 export function renderBanco(){
+  // a saved mix, or one from before a raid, cannot smuggle in what is not on the shelf
+  for(const k in G.partes) if(!desbloqueado(k)) G.partes[k]=0;
   if(!PASOS.some(([k])=>k===G.paso)) G.paso="donde";
   const i=PASOS.findIndex(([k])=>k===G.paso), sig=PASOS[i+1];
   $("#s-banco").innerHTML=

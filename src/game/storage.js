@@ -22,7 +22,7 @@ function empacar(){
     historial:G.historial.map(h=>({...h, contrato:plano(h.contrato)})),
     candidatos:G.candidatos, sujetos:G.sujetos, sujetoSel:G.sujetoSel,
     correo:G.correo, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
-    arrancado:1, campana:G.campana,
+    arrancado:1, campana:G.campana, lab:G.lab,
     corridas:G.corridas.map(c=>({...c, contrato:plano(c.contrato)})),
     mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
             usaGuia:G.usaGuia, tomas:G.tomas, cada:G.cada, dosis:G.dosis}
@@ -77,6 +77,8 @@ function desempacar(texto){
     correo:d.correo||[], movs:d.movs||[],
     bancadas:d.bancadas||2, camillas:d.camillas||1,
     corridas:d.corridas||[], arrancado:!!d.arrancado, campana:d.campana||null,
+    // a save from before the campaign keeps everything it could already do
+    lab:d.lab ? {...nuevoLab(), ...d.lab} : nuevoLab(true),
     verCorrida:null, verHist:null, sujeto:null, log:null, res:null, resContrato:null});
   if(!G.activo) G.vence=null;
   G.historial.forEach(h=>{ h.contrato=volver(h.contrato);

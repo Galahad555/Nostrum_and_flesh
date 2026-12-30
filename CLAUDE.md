@@ -151,6 +151,8 @@ build.mjs    concatenates src/ into dist/index.html. Zero dependencies.
 | what a client can demand | `CL` in `game/clauses.js` (and nothing else: `plano`/`revivir` already handle saving) |
 | the body a subject arrives with | `data/physique.js` |
 | the arithmetic of a day | `engine/simulate.js`, which opens with a map of the day's phases |
+| the campaign: milestones, reagent packs, what unlocks | `data/progression.js`; the rules in `game/progression.js`, the screen in `ui/lab.js` |
+| the story: mails, acts, endings | `data/story.js` only, written to `docs/story.md` |
 | what the Registro says | `relato()` in `game/report.js` |
 | why a number is what it is | `game/report.js` (`balance`, `causas`) and `ui/balance.js` to show it |
 | a row, a card, a note on any screen | `kv` / `card` / `leyenda` in `ui/common.js` |
@@ -291,6 +293,10 @@ EOF
 - **`aligerar` prunes readings before detail**, not after: with continuous
   magnitudes every slot has a reading, so pruning detail first keeps all of it
   and a single run weighs a megabyte.
+
+- **`G.lab` is the campaign, `G.campana` is not** (that one parks the save while
+  the free lab is open). No `G.lab`, or `G.lab.veterano`, means nothing is
+  locked. Anything that offers a reagent must ask `disponible` or `desbloqueado`.
 
 ## Open threads
 

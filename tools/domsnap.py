@@ -18,6 +18,7 @@ SEMILLA = """() => {
   // screens that draw people do it when first opened, so every snapshot starts
   // from the same point of the stream and two runs see the same four faces
   window.__semilla = () => { n = 99; };
+  G.lab = nuevoLab(true);
   G.prestigio = 45; G.ofertas = []; reponerOfertas();
   // candidates are drawn at random on first view: draw them now, under the
   // seeded generator, so two runs show the same four people
@@ -58,6 +59,8 @@ PANTALLAS = [
     ("hoja-como",     "() => { cerrarG(); verComo(); }"),
     ("hoja-medidas",  "() => { cerrarG(); verMedidas(G.sujetos[0].cod); }"),
     ("vademecum",     "() => { cerrarG(); ir('s-banco'); verPieza('menique:i'); }"),
+    ("laboratorio",   "() => { cerrarG(); G.lab = nuevoLab(); G.hechos = 1; G.caja = 250000; ir('s-lab'); renderLab(); }"),
+    ("inicio-sotano", "() => { ir('s-inicio'); renderInicio(); }"),
 ]
 
 def limpiar(html):

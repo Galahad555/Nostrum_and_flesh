@@ -76,18 +76,23 @@ def terminar(p):
     raise AssertionError("las pruebas no terminan nunca")
 
 
-@check("el escritorio abre las siete aplicaciones y entra sin deslizar")
+@check("el escritorio abre las ocho aplicaciones y entra sin deslizar")
 def _(p):
     assert p.is_visible("#s-inicio"), "el aparato no arrancó en el escritorio"
-    assert p.locator("#s-inicio button.app").count() == 7, "faltan iconos"
+    assert p.locator("#s-inicio button.app").count() == 8, "faltan iconos"
     alto = p.evaluate("document.documentElement.scrollHeight - innerHeight")
     assert alto <= 1, f"el inicio desliza {alto}px"
-    for sid in ["s-correo", "s-exp", "s-banco", "s-suj", "s-pruebas", "s-ofi", "s-plata"]:
+    for sid in ["s-correo", "s-exp", "s-banco", "s-suj", "s-pruebas", "s-ofi", "s-plata", "s-lab"]:
         abrir(p, sid)
         assert p.is_visible("#" + sid), f"{sid} no se mostró"
         sin_corte(p, sid)
     p.click("nav#dock button.casa"); p.wait_for_timeout(100)
     assert p.is_visible("#s-inicio"), "el botón de inicio no vuelve"
+
+
+@check("los chequeos que siguen juegan con todo desbloqueado")
+def _(p):
+    p.evaluate("() => { G.lab = nuevoLab(true); guardar(); }")
 
 
 @check("el primer correo trae el alta y la transferencia")
@@ -621,6 +626,22 @@ def _(p):
     p.locator("#s-ofi button.gh", has_text="Borrar").click(); p.wait_for_timeout(100)
     p.locator("#sh-b button.go").click(); p.wait_for_selector("#s-inicio button.app"); p.wait_for_timeout(300)
     assert p.evaluate("[G.caja, G.historial.length]") == [250000, 0], "no empezó de cero"
+
+
+@check("una partida nueva arranca en el sótano y un hito se instala una sola vez")
+def _(p):
+    abrir(p, "s-lab")
+    assert "sótano" in p.inner_text("#s-lab").lower(), "no arranca en el sótano"
+    assert not p.locator("#s-lab button.go").count(), "se puede instalar sin cumplir"
+    p.evaluate("() => { G.hechos = 1; renderLab(); }")
+    sin_corte(p, "laboratorio")
+    p.locator("#s-lab button.go").first.click(); p.wait_for_timeout(150)
+    assert p.evaluate("G.lab.hitos") == ["primer-cliente"], "no quedó instalado"
+    assert not p.locator("#s-lab button.go").count(), "se puede instalar dos veces"
+    p.reload(); p.wait_for_selector("#s-inicio button.app")
+    assert p.evaluate("G.lab.hitos") == ["primer-cliente"], "no sobrevivió a recargar"
+    alto = p.evaluate("document.documentElement.scrollHeight - innerHeight")
+    assert alto <= 1, f"el inicio desliza {alto}px"
 
 
 with sync_playwright() as pw:
