@@ -1774,11 +1774,13 @@ const NOMBRES_SUJETO = ["Marcus Bell","Dana Ruiz","Terrell Boyd","June Kowalski"
 const ESCENAS = {
   "primer-cliente":[
     ["Ray Dolan", "Primer cliente",
-     "{n}, cobraste. Te dejo el contacto de un tipo que vende cosas para hueso y piel sin pedir receta. No me preguntes de dónde salen."]
+     "{n}, cobraste. Te dejo el contacto de un tipo que vende cosas para hueso y piel sin pedir receta. No me preguntes de dónde salen."],
+    ["Ray Dolan", "Lo que no se dice",
+     "El cliente no sabe quién lo trabaja. Yo sí, y eso vale más que cualquier sueldo. No me hagas quedar mal."]
   ],
   "mesa-propia":[
     ["Ray Dolan", "La mesa propia",
-     "Conseguí una segunda incubadora de un bar que cerró en Mexicantown. Lavala antes."]
+     "Conseguí una segunda incubadora de un bar que cerró en Mexicantown. Lavala antes. Lo que tenía adentro no era cerveza."]
   ],
   "sin-bajas":[
     ["Ray Dolan", "Sin bajas",
@@ -1786,7 +1788,9 @@ const ESCENAS = {
   ],
   "clientela":[
     ["Ray Dolan", "Clientela",
-     "Depósito sobre Michigan Avenue, sin cartel. Entra un proveedor de cosas para la sangre. Ojo que ahora hay alquiler de verdad."]
+     "Depósito sobre Michigan Avenue, sin cartel. Entra un proveedor de cosas para la sangre. Ojo que ahora hay alquiler de verdad."],
+    ["Ray Dolan", "Una pregunta",
+     "Un cliente nuevo preguntó si lo que hacemos deja marca. Le dije que no. Todavía no lo sé, así que no me hagas mentir dos veces."]
   ],
   "trabajo-serio":[
     ["Ray Dolan", "Trabajo en serio",
@@ -1794,7 +1798,9 @@ const ESCENAS = {
   ],
   "caja-fuerte":[
     ["Ray Dolan", "Caja fuerte",
-     "Un millón pasó por tus manos. Compré una camilla de un sanatorio en remate. Viene con manchas."]
+     "Un millón pasó por tus manos. Compré una camilla de un sanatorio en remate. Viene con manchas."],
+    ["Ray Dolan", "Un inspector",
+     "Me preguntó un tipo de la Agencia por un depósito con mucha ropa de quirófano. Le dije que no sabía nada. Ahora sé que tengo que dejar de saber."]
   ],
   "nombre":[
     ["Dr. Helen Marsh", "Tener nombre",
@@ -1802,11 +1808,13 @@ const ESCENAS = {
   ],
   "vuelve":[
     ["Dr. Helen Marsh", "El que vuelve",
-     "Volvió. Leele la ficha antes de tocarlo: el hígado se acuerda de lo que le hiciste la primera vez."]
+     "Volvió. Leele la ficha antes de tocarlo: el hígado se acuerda de lo que le hiciste la primera vez."],
+    ["Dr. Helen Marsh", "Por qué vuelve",
+     "Si alguien vuelve a tu camilla, es porque le fue bien o porque no tiene otro lugar. Quiero saber cuál de las dos cosas es."]
   ],
   "limpio":[
     ["Inspector Dana Keller", "Sin dejar marca",
-     "No nos conocemos. Vi a una persona salir de su depósito y no pude encontrarle nada raro. Eso, justamente, es lo raro."]
+     "No nos conocemos. Revisé a una persona que salió de un depósito de Eastside y no encontré nada irregular. Eso, justamente, me llama la atención."]
   ],
   "fino":[
     ["Helix Biosciences", "Lo que nadie agarra",
@@ -1814,27 +1822,35 @@ const ESCENAS = {
   ],
   "perfil-bajo":[
     ["Inspector Dana Keller", "Perfil bajo",
-     "Un mes sin una sola denuncia. O se retiró o aprendió. Archivo la carpeta, por ahora."]
+     "Un mes sin una sola denuncia. O se retiró o aprendió. Archivo la carpeta, por ahora."],
+    ["Inspector Dana Keller", "Una advertencia",
+     "Si vuelve a aparecer su nombre, la carpeta sale del cajón. Se lo digo para que no sea una sorpresa para ninguno de los dos."]
   ],
   "volumen":[
     ["Helix Biosciences", "Volumen",
-     "Cinco millones. A partir de cierta cifra un competidor deja de ser una curiosidad. Vamos a hablar pronto."]
+     "Cinco millones. A partir de cierta cifra un competidor deja de ser una curiosidad. Vamos a hablar pronto."],
+    ["Helix Biosciences", "La mesa de siempre",
+     "Le ofrecemos la mesa de siempre con mejores condiciones. Piénselo: nosotros no tenemos el problema de la inspección. Usted sí."]
   ],
   "cima":[
     ["Dr. Helen Marsh", "La cima del oficio",
-     "Lo que hicimos no lo hace nadie en este país. No estoy segura de que eso sea bueno."]
+     "Lo que hicimos no lo hace nadie en este país. No estoy segura de que eso sea bueno."],
+    ["Dr. Helen Marsh", "La lista",
+     "Ray dice que hay que seguir. Yo digo que hay que mirar la lista de los que ya no están. Mirémosla juntos antes del próximo encargo."]
   ],
   "trayectoria":[
     ["Ray Dolan", "Trayectoria",
-     "Veinticinco. Tengo clientes en Toledo, en Cleveland y del otro lado del río. Esto ya es una red."]
+     "Veinticinco. Tengo clientes en Toledo, en Cleveland y del otro lado del río. Esto ya es una red."],
+    ["Ray Dolan", "Alguien preguntó",
+     "Helix mandó a alguien a preguntar por mis clientes. Les pagó el doble. Ya tienen nuestra lista, así que la pregunta ya no es si, sino cuándo."]
   ],
   "helix":[
     ["Helix Biosciences", "Lo de Helix",
-     "Se terminó la cortesía. Siéntese o lo sentamos."]
+     "Se terminó la cortesía. Hay un papel con su nombre y una sola decisión por tomar. No hay una tercera opción."]
   ],
   "cierre":[
     ["Operaciones", "Cerrar el negocio",
-     "Está hecho."]
+     "Último encargo del contrato: nivel V, sin margen, con la inspección mirando. Lo que pase después queda en su expediente."]
   ]
 };
 
@@ -1857,9 +1873,9 @@ const FINALES = {
   limpio:["Final limpio",
      "Cerrás la persiana con el expediente en blanco. Helen consigue trabajo en una clínica de Ann Arbor. Nadie en Detroit se acuerda de que ahí hubo un laboratorio, y la gente que pasó por tu camilla sigue caminando."],
   red:["Final de red",
-     "La empresa de Delaware compra un edificio entero en el centro. Keller pide el pase a otra división. Lo que empezó en un sótano ahora tiene recepción, y nadie pregunta qué hay abajo."],
+     "La empresa de Delaware compra un edificio entero en el centro. Helix figura como una subsidiaria y Keller pide el pase a otra división. Lo que empezó en un sótano ahora tiene recepción, y nadie pregunta qué hay abajo."],
   sotano:["Final de sótano",
-     "Keller entra con una orden a las seis de la mañana. Se llevan las incubadoras, los reactivos y los nombres. Volvés a un sótano, con una mesa prestada y todo por hacer."]
+     "Keller entra con una orden a las seis de la mañana. Ray fue el primero en hablar. Se llevan las incubadoras, los reactivos y los nombres. Volvés a un sótano, con una mesa prestada y todo por hacer."]
 };
 
 /** The inspector's first knock, before there is any fine. */

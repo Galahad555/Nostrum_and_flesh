@@ -38,3 +38,16 @@ has a chosen name (`{n}`) and no voice: everything arrives as mail.
   decides results, the story cannot promise them.
 - No real people or companies.
 - A mail must make sense whatever order the milestones of its tier were installed in.
+
+## Arcs
+
+- **Ray** goes from broker to the man who talks. He warns early ("no me hagas mentir"),
+  notices Helix buying his clients, and in the basement ending is the first to talk.
+- **Helen** asks for care with the subjects. Her warnings in the list of who is gone
+  are answered by Ray in the same tier; she is the reason a clean ending is possible.
+- **Keller** starts with a question about a basement ("ropa de quirófano") and ends
+  as a raid. In the clean ending she finds nothing; in the red one she is moved away.
+- **Helix** offers a courtesy, then a partnership, then a choice with no third option.
+  The mail for that milestone works whichever side the player takes.
+
+Every act pays off something sown earlier, and every ending names a thread above.
