@@ -51,3 +51,18 @@ has a chosen name (`{n}`) and no voice: everything arrives as mail.
   The mail for that milestone works whichever side the player takes.
 
 Every act pays off something sown earlier, and every ending names a thread above.
+
+## Hooks (added after the first arc)
+
+Every milestone now has up to three mails, so the story keeps moving between
+acts instead of waiting for them:
+
+- **Ray** adds the cost of the work: the incubator needs care, the "healthy" clients
+  are not all healthy, and the price of quiet is set by someone else.
+- **Helen** asks the player to write down each name before a job starts, so the
+  player has a reason to read the subjects before the expediente does.
+- **Keller** repeats the same kind of phrase: what the player does not do also counts.
+- **Helix** gives a client list "to look at" and a reason to be afraid of it.
+
+Beats that need code (a mail when a subject dies, a mail per tier change with a
+choice in it) are proposals, not written yet. They go in `docs/design.md` first.
