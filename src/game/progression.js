@@ -11,13 +11,14 @@
  */
 
 import { PAQUETES, TIERS, HITOS, NOMBRES_SUJETO } from '../data/progression.js';
-import { ESCENAS, ACTOS, FINALES, AVISO_INSPECCION } from '../data/story.js';
+import { ESCENAS, ACTOS, FINALES, AVISO_INSPECCION, PRIMER_ENCARGO } from '../data/story.js';
 import { CAT } from '../data/reagents.js';
 import { PIEZA, SLOT, PROP, NECESITA_ANDAMIO } from '../data/body.js';
 
 /** A fresh campaign. `veterano` is a save from before there was one. */
 export function nuevoLab(veterano){
-  return {tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
+  return {
+    guion:0, guionAviso:-1, guionCerrado:0,tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
     cultivos:0, racha:0, muertes:0, veteranos:0, limpias:0, ingresos:0, calma:0,
     porNivel:[0,0,0,0,0,0], dias:0, ultimaInsp:-15, avisada:false, helix:null, final:null};
 }
@@ -131,6 +132,7 @@ export function anotarEntrega(c, pago, limpio){
   lab().ingresos += pago; lab().racha++;
   lab().porNivel[c.nivel||0]++;
   if(limpio && (c.nivel||0)>=2) lab().limpias++;
+  if(c && c.trabajo===PRIMER_ENCARGO.trabajo) avisarGuion("cierre");
 }
 
 /* ---------- el expediente ---------- */
@@ -170,4 +172,22 @@ function allanar(){
   G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
   Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
   terminar("sotano");
+}
+
+/**
+ * The scripted opening: one fixed job. `guion` is 0 until it is accepted and
+ * 1 after; the offer itself is the only thing the campaign asks of the bank.
+ */
+export function guionActivo(){
+  const l = G.lab; if(!l || l.veterano || l.guion) return null;
+  if((G.usados||[]).includes(PRIMER_ENCARGO.trabajo)){ l.guion = 1; return null; }
+  return PRIMER_ENCARGO;
+}
+
+/** Ray's two mails around the opening job: how it works, then what it was worth. */
+export function avisarGuion(paso){
+  const [asunto, texto] = PRIMER_ENCARGO[paso];
+  const l = lab();
+  if(paso==="cierre"){ if(l.guionCerrado) return; l.guionCerrado = 1; }
+  avisar(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
 }

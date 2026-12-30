@@ -39,6 +39,31 @@ export function instalar(k, bando){
   guardar(); renderLab(); renderBanco(); pintarBarra(); renderDock(); window.scrollTo(0,0);
 }
 
+/** The whole ladder, every tier and every milestone, with where the player stands. */
+function mapaCampana(l){
+  const hechos=l.hitos.length, total=HITOS.length;
+  return card("Mapa de la campaña", `
+    <p style="margin:0 0 8px;font-size:12.5px">Cada etapa se abre cuando instalás todos sus hitos.
+      Hasta ahora: ${hechos} de ${total}.</p>
+    ${TIERS.map((t,i)=>{
+      const estado = i<l.tier ? "lista" : i===l.tier ? "en curso" : "cerrada";
+      return `<div class="etapa ${estado}"><b>${t.n}</b><span>${t.acto} · ${estado}</span>
+        ${hitosDe(i).map(h=>`<div class="kvl"><i>${l.hitos.includes(h.k)?"✓":"·"}</i>${esc(h.n)}
+          <span>${h.costo?fmt(h.costo):"sin costo"}</span></div>`).join("")}
+      </div>`}).join("")}`, `${hechos}/${total}`);
+}
+
+/** The scripted step, or the next milestone when the written opening is done. */
+function queSigue(l){
+  const g=guionActivo();
+  if(g){
+    const j=TRABAJOS.find(x=>x.k===g.trabajo);
+    return card("Qué sigue", `<p style="margin:0;font-size:12.5px">Primer encargo, de ${esc(g.de)}:
+      <b>${esc(j?j.cli:"")}</b>. Está en la pantalla Encargos.</p>`, "guion");
+  }
+  return "";
+}
+
 export function renderLab(){
   const l=G.lab, el=$("#s-lab");
   if(!l || l.veterano){
@@ -51,9 +76,11 @@ export function renderLab(){
   ${card(t.n, `${kv(`Laboratorio en Detroit`, l.nombre?esc(l.nombre):"sin nombre")}
     <button class="gh" onclick="pedirApodo()">${l.nombre?"Cambiar cómo te dicen":"Decir cómo te dicen"}</button>
     ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`, t.acto)}
+  ${queSigue(l)}
   ${hitosDe(l.tier).map(tarjetaHito).join("")}
   ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
     ser «${TIERS[l.tier+1].n}».`):""}
+  ${mapaCampana(l)}
   ${l.hitos.length?card("Ya instalado", l.hitos.map(k=>{const h=HITOS.find(x=>x.k===k);
     return kv(h.n, TIERS[h.tier].n);}).join(""), String(l.hitos.length)):""}`;
   pintarBarra();

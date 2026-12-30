@@ -827,6 +827,17 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 #intro p{margin:0 0 12px}
 #intro .aviso{font-size:12.5px;color:var(--dim)}
 #intro button,#intro .campo{width:100%;margin:0 0 8px}
+
+/* the campaign map */
+.etapa{border-top:2px solid var(--line);padding:7px 0 4px}
+.etapa:first-of-type{border-top:0}
+.etapa b{display:inline;font-size:13px}
+.etapa>span{float:right;font-size:11px;color:var(--dim)}
+.etapa.cerrada{opacity:.6}
+.etapa.en\ curso b{color:var(--navy)}
+.etapa .kvl{display:flex;gap:6px;font-size:12px;padding:2px 0;clear:both}
+.etapa .kvl i{font-style:normal;width:12px;color:var(--phos);font-weight:700}
+.etapa .kvl span{margin-left:auto;color:var(--dim);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1918,6 +1929,19 @@ const FINALES = {
 const AVISO_INSPECCION = ["Inspector Dana Keller", "Tenemos que hablar",
   "Su nombre apareció en tres informes de guardia. Si en quince días la cosa sigue así, vuelvo con una multa."];
 
+/**
+ * The scripted opening: one job, always the same. Ray explains how the lab works
+ * when it is offered, and says what it was worth once it is delivered. `trabajo`
+ * is a key in `data/jobs.js`; the wording is the only thing here to change freely.
+ */
+const PRIMER_ENCARGO = {
+  trabajo:"n0-menique", de:"Ray Dolan",
+  bienvenida:["Cómo se trabaja acá",
+    "{n}, el primero es tuyo. Así se hace: elegí el reactivo en la Mesa, probá la mezcla en cultivo antes de tocar a nadie y, cuando la prueba salga bien, entregá desde Encargos. Lo que le pasa al cuerpo lo ves en Pruebas. Suerte, no la vas a necesitar mucho, pero llevala igual."],
+  cierre:["Primer encargo entregado",
+    "Bien hecho, {n}. El cliente pagó y no preguntó nada. Lo que sigue no es más difícil, es más caro: cuando juntes suficiente, la pantalla Laboratorio te muestra qué instalar para que la campaña avance. Empezá por el primer hito."]
+};
+
 /* ====== src/data/symptoms.js ====== */
 /**
  * What the subject reports. Organ damage reads the same wherever it lands;
@@ -2646,7 +2670,8 @@ const pagoDe = (p, nv) =>
 
 /** A fresh campaign. `veterano` is a save from before there was one. */
 function nuevoLab(veterano){
-  return {tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
+  return {
+    guion:0, guionAviso:-1, guionCerrado:0,tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
     cultivos:0, racha:0, muertes:0, veteranos:0, limpias:0, ingresos:0, calma:0,
     porNivel:[0,0,0,0,0,0], dias:0, ultimaInsp:-15, avisada:false, helix:null, final:null};
 }
@@ -2759,6 +2784,7 @@ function anotarEntrega(c, pago, limpio){
   lab().ingresos += pago; lab().racha++;
   lab().porNivel[c.nivel||0]++;
   if(limpio && (c.nivel||0)>=2) lab().limpias++;
+  if(c && c.trabajo===PRIMER_ENCARGO.trabajo) avisarGuion("cierre");
 }
 
 /* ---------- el expediente ---------- */
@@ -2798,6 +2824,24 @@ function allanar(){
   G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
   Object.assign(G.partes, {retinoico:1.0, hidroxiapatita:1.4, salina:1.0});
   terminar("sotano");
+}
+
+/**
+ * The scripted opening: one fixed job. `guion` is 0 until it is accepted and
+ * 1 after; the offer itself is the only thing the campaign asks of the bank.
+ */
+function guionActivo(){
+  const l = G.lab; if(!l || l.veterano || l.guion) return null;
+  if((G.usados||[]).includes(PRIMER_ENCARGO.trabajo)){ l.guion = 1; return null; }
+  return PRIMER_ENCARGO;
+}
+
+/** Ray's two mails around the opening job: how it works, then what it was worth. */
+function avisarGuion(paso){
+  const [asunto, texto] = PRIMER_ENCARGO[paso];
+  const l = lab();
+  if(paso==="cierre"){ if(l.guionCerrado) return; l.guionCerrado = 1; }
+  avisar(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
 }
 
 /* ====== src/game/clauses.js ====== */
@@ -3678,6 +3722,13 @@ function armar(j){
 const resumenDe = c => `${PROP[c.prop].n} de ${nomPieza(c.slot)}`;
 function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);
+  // the scripted opening goes first, and Ray says so once, when it is offered
+  const guion = guionActivo();
+  if(guion && !G.ofertas.some(o=>o.trabajo===guion.trabajo)){
+    if(G.lab.guionAviso!==1){ G.lab.guionAviso = 1; avisarGuion("bienvenida"); }
+    G.ofertas.unshift(armar(TRABAJOS.find(j=>j.k===guion.trabajo)));
+    if(G.ofertas.length>cupoOfertas()) G.ofertas.pop();
+  }
   const banda = bandaOfrecida(G.prestigio||0);
   while(G.ofertas.length<cupoOfertas()){
     const libres = TRABAJOS.filter(j=>banda.includes(j.nv) && factible(j.cl)
@@ -6867,6 +6918,31 @@ function instalar(k, bando){
   if(!reclamar(k, bando)) return;
   guardar(); renderLab(); renderBanco(); pintarBarra(); renderDock(); window.scrollTo(0,0);
 }
+
+/** The whole ladder, every tier and every milestone, with where the player stands. */
+function mapaCampana(l){
+  const hechos=l.hitos.length, total=HITOS.length;
+  return card("Mapa de la campaña", `
+    <p style="margin:0 0 8px;font-size:12.5px">Cada etapa se abre cuando instalás todos sus hitos.
+      Hasta ahora: ${hechos} de ${total}.</p>
+    ${TIERS.map((t,i)=>{
+      const estado = i<l.tier ? "lista" : i===l.tier ? "en curso" : "cerrada";
+      return `<div class="etapa ${estado}"><b>${t.n}</b><span>${t.acto} · ${estado}</span>
+        ${hitosDe(i).map(h=>`<div class="kvl"><i>${l.hitos.includes(h.k)?"✓":"·"}</i>${esc(h.n)}
+          <span>${h.costo?fmt(h.costo):"sin costo"}</span></div>`).join("")}
+      </div>`}).join("")}`, `${hechos}/${total}`);
+}
+
+/** The scripted step, or the next milestone when the written opening is done. */
+function queSigue(l){
+  const g=guionActivo();
+  if(g){
+    const j=TRABAJOS.find(x=>x.k===g.trabajo);
+    return card("Qué sigue", `<p style="margin:0;font-size:12.5px">Primer encargo, de ${esc(g.de)}:
+      <b>${esc(j?j.cli:"")}</b>. Está en la pantalla Encargos.</p>`, "guion");
+  }
+  return "";
+}
 function renderLab(){
   const l=G.lab, el=$("#s-lab");
   if(!l || l.veterano){
@@ -6879,9 +6955,11 @@ function renderLab(){
   ${card(t.n, `${kv(`Laboratorio en Detroit`, l.nombre?esc(l.nombre):"sin nombre")}
     <button class="gh" onclick="pedirApodo()">${l.nombre?"Cambiar cómo te dicen":"Decir cómo te dicen"}</button>
     ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`, t.acto)}
+  ${queSigue(l)}
   ${hitosDe(l.tier).map(tarjetaHito).join("")}
   ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
     ser «${TIERS[l.tier+1].n}».`):""}
+  ${mapaCampana(l)}
   ${l.hitos.length?card("Ya instalado", l.hitos.map(k=>{const h=HITOS.find(x=>x.k===k);
     return kv(h.n, TIERS[h.tier].n);}).join(""), String(l.hitos.length)):""}`;
   pintarBarra();

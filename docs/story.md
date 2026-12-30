@@ -66,3 +66,23 @@ acts instead of waiting for them:
 
 Beats that need code (a mail when a subject dies, a mail per tier change with a
 choice in it) are proposals, not written yet. They go in `docs/design.md` first.
+
+## The opening job
+
+One job, always the same: `n0-menique`, the luthier's student.
+
+1. **Bienvenida** (when it is offered): Ray says how the lab works in three steps
+   (Mesa, cultivo, Encargos) and where the result shows (Pruebas), and wishes luck.
+2. **Cierre** (when it is delivered): Ray says it was done well and that what
+   comes next is more expensive, not harder, and points at the Laboratorio screen.
+
+## Next jobs (proposal, not yet written)
+
+The bank supplies the rest, so these are the only scripted ones:
+
+- Job 2 and 3 stay in the bank, but Ray introduces a client each time, so the
+  player meets the people behind the jobs before the first milestone.
+- Each milestone closes with a mail that names the next one in plain words.
+- The first subject to die gets a mail from Helen, the first time only.
+
+These are for review before they are coded.

@@ -14,7 +14,7 @@
 import { CL } from './clauses.js';
 import { TRABAJOS } from '../data/jobs.js';
 import { puntos, nivelDe, pagoDe } from './difficulty.js';
-import { factible, cupoOfertas, alcanzable, desbloqueado } from './progression.js';
+import { factible, cupoOfertas, alcanzable, desbloqueado, guionActivo, avisarGuion } from './progression.js';
 import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, UMBRAL, COSTO_BAJA,
          tieneProp, nombreSlot , nomPieza} from '../data/body.js';
 
@@ -128,6 +128,13 @@ const resumenDe = c => `${PROP[c.prop].n} de ${nomPieza(c.slot)}`;
 
 export function reponerOfertas(){
   G.ofertas = (G.ofertas||[]).filter(o=>o);
+  // the scripted opening goes first, and Ray says so once, when it is offered
+  const guion = guionActivo();
+  if(guion && !G.ofertas.some(o=>o.trabajo===guion.trabajo)){
+    if(G.lab.guionAviso!==1){ G.lab.guionAviso = 1; avisarGuion("bienvenida"); }
+    G.ofertas.unshift(armar(TRABAJOS.find(j=>j.k===guion.trabajo)));
+    if(G.ofertas.length>cupoOfertas()) G.ofertas.pop();
+  }
   const banda = bandaOfrecida(G.prestigio||0);
   while(G.ofertas.length<cupoOfertas()){
     const libres = TRABAJOS.filter(j=>banda.includes(j.nv) && factible(j.cl)

@@ -7,8 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { PAQUETES, HITOS, TIERS } from '../src/data/progression.js';
-import { ESCENAS, ACTOS } from '../src/data/story.js';
-import { nuevoLab, desbloqueado, factible, progreso, reclamar, porReclamar, cupoPlantel,
+import { ESCENAS, ACTOS, PRIMER_ENCARGO } from '../src/data/story.js';
+import { reponerOfertas } from '../src/game/contracts.js';
+import { nuevoLab, desbloqueado, cupoOfertas, factible, progreso, reclamar, porReclamar, cupoPlantel,
          libreAbierto, anotarEntrega, anotarSujeto, diaDeCampana } from '../src/game/progression.js';
 import { TRABAJOS } from '../src/data/jobs.js';
 import { CAT } from '../src/data/reagents.js';
@@ -106,4 +107,28 @@ test('the free lab waits for act IV, and an old save keeps everything', () => {
   assert.equal(libreAbierto(), true);
   G.lab = nuevoLab(true);
   assert.ok(Object.keys(CAT).every(desbloqueado));
+});
+
+test('the opening job is offered first, Ray explains the lab once, and closes it once', () => {
+  nueva();
+  G.ofertas = []; G.usados = []; G.activo = null;
+  reponerOfertas();
+  assert.equal(G.ofertas[0].trabajo, PRIMER_ENCARGO.trabajo);
+  assert.equal(correo.filter(a => a === PRIMER_ENCARGO.bienvenida[0]).length, 1);
+  reponerOfertas();
+  assert.equal(correo.filter(a => a === PRIMER_ENCARGO.bienvenida[0]).length, 1, 'avisó dos veces');
+  G.usados.push(PRIMER_ENCARGO.trabajo);
+  G.ofertas = G.ofertas.filter(o => o.trabajo !== PRIMER_ENCARGO.trabajo);
+  reponerOfertas();
+  assert.ok(!G.ofertas.some(o => o.trabajo === PRIMER_ENCARGO.trabajo), 'se ofrece dos veces');
+  assert.ok(G.ofertas.length <= cupoOfertas(), 'más encargos que el tablero');
+  anotarEntrega({ trabajo: PRIMER_ENCARGO.trabajo, nivel: 0 }, 1000, true);
+  anotarEntrega({ trabajo: PRIMER_ENCARGO.trabajo, nivel: 0 }, 1000, true);
+  assert.equal(correo.filter(a => a === PRIMER_ENCARGO.cierre[0]).length, 1, 'cierre no es único');
+});
+
+test('a veteran save has no scripted opening', () => {
+  nueva(); G.lab = nuevoLab(true); G.ofertas = []; G.usados = [];
+  reponerOfertas();
+  assert.ok(!G.ofertas.some(o => o.trabajo === PRIMER_ENCARGO.trabajo));
 });

@@ -128,3 +128,16 @@ export const FINALES = {
 /** The inspector's first knock, before there is any fine. */
 export const AVISO_INSPECCION = ["Inspector Dana Keller", "Tenemos que hablar",
   "Su nombre apareció en tres informes de guardia. Si en quince días la cosa sigue así, vuelvo con una multa."];
+
+/**
+ * The scripted opening: one job, always the same. Ray explains how the lab works
+ * when it is offered, and says what it was worth once it is delivered. `trabajo`
+ * is a key in `data/jobs.js`; the wording is the only thing here to change freely.
+ */
+export const PRIMER_ENCARGO = {
+  trabajo:"n0-menique", de:"Ray Dolan",
+  bienvenida:["Cómo se trabaja acá",
+    "{n}, el primero es tuyo. Así se hace: elegí el reactivo en la Mesa, probá la mezcla en cultivo antes de tocar a nadie y, cuando la prueba salga bien, entregá desde Encargos. Lo que le pasa al cuerpo lo ves en Pruebas. Suerte, no la vas a necesitar mucho, pero llevala igual."],
+  cierre:["Primer encargo entregado",
+    "Bien hecho, {n}. El cliente pagó y no preguntó nada. Lo que sigue no es más difícil, es más caro: cuando juntes suficiente, la pantalla Laboratorio te muestra qué instalar para que la campaña avance. Empezá por el primer hito."]
+};
