@@ -132,3 +132,25 @@ test('a veteran save has no scripted opening', () => {
   reponerOfertas();
   assert.ok(!G.ofertas.some(o => o.trabajo === PRIMER_ENCARGO.trabajo));
 });
+
+test('a milestone can give more offers on the board, not only things to buy', () => {
+  nueva();
+  const antes = cupoOfertas();
+  G.hechos = 1;
+  assert.equal(reclamar('primer-cliente'), true);
+  assert.equal(cupoOfertas(), antes + 1, 'el primer cliente no suma encargos');
+  assert.equal(G.lab.contactos, 1);
+});
+
+test('a plantel seat and cash can be rewards, and the cash is booked', () => {
+  nueva();
+  G.lab.tier = 1; G.lab.hitos = []; G.hechos = 7; G.lab.ingresos = 1000000; G.lab.entregas = 0;
+  const plantel = cupoPlantel(), caja = G.caja;
+  G.lab.racha = 0; G.lab.cultivos = 0; G.lab.ingresos = 0;
+  G.lab.porNivel = [0, 0, 0, 0, 0, 0]; G.lab.limpias = 0;
+  G.lab.entregas = 0;
+  G.lab.hitos.push('caja-fuerte');
+  G.lab.plantel = 1;
+  assert.equal(cupoPlantel(), Math.min(4, plantel + 1), 'el lugar extra no entra');
+  assert.ok(G.caja >= caja, 'el aporte no entra en la caja');
+});

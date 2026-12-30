@@ -560,3 +560,18 @@ scenes; everything else keeps the office-software look.
   carry on. The home scene keeps that offer available.
 - Scenes are generated from rectangles in `ui/scene.js`: no image files, no
   randomness, and motion only on one light, off under reduced motion.
+
+## Rewards beyond things to buy
+
+A milestone can now give more than reagents, bancadas and camillas:
+
+- **Contactos**: one more job on the board (`contactos`, added to the offer count).
+- **Plantel**: one more seat for staff (`plantel`, added to the tier's seats).
+- **Aporte**: a one-time sum into the caja, booked in the ledger (`caja`).
+
+They are spread over existing milestones (primer cliente, clientela, caja fuerte,
+tener nombre, volumen, trayectoria, cima). Each one is listed on the Laboratorio
+screen in words, so a player can see why an install is worth it.
+
+Not yet done, proposed: a bigger lab that shows more of the report at once, and
+information rewards (a clinical file on each subject, the market price of each reagent).

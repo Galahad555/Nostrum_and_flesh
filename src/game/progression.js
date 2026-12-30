@@ -18,7 +18,7 @@ import { PIEZA, SLOT, PROP, NECESITA_ANDAMIO } from '../data/body.js';
 /** A fresh campaign. `veterano` is a save from before there was one. */
 export function nuevoLab(veterano){
   return {
-    guion:0, guionAviso:-1, guionCerrado:0,tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
+    guion:0, guionAviso:-1, guionCerrado:0, contactos:0, plantel:0,tier:veterano?5:0, hitos:[], paquetes:["base"], veterano:!!veterano, nombre:"",
     cultivos:0, racha:0, muertes:0, veteranos:0, limpias:0, ingresos:0, calma:0,
     porNivel:[0,0,0,0,0,0], dias:0, ultimaInsp:-15, avisada:false, helix:null, final:null};
 }
@@ -50,10 +50,11 @@ export const factible = (cl, hay) => cl.every(c=>{
 });
 
 /* ---------- topes que pone la escala del laboratorio ---------- */
-export const cupoPlantel  = () => todoAbierto() ? 4 : Math.min(4, 1+lab().tier);
+export const cupoPlantel  = () => todoAbierto() ? 4 : Math.min(4, 1+lab().tier+(lab().plantel||0));
 export const topeBancadas = () => todoAbierto() ? Infinity : 2+lab().tier;
 export const topeCamillas = () => todoAbierto() ? Infinity : 1+lab().tier;
-export const cupoOfertas  = () => !lab() ? 3 : G.expediente>=70 ? 1 : G.expediente>=40 ? 2 : 3;
+export const cupoOfertas  = () => !lab() ? 3
+  : (G.expediente>=70 ? 1 : G.expediente>=40 ? 2 : 3) + (lab().contactos||0);
 export const libreAbierto = () => todoAbierto() || lab().tier>=3 || !!lab().final;
 
 /* ---------- los hitos ---------- */
@@ -104,6 +105,9 @@ export function reclamar(k, bando){
   if(h.abre.paquete) lab().paquetes.push(h.abre.paquete);
   if(h.abre.bancada) G.bancadas += h.abre.bancada;
   if(h.abre.camilla) G.camillas += h.abre.camilla;
+  if(h.abre.contactos) lab().contactos += h.abre.contactos;
+  if(h.abre.plantel) lab().plantel += h.abre.plantel;
+  if(h.abre.caja) ingresar(h.abre.caja, "Aporte · "+h.n);
   if(h.abre.helix) lab().helix = bando;
   for(const [de,asunto,texto] of ESCENAS[h.k]) avisar(asunto, firmar(texto), "bueno", de);
   if(h.abre.final) terminar(G.expediente<15 && lab().muertes<=2 ? "limpio" : "red");

@@ -38,21 +38,21 @@ const H = (k, tier, n, porque, pide, cuanto, costo, abre) =>
 
 export const HITOS = [
   H("primer-cliente",0,"Primer cliente","Hasta que alguien pague, esto es un sótano con olor a alcohol.",
-    "entregas",1, 0, {paquete:"hueso"}),
+    "entregas",1, 0, {paquete:"hueso", contactos:1}),
   H("mesa-propia",0,"La mesa propia","Probar en cultivo es casi gratis. Probar más a la vez también.",
     "cultivos",3, 40000, {bancada:1}),
   H("sin-bajas",0,"Sin bajas","Un muerto en el sótano es el final del sótano.",
     "racha",4, 80000, {paquete:"musculo"}),
 
   H("clientela",1,"Clientela","Un local se paga con volumen.",
-    "entregas",7, 150000, {paquete:"riego"}),
+    "entregas",7, 150000, {paquete:"riego", plantel:1}),
   H("trabajo-serio",1,"Trabajo en serio","Los mandados no hacen reputación.",
     "nivel1",3, 120000, {paquete:"nervio"}),
   H("caja-fuerte",1,"Caja fuerte","Para que te tomen en serio tiene que haber pasado plata.",
-    "ingresos",1000000, 200000, {camilla:1}),
+    "ingresos",1000000, 200000, {camilla:1, caja:100000}),
 
   H("nombre",2,"Tener nombre","Los proveedores endocrinos no le venden a cualquiera.",
-    "prestigio",30, 250000, {paquete:"endocrino"}),
+    "prestigio",30, 250000, {paquete:"endocrino", contactos:1}),
   H("vuelve",2,"El que vuelve","Alguien que se sienta dos veces en tu camilla confía en vos.",
     "veteranos",1, 150000, {bancada:1}),
   H("limpio",2,"Sin dejar marca","Cumplir es fácil. Cumplir sin que se note es un oficio.",
@@ -63,12 +63,12 @@ export const HITOS = [
   H("perfil-bajo",3,"Perfil bajo","Un mes entero sin que nadie mire.",
     "calma",30, 500000, {camilla:1}),
   H("volumen",3,"Volumen","Helix solo negocia con quien ya es un problema.",
-    "ingresos",5000000, 400000, {bancada:1}),
+    "ingresos",5000000, 400000, {bancada:1, plantel:1, caja:250000}),
 
   H("cima",4,"La cima del oficio","Dos encargos que no se le ofrecen a nadie más.",
-    "nivel4",2, 1000000, {camilla:1}),
+    "nivel4",2, 1000000, {camilla:1, plantel:1}),
   H("trayectoria",4,"Trayectoria","Veinticinco cuerpos cambiados.",
-    "entregas",25, 1500000, {bancada:1}),
+    "entregas",25, 1500000, {bancada:1, contactos:1}),
   H("helix",4,"Lo de Helix","O ellos o vos.",
     "ingresos",10000000, 3000000, {helix:1}),
 

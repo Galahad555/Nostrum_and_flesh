@@ -10,12 +10,16 @@ const cifra = (h, n) => h.pide==="ingresos" ? fmt(n) : String(n);
 
 /** What installing it gets you, in words. */
 function premio(h){
-  const a=h.abre;
-  if(a.paquete) return `Reactivos: ${PAQUETES[a.paquete].map(k=>CAT[k].n).join(", ")}`;
-  if(a.bancada) return "Una bancada de cultivo más";
-  if(a.camilla) return "Una camilla más";
-  if(a.helix) return "Cerrar la historia con Helix";
-  return "El final";
+  const a=h.abre, partes=[];
+  if(a.paquete) partes.push(`Reactivos: ${PAQUETES[a.paquete].map(k=>CAT[k].n).join(", ")}`);
+  if(a.bancada) partes.push("Una bancada de cultivo más");
+  if(a.camilla) partes.push("Una camilla más");
+  if(a.contactos) partes.push(`${a.contactos} encargo más en el tablero`);
+  if(a.plantel) partes.push(`Un lugar más en el plantel`);
+  if(a.caja) partes.push(`Un aporte de ${fmt(a.caja)} a la caja`);
+  if(a.helix) partes.push("Cerrar la historia con Helix");
+  if(a.final) partes.push("El final");
+  return partes.join(" · ") || "Nada más que la historia";
 }
 
 function tarjetaHito(h){
