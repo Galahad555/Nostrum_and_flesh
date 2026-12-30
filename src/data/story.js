@@ -91,7 +91,7 @@ export const ESCENAS = {
   ],
   "cierre":[
     ["Operaciones", "Cerrar el negocio",
-     "Último encargo del contrato: nivel V, sin margen, con la inspección mirando. Lo que pase después queda en su expediente."]
+     "Era el último. No queda ningún encargo por encima de ese. Lo que venga ahora sale de tu expediente y de la gente que dejaste viva."]
   ]
 };
 
