@@ -193,3 +193,14 @@ test('a dish never talks about its body, and no log line reads zero', () => {
   assert.ok(!log.some((l) => /saca de otro lado/.test(l.t)), 'a dish has no body to take from');
   assert.ok(!log.some((l) => /(tamaño|dureza) [+-]?0%/.test(l.t)), 'a zero reading was logged');
 });
+
+test('a silenced kind of decision stops halting the run', async () => {
+  const { detectar } = await import('../src/game/events.js');
+  const s = nuevoSujeto('X', 30, true);
+  s.etapa['indice:i|tamano'] = 0.8; s.etapa['menique:i|tamano'] = 0.8;
+  const T = { visto: {}, pedido: [], dias: [], dia: 1 };
+  assert.equal(detectar(s, T).k, 'colateral');
+  assert.ok(detectar(s, T), 'the next part asks again');
+  T.visto = { 'sin:colateral': 1 };
+  assert.equal(detectar(s, T), null);
+});

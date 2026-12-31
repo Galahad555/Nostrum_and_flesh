@@ -11,7 +11,7 @@ import { PROP, nombreSlot, tieneProp, pct, MEDIBLE, partes , nomPieza, nomProp} 
 import { desvios } from '../engine/subject.js';
 import { visibleDesde } from '../engine/simulate.js';
 import { CAT } from '../data/reagents.js';
-import { disponible } from './progression.js';
+import { disponible } from './staff.js';
 
 /** The strongest protector on the shelf that shields this organ, if any. */
 export const protectorPara = org => Object.keys(CAT)
@@ -78,7 +78,8 @@ export function detectar(s, T){
   }
 
   /* el crecimiento tocó un techo que se puede destrabar */
-  for(const [key,d] of Object.entries(s.detalle||{})){
+  // these two repeat part after part, so each can be silenced for the whole run
+  for(const [key,d] of visto["sin:tope"] ? [] : Object.entries(s.detalle||{})){
     if(!d.tope || visto["tope:"+key]) continue;
     visto["tope:"+key]=1;
     const [id,prop]=partes(key);
@@ -96,12 +97,14 @@ export function detectar(s, T){
                   :"Mineraliza el hueso para que pueda sostenerlo.",
          costo:riego?12000:10000}]:[]),
         {k:"suspender", t:"Suspender acá", sub:"Quedarte con lo que hay."},
-        {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."}
+        {k:"seguir", t:"Seguir igual", sub:"La señal que sobra se va a perder en carga."},
+        {k:"callar", t:"Seguir y no avisar más de frenos",
+          sub:"En esta prueba ya no se detiene porque algo deje de crecer."}
       ]};
   }
 
   /* algo que nadie pidió, todavía a tiempo de frenarlo */
-  for(const d of desvios(s)){
+  for(const d of visto["sin:colateral"] ? [] : desvios(s)){
     const key=d.id+"|"+d.prop;
     if(visto["col:"+key]) continue;
     if(T.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)) continue;
@@ -114,7 +117,9 @@ export function detectar(s, T){
           pct(d.prop,umbral)}, y va en ${pct(d.prop,Math.abs(d.etapa))}.`,
         op:[
           {k:"suspender", t:"Suspender antes de que se note", sub:"Conservás lo logrado."},
-          {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."}
+          {k:"seguir", t:"Seguir igual", sub:"Aceptar que se le va a ver."},
+          {k:"callar", t:"Seguir y no avisar más de otros cambios",
+            sub:"En esta prueba ya no se detiene por lo que se note. Las crisis y el dolor avisan igual."}
         ]};
     }
   }

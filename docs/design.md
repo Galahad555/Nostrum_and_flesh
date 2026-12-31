@@ -693,3 +693,9 @@ and the lab's standing on the clipboard as plain text. It is for reporting
 problems. It ends with the raw state as JSON, the one place internal units
 leave the game. Where the page may not write the clipboard, the text is shown
 selected in a sheet.
+
+## Silencing repeat decisions
+
+A systemic dose touches many parts, and each one that starts to show, or stops
+growing, halted the run for a day. Those two decisions offer "carry on and do
+not tell me again" for that run. Crises, organ load and pain always stop it.

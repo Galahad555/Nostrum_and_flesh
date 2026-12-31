@@ -477,6 +477,16 @@ def _(p):
     assert p.evaluate("!!G.corridas[0].evento"), "respondió también la otra"
 
 
+@check("se puede seguir sin que vuelva a preguntar por otros cambios")
+def _(p):
+    terminar(p)
+    p.evaluate("() => {" + LISTA + """ const s = nuevoCandidato('voluntario'); G.sujetos.push(s); G.sujetoSel = s.cod;
+      lanzar(false); const c = G.corridas[0];
+      c.s.etapa['indice:i|tamano'] = 0.8; c.visto = {}; c.evento = detectar(c.s, c); verRun(c.id); ir('s-inf'); }""")
+    p.locator("#s-inf .card.ev button.go", has_text="no avisar más").click(); p.wait_for_timeout(150)
+    assert p.evaluate("!G.corridas[0].evento && Object.keys(G.corridas[0].visto).some(k => k.startsWith('sin:'))"), "no se calló"
+
+
 @check("un tratamiento termina con resultado y el encargo se cobra una sola vez")
 def _(p):
     terminar(p)

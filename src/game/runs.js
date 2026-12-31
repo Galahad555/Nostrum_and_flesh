@@ -174,7 +174,8 @@ export function decidir(k, id){
   if(op && op.costo){ if(op.costo>G.caja) return; gastar(op.costo, "Intervención en "+c.s.cod); }
   c.evento = null;
   // carrying on is not news; anything else is part of the story
-  if(k!=="seguir" && k!=="intervenir")
+  if(k==="callar") c.visto["sin:"+ev.k]=1;
+  if(k!=="seguir" && k!=="intervenir" && k!=="callar")
     c.s.log.push({d:ultimoDia(c), tipo:"decision", t:(op?op.t:"Suspender").replace(/ acá$/,"")+"."});
   if(k==="suspender"){ c.suspendido=true; terminarCorrida(c); guardar(); return pintarTodo(); }
   if(k==="saltear"){
