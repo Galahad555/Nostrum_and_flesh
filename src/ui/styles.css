@@ -874,3 +874,6 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .bit.fin>span{display:none}
 .nota{border:2px dashed var(--navy);padding:7px 9px;margin:8px 0;font-size:12.5px}
 .nota p{margin:4px 0 0}
+
+/* what a reagent is outside the game */
+.det .que{margin:0 0 6px;font-size:12.5px;line-height:1.35}

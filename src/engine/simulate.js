@@ -94,7 +94,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           conc[key]=(conc[key]||0)+fr*(r.pot/100)*dosis*100/dil;
         }
       }
-      // los protectores no tienen diana: circulan y protegen en proporcion a cuanto pusiste
+      // protectors have no target part: they circulate, and each shields its own organs
       for(const [clave,o] of Object.entries(ef)){
         if(o.r.mec!=="protector") continue;
         const bd=Math.min(1,VIAS[via].b+VIAS[via].l*o.r.lip);
@@ -156,10 +156,14 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         const v=s.carga[org];
         s.carga[org]=Math.max(0,v-(RECUP_FIJA+v*RECUP_PROP));
       }
-      const pTot=Object.values(prot).reduce((a,b)=>a+b,0);
-      if(pTot>0.5){
-        const red=0.60*(1-Math.exp(-pTot/70));   // techo 60%, cada unidad rinde menos
-        for(const org of ORGANOS) s.carga[org]*=(1-red);
+      // each organ is shielded only by the protectors that cover it
+      const red={};
+      for(const org of ORGANOS){
+        let p=0;
+        for(const [k,v] of Object.entries(prot)) if(ef[k].r.cubre.includes(org)) p+=v;
+        if(p<=0.5) continue;
+        red[org]=0.60*(1-Math.exp(-p/70));   // 60% ceiling, each unit yields less
+        s.carga[org]*=(1-red[org]);
       }
       const recuperado={};
       for(const org of ORGANOS){
@@ -280,7 +284,7 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
 
       s.historia.push({dia, carga:{...s.carga}, dano:{...s.dano},
         etapa:{...s.etapa}, detalle:JSON.parse(JSON.stringify(s.detalle)),
-        pico:picoHoy, sumado, recuperado, prot:pTot,
+        pico:picoHoy, sumado, recuperado, red,
         slots:[...activo.slots], rx:[...activo.rx],
         crisis:[...s.crisis], vivo:s.vivo,
         medidas:Object.fromEntries(desviosDe(s).map(d=>

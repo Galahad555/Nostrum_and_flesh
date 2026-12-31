@@ -664,3 +664,14 @@ Back closes the open sheet, then returns to the screen (or bench step) that was
 behind this one, and leaves the game only from the home screen. Going to a
 screen that is already behind you counts as going back to it. Tabs inside a
 screen are not levels.
+
+## A protector covers its own organs
+
+Each protector lists what it shields; a mix that punishes the heart is not
+helped by a liver herb. Coverage arrives with the campaign, and gaps are part of
+the difficulty: the basement has liver and kidney only, so early heart, nerve
+and immune load is handled by splitting doses. Turmeric (heart, immune) comes
+with the circulation pack, allopurinol (kidney) with the nerve pack,
+dexamethasone (nervous) and deferoxamine (heart, liver) later. The mid-run "add
+a protector" choice offers one that covers the organ in trouble, and is not
+offered when there is none.

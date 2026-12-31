@@ -65,8 +65,8 @@ export function tabVitales(s,h,p){
         <div class="kv"><span>${NOMBRE_ORG[o]}${h.crisis.includes(o)?' <b style="color:var(--blood)">CRISIS</b>':""}</span>
           <b>${v.toFixed(0)} <span class="u">de ${r.toFixed(0)}</span>
           ${Math.abs(d)>=0.5?`<span class="${d>0?'baja':'sube'}">${d>0?"+":""}${d.toFixed(0)}</span>`:""}</b></div>
+        ${(h.red||{})[o]>=0.01?`<div class="leyenda" style="margin:0">El protector le saca ${Math.round(h.red[o]*100)}% de la carga.</div>`:""}
         <div class="bar"><i class="${pct>85?'max':pct>60?'hi':''}" style="width:${pct}%"></i></div></div>`}).join("")}
-    ${h.prot>0.5?`${kv(`Protector circulante`,`${h.prot.toFixed(0)}`)}`:""}
     <div class="leyenda">Cuando la carga pasa la reserva hay crisis. Dos crisis y el sujeto no vuelve.</div>
   </div></div>
   <div class="card"><h3>Entró y salió hoy <span>UTX</span></h3><div>
@@ -79,7 +79,7 @@ export function tabVitales(s,h,p){
 
 export function tabCompuesto(s,h){
   return `<div class="card"><h3>Qué hay circulando <span>${uDia(s)} ${h.dia}</span></h3><div>
-    ${h.rx.length?h.rx.map(k=>`<div class="kv"><span>${CAT[k]?CAT[k].n:k}</span>
+    ${h.rx.length?h.rx.map(k=>`<div class="kv" onclick="verRx('${k}')"><span>${CAT[k]?CAT[k].n:k}</span>
       <b>${CAT[k]&&CAT[k].ejes?CAT[k].ejes.map(([p,d])=>(d>0?"↑":"↓")+nomProp(p)).join(" "):CAT[k]?CAT[k].mec:""}</b></div>`).join("")
     :`<div class="empty" style="padding:12px">Nada por encima del umbral de detección.</div>`}
     <p class="lbl" style="margin-top:10px">Piezas alcanzadas hoy</p>

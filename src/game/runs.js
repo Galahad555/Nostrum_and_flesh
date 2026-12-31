@@ -181,7 +181,7 @@ export function decidir(k, id){
     const prox = tomasRestantes(c)[0];
     if(prox!==undefined) c.dias = c.dias.filter(d=>d!==prox);
   }
-  if(k==="proteger") c.partes.nacetilcisteina=(c.partes.nacetilcisteina||0)+1.5;
+  if(k==="proteger") c.partes[op.rx]=(c.partes[op.rx]||0)+1.5;
   if(k==="riego")    c.partes.minoxidil=(c.partes.minoxidil||0)+1.0;
   if(k==="hueso")    c.partes.calcitriol=(c.partes.calcitriol||0)+1.2;
   if(k==="analgesia") c.s.carga.nervioso+=6;

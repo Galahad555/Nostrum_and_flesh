@@ -32,7 +32,7 @@ export const GLOS = {
  senal:["Señal","La orden de cambiar que los reactivos activos le dan a una pieza, sumada a lo largo del tratamiento. Se mide en UR. Ya incluye lo que responde este sujeto y lo que amplifican los potenciadores."],
  andamio:["Andamio","Aporta material físico. La señal da la orden de crecer, pero hace falta con qué construir: 1 UR de andamio sostiene 1 UR de señal, y lo que la señal pide de más se pierde. Solo hace falta para agrandar y para endurecer; achicar y ablandar no lo piden."],
  vehiculo:["Vehículo","No hace nada por sí mismo. Lleva a los demás y define qué barreras cruzan."],
- protector:["Protector","Absorbe daño orgánico. Es lo que te deja subir la potencia sin matar al sujeto."],
+ protector:["Protector","Baja la carga de los órganos que cubre, y de ningún otro. Es lo que te deja subir la potencia sin matar al sujeto."],
  pieza:["Pieza","Una parte del cuerpo: la nariz, la mano izquierda, los dedos del pie derecho. Cada una está hecha de una mezcla de tejidos, y eso decide qué reactivos la alcanzan y qué propiedades tiene."],
  propiedad:["Propiedad","Una magnitud que una pieza puede tener: tamaño, dureza, fuerza, movilidad, sensibilidad, irrigación. Va de −4 a +4, y 0 es una persona sin tratar. Todas suben y todas bajan."],
  eje:["Eje","La propiedad que un reactivo mueve y en qué dirección. Alargar y acortar son el mismo eje con el signo cambiado, así que el mismo motor hace las dos cosas."],

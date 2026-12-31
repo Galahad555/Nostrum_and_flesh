@@ -196,24 +196,24 @@ export const CAT = {
    nota:"Empuje suave y parejo en todo el cuerpo."},
 
  /* ================= protectores ================= */
- nacetilcisteina:{n:"N-acetilcisteína", fam:"protector", mec:"protector",
+ nacetilcisteina:{n:"N-acetilcisteína", fam:"protector", mec:"protector", cubre:["higado","rinon"],
    af:{},pot:48,vm:7,lip:.25,carga:{},ph:[4.5,8.0],pur:.98,precio:14,
-   nota:"El protector barato. Dura poco: acompañá cada toma."},
- cardomariano:{n:"Cardo mariano", fam:"protector", mec:"protector",
+   nota:"El protector barato, para hígado y riñón. Dura poco: acompañá cada toma."},
+ cardomariano:{n:"Cardo mariano", fam:"protector", mec:"protector", cubre:["higado"],
    af:{},pot:34,vm:26,lip:.75,carga:{},ph:[4.0,8.0],pur:.82,precio:5,
    nota:"Hierba de toda la vida para el hígado. Floja pero constante."},
- curcuma:{n:"Cúrcuma", fam:"protector", mec:"protector",
+ curcuma:{n:"Cúrcuma", fam:"protector", mec:"protector", cubre:["corazon","inmune"],
    af:{},pot:30,vm:20,lip:.90,carga:{},ph:[4.0,8.5],pur:.80,precio:3,
-   nota:"Hierba. Antiinflamatoria, impura y casi regalada."},
- alopurinol:{n:"Alopurinol", fam:"protector", mec:"protector",
+   nota:"Hierba antiinflamatoria para corazón y defensas. Impura y casi regalada."},
+ alopurinol:{n:"Alopurinol", fam:"protector", mec:"protector", cubre:["rinon"],
    af:{},pot:44,vm:20,lip:.45,carga:{},ph:[5.0,8.5],pur:.99,precio:11,
    nota:"Para protocolos que castigan el riñón."},
- deferoxamina:{n:"Deferoxamina", fam:"protector", mec:"protector",
+ deferoxamina:{n:"Deferoxamina", fam:"protector", mec:"protector", cubre:["corazon","higado"],
    af:{},pot:60,vm:16,lip:.3,carga:{},ph:[5.0,7.5],pur:.97,precio:150,
-   nota:"Limpia carga oxidativa. El más fuerte y el más caro."},
- dexametasona:{n:"Dexametasona", fam:"protector", mec:"protector",
+   nota:"Limpia carga oxidativa en corazón e hígado. El más fuerte y el más caro."},
+ dexametasona:{n:"Dexametasona", fam:"protector", mec:"protector", cubre:["nervioso"],
    af:{},pot:72,vm:40,lip:.75,carga:{inmune:48},ph:[5.0,8.5],pur:.99,precio:30,
-   nota:"Protege mucho y hunde el sistema inmune a cambio."},
+   nota:"Protege mucho el sistema nervioso y hunde el inmune a cambio."},
 
  /* ================= vehículos ================= */
  salina:{n:"Solución salina", fam:"vehiculo", mec:"vehiculo",
@@ -244,7 +244,7 @@ export const FAMILIAS = [
  ["riego","Irrigación","Abren o cierran el riego de sangre"],
  ["andamio","Andamios","El material con que se construye"],
  ["potenciador","Potenciadores","Amplifican la señal que ya hay"],
- ["protector","Protectores","Reducen el daño a los órganos"],
+ ["protector","Protectores","Cada uno cuida ciertos órganos"],
  ["vehiculo","Vehículos","Deciden adónde va y a qué velocidad"]];
 
 export const TEJIDOS = ["cartilago","oseo","muscular","dermico","adiposo",

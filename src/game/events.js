@@ -10,6 +10,13 @@ import { ORGANOS, NOMBRE_ORG } from '../data/tissues.js';
 import { PROP, nombreSlot, tieneProp, pct, MEDIBLE, partes , nomPieza, nomProp} from '../data/body.js';
 import { desvios } from '../engine/subject.js';
 import { visibleDesde } from '../engine/simulate.js';
+import { CAT } from '../data/reagents.js';
+import { disponible } from './progression.js';
+
+/** The strongest protector on the shelf that shields this organ, if any. */
+export const protectorPara = org => Object.keys(CAT)
+  .filter(k=>(CAT[k].cubre||[]).includes(org) && disponible(k))
+  .sort((a,b)=>CAT[b].pot-CAT[a].pot)[0];
 
 export const tomasRestantes = T => T.dias.filter(d=>d>T.dia);
 const el = o => "el "+NOMBRE_ORG[o];
@@ -48,8 +55,9 @@ export function detectar(s, T){
         op:[
           quedan && {k:"saltear", t:"Saltear la próxima toma",
             sub:`Pierde una de las ${quedan} que quedan.`},
-          {k:"proteger", t:"Agregar protector al resto del protocolo",
-            sub:"N-acetilcisteína en cada toma que quede.", costo:9000},
+          // only a protector that covers this organ, and only if it can be had
+          quedan && protectorPara(o) && {k:"proteger", rx:protectorPara(o), t:"Agregar protector al resto del protocolo",
+            sub:`${CAT[protectorPara(o)].n} en cada toma que quede.`, costo:9000},
           {k:"suspender", t:"Suspender el tratamiento ahora", sub:"Cortar por lo sano."},
           {k:"seguir", t:"Seguir igual", sub:"Aguantar y ver."}
         ].filter(Boolean)};

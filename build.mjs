@@ -21,6 +21,7 @@ export const ORDER = [
   'src/data/body.js',
   'src/data/physique.js',
   'src/data/reagents.js',
+  'src/data/enciclopedia.js',
   'src/data/routes.js',
   'src/data/glossary.js',
   'src/data/progression.js', 'src/data/story.js',

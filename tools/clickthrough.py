@@ -681,6 +681,16 @@ def _(p):
     assert alto <= 1, f"el inicio desliza {alto}px"
 
 
+@check("tocar un reactivo cuenta qué es, y el vademécum vuelve a donde estaba")
+def _(p):
+    p.evaluate("verEje('indice:i', 'tamano')"); p.wait_for_timeout(100)
+    p.locator("#sh-b .rend").first.click(); p.wait_for_timeout(100)
+    assert len(p.inner_text("#sh-b .que")) > 30, "no cuenta qué es"
+    p.locator("#sh-b .volver").click(); p.wait_for_timeout(100)
+    assert p.locator("#sh-b .rend").count(), "no volvió a la lista"
+    p.click("#sheet .x")
+
+
 @check("el atrás del celular vuelve pantalla por pantalla y cierra la hoja")
 def _(p):
     donde = lambda: p.evaluate("[G.app, G.app==='s-banco' ? G.paso : '', document.querySelector('#sheet').classList.contains('on')]")

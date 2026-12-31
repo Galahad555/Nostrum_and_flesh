@@ -444,3 +444,10 @@ test('teeth are a part like any other, and they go both ways', () => {
   const a = enReal('dientes', 'tamano', 2), b = enReal('dientes', 'tamano', -2);
   assert.equal(parseFloat(a.cambio), -parseFloat(b.cambio));
 });
+
+test('every reagent says what it is, in a sentence or two', async () => {
+  const { CAT } = await import('../src/data/reagents.js');
+  const { QUE_ES } = await import('../src/data/enciclopedia.js');
+  assert.deepEqual(Object.keys(QUE_ES).sort(), Object.keys(CAT).sort());
+  for (const [k, t] of Object.entries(QUE_ES)) assert.ok(t.length > 30 && t.length < 260, `${k}: ${t.length}`);
+});

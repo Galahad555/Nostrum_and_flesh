@@ -158,3 +158,16 @@ test('the limits on the report always add up to the stage, on every part', () =>
   }
   assert.ok(braked > 30, `only ${braked} braked parts exercised`);
 });
+
+test('a protector lowers the load of the organs it covers and no other', () => {
+  const dia = (extra) => {
+    const s = nuevoSujeto('T', 30, true);
+    tratar(s, { retinoico: 1.5, adrenalina: 1, salina: 2, ...extra }, 7.2, 'iv', [0], 1, 'indice:i', 0, 30,
+      { estado: { conc: {}, prot: {}, picoDia: {}, hora: 0 }, hasta: 1 });
+    return s.historia[0].red;
+  };
+  assert.deepEqual(Object.keys(dia({})), []);
+  assert.deepEqual(Object.keys(dia({ cardomariano: 2 })), ['higado']);
+  assert.deepEqual(Object.keys(dia({ nacetilcisteina: 2 })), ['higado', 'rinon']);
+  for (const [k, r] of Object.entries(CAT)) if (r.mec === 'protector') assert.ok(r.cubre?.length, `${k} covers nothing`);
+});

@@ -881,6 +881,9 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .bit.fin>span{display:none}
 .nota{border:2px dashed var(--navy);padding:7px 9px;margin:8px 0;font-size:12.5px}
 .nota p{margin:4px 0 0}
+
+/* what a reagent is outside the game */
+.det .que{margin:0 0 6px;font-size:12.5px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -1606,24 +1609,24 @@ const CAT = {
    nota:"Empuje suave y parejo en todo el cuerpo."},
 
  /* ================= protectores ================= */
- nacetilcisteina:{n:"N-acetilcisteína", fam:"protector", mec:"protector",
+ nacetilcisteina:{n:"N-acetilcisteína", fam:"protector", mec:"protector", cubre:["higado","rinon"],
    af:{},pot:48,vm:7,lip:.25,carga:{},ph:[4.5,8.0],pur:.98,precio:14,
-   nota:"El protector barato. Dura poco: acompañá cada toma."},
- cardomariano:{n:"Cardo mariano", fam:"protector", mec:"protector",
+   nota:"El protector barato, para hígado y riñón. Dura poco: acompañá cada toma."},
+ cardomariano:{n:"Cardo mariano", fam:"protector", mec:"protector", cubre:["higado"],
    af:{},pot:34,vm:26,lip:.75,carga:{},ph:[4.0,8.0],pur:.82,precio:5,
    nota:"Hierba de toda la vida para el hígado. Floja pero constante."},
- curcuma:{n:"Cúrcuma", fam:"protector", mec:"protector",
+ curcuma:{n:"Cúrcuma", fam:"protector", mec:"protector", cubre:["corazon","inmune"],
    af:{},pot:30,vm:20,lip:.90,carga:{},ph:[4.0,8.5],pur:.80,precio:3,
-   nota:"Hierba. Antiinflamatoria, impura y casi regalada."},
- alopurinol:{n:"Alopurinol", fam:"protector", mec:"protector",
+   nota:"Hierba antiinflamatoria para corazón y defensas. Impura y casi regalada."},
+ alopurinol:{n:"Alopurinol", fam:"protector", mec:"protector", cubre:["rinon"],
    af:{},pot:44,vm:20,lip:.45,carga:{},ph:[5.0,8.5],pur:.99,precio:11,
    nota:"Para protocolos que castigan el riñón."},
- deferoxamina:{n:"Deferoxamina", fam:"protector", mec:"protector",
+ deferoxamina:{n:"Deferoxamina", fam:"protector", mec:"protector", cubre:["corazon","higado"],
    af:{},pot:60,vm:16,lip:.3,carga:{},ph:[5.0,7.5],pur:.97,precio:150,
-   nota:"Limpia carga oxidativa. El más fuerte y el más caro."},
- dexametasona:{n:"Dexametasona", fam:"protector", mec:"protector",
+   nota:"Limpia carga oxidativa en corazón e hígado. El más fuerte y el más caro."},
+ dexametasona:{n:"Dexametasona", fam:"protector", mec:"protector", cubre:["nervioso"],
    af:{},pot:72,vm:40,lip:.75,carga:{inmune:48},ph:[5.0,8.5],pur:.99,precio:30,
-   nota:"Protege mucho y hunde el sistema inmune a cambio."},
+   nota:"Protege mucho el sistema nervioso y hunde el inmune a cambio."},
 
  /* ================= vehículos ================= */
  salina:{n:"Solución salina", fam:"vehiculo", mec:"vehiculo",
@@ -1654,13 +1657,78 @@ const FAMILIAS = [
  ["riego","Irrigación","Abren o cierran el riego de sangre"],
  ["andamio","Andamios","El material con que se construye"],
  ["potenciador","Potenciadores","Amplifican la señal que ya hay"],
- ["protector","Protectores","Reducen el daño a los órganos"],
+ ["protector","Protectores","Cada uno cuida ciertos órganos"],
  ["vehiculo","Vehículos","Deciden adónde va y a qué velocidad"]];
 const TEJIDOS = ["cartilago","oseo","muscular","dermico","adiposo",
                         "nervioso","vascular","hematopoyetico","visceral","ocular"];
 const NOMBRE_TEJ = {cartilago:"cartílago", oseo:"hueso", muscular:"músculo",
   dermico:"dermis", adiposo:"grasa", nervioso:"nervio", vascular:"vasos",
   hematopoyetico:"médula", visceral:"víscera", ocular:"ojo"};
+
+/* ====== src/data/enciclopedia.js ====== */
+/**
+ * What each reagent is in real life, as a reference book would put it, in one
+ * or two sentences. Where the game gives it a power it does not have, the last
+ * sentence says what is different here.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+const QUE_ES = {
+  retinoico:"Derivado de la vitamina A. Se usa en cremas contra el acné y en un tipo de leucemia, y guía el desarrollo del embrión. Acá además hace crecer cartílago adulto.",
+  somatotropina:"La hormona de crecimiento que fabrica la hipófisis. Se indica a chicos que no crecen. Acá también hace crecer a un adulto.",
+  mecasermina:"Copia de laboratorio del IGF-1, la proteína por la que actúa la hormona de crecimiento. Se usa en casos raros de baja talla.",
+  testosterona:"Principal hormona sexual masculina. Desarrolla músculo, hueso y vello; se receta cuando el cuerpo produce poca.",
+  estradiol:"El estrógeno más potente del cuerpo. Regula el ciclo menstrual y cuida el hueso; se usa en terapia hormonal.",
+  colchicina:"Alcaloide de una flor, el cólquico. Trata la gota y frena la división celular. Acá, además, achica tejido ya formado.",
+  cortisol:"La hormona del estrés, de las glándulas suprarrenales. Como remedio es antiinflamatoria; en exceso gasta músculo y hueso.",
+  orlistat:"Remedio para bajar de peso: bloquea la absorción de grasa en el intestino. Acá disuelve la grasa que ya está.",
+  calcitriol:"La forma activa de la vitamina D. Hace que el intestino absorba calcio para el hueso.",
+  alendronato:"Medicamento contra la osteoporosis. Frena a las células que desarman hueso.",
+  edta:"Sustancia que atrapa metales. Se usa en intoxicaciones por plomo, en laboratorios y como conservante.",
+  oxandrolona:"Esteroide anabólico sintético. Se usó para recuperar peso tras quemaduras o enfermedades.",
+  adrenalina:"Hormona y neurotransmisor de la respuesta de alarma. Salva vidas en reacciones alérgicas graves y paros cardíacos.",
+  efedrina:"Estimulante de la planta efedra. Levanta la presión y abre los bronquios.",
+  clenbuterol:"Broncodilatador usado contra el asma, sobre todo en caballos. En el deporte está prohibido porque se abusa para quemar grasa.",
+  cafeina:"El estimulante del café, el té y el mate. Es la sustancia psicoactiva más consumida del mundo.",
+  botulinica:"Toxina de una bacteria, de las más venenosas que se conocen. En dosis mínimas es el bótox.",
+  magnesio:"Sal de magnesio, la sal de Epsom. En hospitales previene convulsiones; en casa va al baño de pies.",
+  ngf:"Proteína que hace sobrevivir y ramificarse a las neuronas. Su descubrimiento ganó un Nobel. Acá arma nervio nuevo en un adulto.",
+  citicolina:"Precursor de las membranas de las neuronas. Se vende como apoyo tras un ACV, con evidencia discutida.",
+  lidocaina:"Anestésico local, el del dentista. También se usa contra ciertas arritmias.",
+  capsaicina:"Lo que hace picar al ají. En cremas y parches calma dolores porque cansa a los nervios.",
+  valeriana:"Planta cuya raíz se toma en infusión para dormir y calmar los nervios. Su efecto es suave y discutido.",
+  epo:"Hormona del riñón que manda fabricar glóbulos rojos. Trata anemias y es un clásico del doping en ciclismo.",
+  vegf:"Señal natural que hace brotar vasos sanguíneos. Hay remedios contra el cáncer hechos para bloquearla.",
+  minoxidil:"Nació como remedio para la presión y resultó que hacía crecer pelo. Dilata los vasos.",
+  ginkgo:"Extracto de hojas de un árbol antiquísimo. Se vende para la memoria y la circulación, con poca evidencia.",
+  ginseng:"Raíz usada hace siglos en la medicina asiática como tónico contra el cansancio.",
+  nicotina:"El alcaloide adictivo del tabaco. Estimula y, a la vez, cierra los vasos.",
+  hidroxiapatita:"El mineral que da dureza a huesos y dientes. Se usa en implantes y pastas dentales.",
+  calcio:"El componente de la tiza, el mármol y las cáscaras de huevo. Como suplemento aporta calcio.",
+  colagenoii:"La proteína principal del cartílago. Se vende como suplemento para las articulaciones.",
+  colageno:"La proteína más abundante del cuerpo: el andamiaje de piel, tendones y hueso.",
+  leucina:"Aminoácido esencial de la carne y los lácteos. Da la señal para fabricar músculo.",
+  creatina:"Compuesto que el músculo usa como reserva de energía rápida. Es el suplemento deportivo más estudiado.",
+  hierro:"Hierro para pasar por vena. Se usa en anemias cuando las pastillas no alcanzan.",
+  intralipido:"Grasa de soja emulsionada que se da por vena a quien no puede comer.",
+  fosfolipidos:"Las grasas con las que están hechas las membranas de todas las células. La lecitina es una mezcla de ellas.",
+  folistatina:"Proteína que bloquea a la miostatina, el freno natural del músculo. Se la estudia contra enfermedades musculares.",
+  insulina:"Hormona del páncreas que mete el azúcar en las células. Imprescindible en la diabetes; de más, puede matar.",
+  pentoxifilina:"Medicamento que hace la sangre más fluida. Se usa cuando las piernas reciben poco riego.",
+  nacetilcisteina:"Derivado de un aminoácido. Afloja el moco y es el antídoto de la sobredosis de paracetamol.",
+  cardomariano:"Planta espinosa cuya semilla contiene silimarina. Se toma para el hígado desde la antigüedad.",
+  curcuma:"Raíz que da el color amarillo al curry. Se la estudia como antiinflamatorio; el cuerpo la absorbe mal.",
+  alopurinol:"Remedio contra la gota: baja el ácido úrico y así evita piedras en el riñón.",
+  deferoxamina:"Atrapa el hierro sobrante del cuerpo. Se usa en sobrecargas por muchas transfusiones.",
+  dexametasona:"Corticoide muy potente. Baja inflamaciones, incluso en el cerebro, y apaga las defensas.",
+  salina:"Agua con sal en la misma concentración que la sangre. Es el suero de siempre.",
+  citrato:"La sal del ácido de los limones. Regula la acidez y evita que la sangre guardada coagule.",
+  dmso:"Solvente que sale de la industria del papel. Atraviesa la piel y arrastra lo que lleve disuelto.",
+  ciclodextrina:"Azúcares en forma de anillo que encierran una molécula adentro. Se usan en remedios y desodorantes de ambiente.",
+  hialuronidasa:"Enzima que deshace el ácido hialurónico, presente también en algunos venenos. Ayuda a que lo inyectado se desparrame.",
+  liposomas:"Burbujas microscópicas de grasa que llevan el remedio adentro y lo sueltan de a poco."
+};
 
 /* ====== src/data/routes.js ====== */
 /**
@@ -1708,7 +1776,7 @@ const GLOS = {
  senal:["Señal","La orden de cambiar que los reactivos activos le dan a una pieza, sumada a lo largo del tratamiento. Se mide en UR. Ya incluye lo que responde este sujeto y lo que amplifican los potenciadores."],
  andamio:["Andamio","Aporta material físico. La señal da la orden de crecer, pero hace falta con qué construir: 1 UR de andamio sostiene 1 UR de señal, y lo que la señal pide de más se pierde. Solo hace falta para agrandar y para endurecer; achicar y ablandar no lo piden."],
  vehiculo:["Vehículo","No hace nada por sí mismo. Lleva a los demás y define qué barreras cruzan."],
- protector:["Protector","Absorbe daño orgánico. Es lo que te deja subir la potencia sin matar al sujeto."],
+ protector:["Protector","Baja la carga de los órganos que cubre, y de ningún otro. Es lo que te deja subir la potencia sin matar al sujeto."],
  pieza:["Pieza","Una parte del cuerpo: la nariz, la mano izquierda, los dedos del pie derecho. Cada una está hecha de una mezcla de tejidos, y eso decide qué reactivos la alcanzan y qué propiedades tiene."],
  propiedad:["Propiedad","Una magnitud que una pieza puede tener: tamaño, dureza, fuerza, movilidad, sensibilidad, irrigación. Va de −4 a +4, y 0 es una persona sin tratar. Todas suben y todas bajan."],
  eje:["Eje","La propiedad que un reactivo mueve y en qué dirección. Alargar y acortar son el mismo eje con el signo cambiado, así que el mismo motor hace las dos cosas."],
@@ -2306,7 +2374,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           conc[key]=(conc[key]||0)+fr*(r.pot/100)*dosis*100/dil;
         }
       }
-      // los protectores no tienen diana: circulan y protegen en proporcion a cuanto pusiste
+      // protectors have no target part: they circulate, and each shields its own organs
       for(const [clave,o] of Object.entries(ef)){
         if(o.r.mec!=="protector") continue;
         const bd=Math.min(1,VIAS[via].b+VIAS[via].l*o.r.lip);
@@ -2368,10 +2436,14 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
         const v=s.carga[org];
         s.carga[org]=Math.max(0,v-(RECUP_FIJA+v*RECUP_PROP));
       }
-      const pTot=Object.values(prot).reduce((a,b)=>a+b,0);
-      if(pTot>0.5){
-        const red=0.60*(1-Math.exp(-pTot/70));   // techo 60%, cada unidad rinde menos
-        for(const org of ORGANOS) s.carga[org]*=(1-red);
+      // each organ is shielded only by the protectors that cover it
+      const red={};
+      for(const org of ORGANOS){
+        let p=0;
+        for(const [k,v] of Object.entries(prot)) if(ef[k].r.cubre.includes(org)) p+=v;
+        if(p<=0.5) continue;
+        red[org]=0.60*(1-Math.exp(-p/70));   // 60% ceiling, each unit yields less
+        s.carga[org]*=(1-red[org]);
       }
       const recuperado={};
       for(const org of ORGANOS){
@@ -2492,7 +2564,7 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
 
       s.historia.push({dia, carga:{...s.carga}, dano:{...s.dano},
         etapa:{...s.etapa}, detalle:JSON.parse(JSON.stringify(s.detalle)),
-        pico:picoHoy, sumado, recuperado, prot:pTot,
+        pico:picoHoy, sumado, recuperado, red,
         slots:[...activo.slots], rx:[...activo.rx],
         crisis:[...s.crisis], vivo:s.vivo,
         medidas:Object.fromEntries(desviosDe(s).map(d=>
@@ -3853,6 +3925,16 @@ function reponerOfertas(){
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
+
+
+
+
+
+
+/** The strongest protector on the shelf that shields this organ, if any. */
+const protectorPara = org => Object.keys(CAT)
+  .filter(k=>(CAT[k].cubre||[]).includes(org) && disponible(k))
+  .sort((a,b)=>CAT[b].pot-CAT[a].pot)[0];
 const tomasRestantes = T => T.dias.filter(d=>d>T.dia);
 const el = o => "el "+NOMBRE_ORG[o];
 function detectar(s, T){
@@ -3889,8 +3971,9 @@ function detectar(s, T){
         op:[
           quedan && {k:"saltear", t:"Saltear la próxima toma",
             sub:`Pierde una de las ${quedan} que quedan.`},
-          {k:"proteger", t:"Agregar protector al resto del protocolo",
-            sub:"N-acetilcisteína en cada toma que quede.", costo:9000},
+          // only a protector that covers this organ, and only if it can be had
+          quedan && protectorPara(o) && {k:"proteger", rx:protectorPara(o), t:"Agregar protector al resto del protocolo",
+            sub:`${CAT[protectorPara(o)].n} en cada toma que quede.`, costo:9000},
           {k:"suspender", t:"Suspender el tratamiento ahora", sub:"Cortar por lo sano."},
           {k:"seguir", t:"Seguir igual", sub:"Aguantar y ver."}
         ].filter(Boolean)};
@@ -4500,7 +4583,7 @@ function recortarCultivo(s){
     h.slots = (h.slots||[]).filter(id=>id===s.cultivo);
     if(!s.chip){
       h.carga = cero(); h.dano = cero(); h.crisis = [];
-      h.sumado = cero(); h.recuperado = cero(); h.prot = 0;
+      h.sumado = cero(); h.recuperado = cero(); h.red = {};
     }
   }
   if(!s.chip){
@@ -5181,7 +5264,7 @@ function decidir(k, id){
     const prox = tomasRestantes(c)[0];
     if(prox!==undefined) c.dias = c.dias.filter(d=>d!==prox);
   }
-  if(k==="proteger") c.partes.nacetilcisteina=(c.partes.nacetilcisteina||0)+1.5;
+  if(k==="proteger") c.partes[op.rx]=(c.partes[op.rx]||0)+1.5;
   if(k==="riego")    c.partes.minoxidil=(c.partes.minoxidil||0)+1.0;
   if(k==="hueso")    c.partes.calcitriol=(c.partes.calcitriol||0)+1.2;
   if(k==="analgesia") c.s.carga.nervioso+=6;
@@ -5904,6 +5987,7 @@ function filaRx(claves, vaso){
 
 /** What a reagent moves, as a chip: the axis and which way. */
 function ejesTxt(r){
+  if(r.cubre) return r.cubre.map(o=>`<span class="mec">${NOMBRE_ORG[o]}</span>`).join("");
   if(!r.ejes) return `<span class="mec">${r.mec==="vehiculo"?"vehículo":r.mec}</span>`;
   return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${nomProp(p)}</span>`).join("");
 }
@@ -5922,6 +6006,7 @@ function fichaRx(k){
   const r=CAT[k];
   const tej=Object.entries(r.af).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   return `<div class="det">
+    <p class="que">${esc(QUE_ES[k]||"")}</p>
     <p class="nota">${esc(r.nota)}</p>
     ${r.ejes?`<div class="kv"><span>Mueve</span><b>${r.ejes.map(([p,d,w])=>
       `${nomProp(p)} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>
@@ -5934,7 +6019,8 @@ function fichaRx(k){
          <div class="kv"><span>En ${esc(nomCorto(G.guia))}</span><b>${
          r.mec==="potenciador" ? "×"+multDe(rendimiento(k,G.guia)).toFixed(2)
          : rendimiento(k,G.guia).toFixed(1)+' <span class="u">UR de material por DP</span>'}</b></div>`
-      : `${kv(`Función`,`${r.mec==="vehiculo"?"vehículo":r.mec}`)}`}
+      : `${kv(`Función`,`${r.mec==="vehiculo"?"vehículo":r.mec}`)}
+         ${r.cubre?kv("Protege",r.cubre.map(o=>NOMBRE_ORG[o]).join(" y ")):""}`}
     ${tej.length?`<div class="kv"><span>Llega a</span><b>${tej.map(([t,v])=>
       `${NOMBRE_TEJ[t]} ${v.toFixed(2)}`).join(" · ")}</b></div>`:""}
     ${kv(`${g("potencia","Potencia")}`,`${r.pot}`)}
@@ -6299,6 +6385,8 @@ function verPieza(id){
         <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`,
     "verVademecum()");
 }
+/** One reagent's card, opened from any list that names it. */
+function verRx(k, volver){ abrirHoja(CAT[k].n, fichaRx(k), volver); }
 function verEje(id, prop){
   const {act,mat,amp}=alcanzan(id,prop);
   const pr=PROP[prop];
@@ -6308,7 +6396,7 @@ function verEje(id, prop){
       const txt = como==="amp" ? "×"+multDe(v).toFixed(2)
         : como==="mat" ? Math.abs(v).toFixed(1)+" UR"
         : (v>0?"↑":"↓")+" "+Math.abs(v).toFixed(1)+" UR";
-      return `<div class="rend">
+      return `<div class="rend" onclick="verRx('${k}','verEje(\\'${id}\\',\\'${prop}\\')')">
         <span>${esc(r.n)}${disponible(k)?"":` <span class="u">sin conseguir</span>`}</span>
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
         ${como==="eje"?`<i>${et?`${pct(prop,et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}
@@ -6718,8 +6806,8 @@ function tabVitales(s,h,p){
         <div class="kv"><span>${NOMBRE_ORG[o]}${h.crisis.includes(o)?' <b style="color:var(--blood)">CRISIS</b>':""}</span>
           <b>${v.toFixed(0)} <span class="u">de ${r.toFixed(0)}</span>
           ${Math.abs(d)>=0.5?`<span class="${d>0?'baja':'sube'}">${d>0?"+":""}${d.toFixed(0)}</span>`:""}</b></div>
+        ${(h.red||{})[o]>=0.01?`<div class="leyenda" style="margin:0">El protector le saca ${Math.round(h.red[o]*100)}% de la carga.</div>`:""}
         <div class="bar"><i class="${pct>85?'max':pct>60?'hi':''}" style="width:${pct}%"></i></div></div>`}).join("")}
-    ${h.prot>0.5?`${kv(`Protector circulante`,`${h.prot.toFixed(0)}`)}`:""}
     <div class="leyenda">Cuando la carga pasa la reserva hay crisis. Dos crisis y el sujeto no vuelve.</div>
   </div></div>
   <div class="card"><h3>Entró y salió hoy <span>UTX</span></h3><div>
@@ -6731,7 +6819,7 @@ function tabVitales(s,h,p){
 }
 function tabCompuesto(s,h){
   return `<div class="card"><h3>Qué hay circulando <span>${uDia(s)} ${h.dia}</span></h3><div>
-    ${h.rx.length?h.rx.map(k=>`<div class="kv"><span>${CAT[k]?CAT[k].n:k}</span>
+    ${h.rx.length?h.rx.map(k=>`<div class="kv" onclick="verRx('${k}')"><span>${CAT[k]?CAT[k].n:k}</span>
       <b>${CAT[k]&&CAT[k].ejes?CAT[k].ejes.map(([p,d])=>(d>0?"↑":"↓")+nomProp(p)).join(" "):CAT[k]?CAT[k].mec:""}</b></div>`).join("")
     :`<div class="empty" style="padding:12px">Nada por encima del umbral de detección.</div>`}
     <p class="lbl" style="margin-top:10px">Piezas alcanzadas hoy</p>

@@ -59,6 +59,8 @@ export function verPieza(id){
         <i>↑ ${pr.mas} · ↓ ${pr.menos} — tocá para ver con qué</i></div>`).join("")}`,
     "verVademecum()");
 }
+/** One reagent's card, opened from any list that names it. */
+export function verRx(k, volver){ abrirHoja(CAT[k].n, fichaRx(k), volver); }
 export function verEje(id, prop){
   const {act,mat,amp}=alcanzan(id,prop);
   const pr=PROP[prop];
@@ -68,7 +70,7 @@ export function verEje(id, prop){
       const txt = como==="amp" ? "×"+multDe(v).toFixed(2)
         : como==="mat" ? Math.abs(v).toFixed(1)+" UR"
         : (v>0?"↑":"↓")+" "+Math.abs(v).toFixed(1)+" UR";
-      return `<div class="rend">
+      return `<div class="rend" onclick="verRx('${k}','verEje(\\'${id}\\',\\'${prop}\\')')">
         <span>${esc(r.n)}${disponible(k)?"":` <span class="u">sin conseguir</span>`}</span>
         <b class="${como==="eje"&&v<0?'baja':como==="eje"?'sube':''}">${txt}</b>
         ${como==="eje"?`<i>${et?`${pct(prop,et)} con ${ETAPA_REF} DP`:`hacen falta más de ${ETAPA_REF} DP`}</i>`:""}

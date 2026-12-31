@@ -58,6 +58,7 @@ export function filaRx(claves, vaso){
 
 /** What a reagent moves, as a chip: the axis and which way. */
 export function ejesTxt(r){
+  if(r.cubre) return r.cubre.map(o=>`<span class="mec">${NOMBRE_ORG[o]}</span>`).join("");
   if(!r.ejes) return `<span class="mec">${r.mec==="vehiculo"?"vehículo":r.mec}</span>`;
   return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${nomProp(p)}</span>`).join("");
 }
@@ -78,6 +79,7 @@ export function fichaRx(k){
   const r=CAT[k];
   const tej=Object.entries(r.af).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   return `<div class="det">
+    <p class="que">${esc(QUE_ES[k]||"")}</p>
     <p class="nota">${esc(r.nota)}</p>
     ${r.ejes?`<div class="kv"><span>Mueve</span><b>${r.ejes.map(([p,d,w])=>
       `${nomProp(p)} ${d>0?"hacia arriba":"hacia abajo"}${w<1?" ("+Math.round(w*100)+"%)":""}`).join(" · ")}</b></div>
@@ -90,7 +92,8 @@ export function fichaRx(k){
          <div class="kv"><span>En ${esc(nomCorto(G.guia))}</span><b>${
          r.mec==="potenciador" ? "×"+multDe(rendimiento(k,G.guia)).toFixed(2)
          : rendimiento(k,G.guia).toFixed(1)+' <span class="u">UR de material por DP</span>'}</b></div>`
-      : `${kv(`Función`,`${r.mec==="vehiculo"?"vehículo":r.mec}`)}`}
+      : `${kv(`Función`,`${r.mec==="vehiculo"?"vehículo":r.mec}`)}
+         ${r.cubre?kv("Protege",r.cubre.map(o=>NOMBRE_ORG[o]).join(" y ")):""}`}
     ${tej.length?`<div class="kv"><span>Llega a</span><b>${tej.map(([t,v])=>
       `${NOMBRE_TEJ[t]} ${v.toFixed(2)}`).join(" · ")}</b></div>`:""}
     ${kv(`${g("potencia","Potencia")}`,`${r.pot}`)}

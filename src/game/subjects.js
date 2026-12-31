@@ -177,7 +177,7 @@ export function recortarCultivo(s){
     h.slots = (h.slots||[]).filter(id=>id===s.cultivo);
     if(!s.chip){
       h.carga = cero(); h.dano = cero(); h.crisis = [];
-      h.sumado = cero(); h.recuperado = cero(); h.prot = 0;
+      h.sumado = cero(); h.recuperado = cero(); h.red = {};
     }
   }
   if(!s.chip){

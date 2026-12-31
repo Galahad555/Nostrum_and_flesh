@@ -27,7 +27,8 @@ A reagent declares properties, never an effect.
 
 Six mechanisms are enough. Regulators switch on programmes the body already
 knows; scaffolds supply material; inhibitors brake; vehicles carry; enhancers
-amplify without direction; protectors absorb damage.
+amplify without direction; protectors lower the load of the organs they cover
+(`cubre`), and of no other.
 
 ## 1 — Mixing
 
@@ -113,7 +114,7 @@ Once a day, against that day's peak concentration:
 ```
 load[organ] += (peak/100)^1.40 × (organ index/100) × 100 × fragility
 load[organ] -= 0.2 + load[organ] × 0.16          # recovery
-load[organ] ×= 1 − 0.60 × (1 − e^(−protector/70)) # if a protector circulates
+load[organ] ×= 1 − 0.60 × (1 − e^(−p/70))        # p: protectors that cover it
 ```
 
 The exponent above 1 is what makes splitting doses worthwhile. If load passes

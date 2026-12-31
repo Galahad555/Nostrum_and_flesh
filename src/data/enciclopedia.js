@@ -1,0 +1,63 @@
+/**
+ * What each reagent is in real life, as a reference book would put it, in one
+ * or two sentences. Where the game gives it a power it does not have, the last
+ * sentence says what is different here.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+export const QUE_ES = {
+  retinoico:"Derivado de la vitamina A. Se usa en cremas contra el acné y en un tipo de leucemia, y guía el desarrollo del embrión. Acá además hace crecer cartílago adulto.",
+  somatotropina:"La hormona de crecimiento que fabrica la hipófisis. Se indica a chicos que no crecen. Acá también hace crecer a un adulto.",
+  mecasermina:"Copia de laboratorio del IGF-1, la proteína por la que actúa la hormona de crecimiento. Se usa en casos raros de baja talla.",
+  testosterona:"Principal hormona sexual masculina. Desarrolla músculo, hueso y vello; se receta cuando el cuerpo produce poca.",
+  estradiol:"El estrógeno más potente del cuerpo. Regula el ciclo menstrual y cuida el hueso; se usa en terapia hormonal.",
+  colchicina:"Alcaloide de una flor, el cólquico. Trata la gota y frena la división celular. Acá, además, achica tejido ya formado.",
+  cortisol:"La hormona del estrés, de las glándulas suprarrenales. Como remedio es antiinflamatoria; en exceso gasta músculo y hueso.",
+  orlistat:"Remedio para bajar de peso: bloquea la absorción de grasa en el intestino. Acá disuelve la grasa que ya está.",
+  calcitriol:"La forma activa de la vitamina D. Hace que el intestino absorba calcio para el hueso.",
+  alendronato:"Medicamento contra la osteoporosis. Frena a las células que desarman hueso.",
+  edta:"Sustancia que atrapa metales. Se usa en intoxicaciones por plomo, en laboratorios y como conservante.",
+  oxandrolona:"Esteroide anabólico sintético. Se usó para recuperar peso tras quemaduras o enfermedades.",
+  adrenalina:"Hormona y neurotransmisor de la respuesta de alarma. Salva vidas en reacciones alérgicas graves y paros cardíacos.",
+  efedrina:"Estimulante de la planta efedra. Levanta la presión y abre los bronquios.",
+  clenbuterol:"Broncodilatador usado contra el asma, sobre todo en caballos. En el deporte está prohibido porque se abusa para quemar grasa.",
+  cafeina:"El estimulante del café, el té y el mate. Es la sustancia psicoactiva más consumida del mundo.",
+  botulinica:"Toxina de una bacteria, de las más venenosas que se conocen. En dosis mínimas es el bótox.",
+  magnesio:"Sal de magnesio, la sal de Epsom. En hospitales previene convulsiones; en casa va al baño de pies.",
+  ngf:"Proteína que hace sobrevivir y ramificarse a las neuronas. Su descubrimiento ganó un Nobel. Acá arma nervio nuevo en un adulto.",
+  citicolina:"Precursor de las membranas de las neuronas. Se vende como apoyo tras un ACV, con evidencia discutida.",
+  lidocaina:"Anestésico local, el del dentista. También se usa contra ciertas arritmias.",
+  capsaicina:"Lo que hace picar al ají. En cremas y parches calma dolores porque cansa a los nervios.",
+  valeriana:"Planta cuya raíz se toma en infusión para dormir y calmar los nervios. Su efecto es suave y discutido.",
+  epo:"Hormona del riñón que manda fabricar glóbulos rojos. Trata anemias y es un clásico del doping en ciclismo.",
+  vegf:"Señal natural que hace brotar vasos sanguíneos. Hay remedios contra el cáncer hechos para bloquearla.",
+  minoxidil:"Nació como remedio para la presión y resultó que hacía crecer pelo. Dilata los vasos.",
+  ginkgo:"Extracto de hojas de un árbol antiquísimo. Se vende para la memoria y la circulación, con poca evidencia.",
+  ginseng:"Raíz usada hace siglos en la medicina asiática como tónico contra el cansancio.",
+  nicotina:"El alcaloide adictivo del tabaco. Estimula y, a la vez, cierra los vasos.",
+  hidroxiapatita:"El mineral que da dureza a huesos y dientes. Se usa en implantes y pastas dentales.",
+  calcio:"El componente de la tiza, el mármol y las cáscaras de huevo. Como suplemento aporta calcio.",
+  colagenoii:"La proteína principal del cartílago. Se vende como suplemento para las articulaciones.",
+  colageno:"La proteína más abundante del cuerpo: el andamiaje de piel, tendones y hueso.",
+  leucina:"Aminoácido esencial de la carne y los lácteos. Da la señal para fabricar músculo.",
+  creatina:"Compuesto que el músculo usa como reserva de energía rápida. Es el suplemento deportivo más estudiado.",
+  hierro:"Hierro para pasar por vena. Se usa en anemias cuando las pastillas no alcanzan.",
+  intralipido:"Grasa de soja emulsionada que se da por vena a quien no puede comer.",
+  fosfolipidos:"Las grasas con las que están hechas las membranas de todas las células. La lecitina es una mezcla de ellas.",
+  folistatina:"Proteína que bloquea a la miostatina, el freno natural del músculo. Se la estudia contra enfermedades musculares.",
+  insulina:"Hormona del páncreas que mete el azúcar en las células. Imprescindible en la diabetes; de más, puede matar.",
+  pentoxifilina:"Medicamento que hace la sangre más fluida. Se usa cuando las piernas reciben poco riego.",
+  nacetilcisteina:"Derivado de un aminoácido. Afloja el moco y es el antídoto de la sobredosis de paracetamol.",
+  cardomariano:"Planta espinosa cuya semilla contiene silimarina. Se toma para el hígado desde la antigüedad.",
+  curcuma:"Raíz que da el color amarillo al curry. Se la estudia como antiinflamatorio; el cuerpo la absorbe mal.",
+  alopurinol:"Remedio contra la gota: baja el ácido úrico y así evita piedras en el riñón.",
+  deferoxamina:"Atrapa el hierro sobrante del cuerpo. Se usa en sobrecargas por muchas transfusiones.",
+  dexametasona:"Corticoide muy potente. Baja inflamaciones, incluso en el cerebro, y apaga las defensas.",
+  salina:"Agua con sal en la misma concentración que la sangre. Es el suero de siempre.",
+  citrato:"La sal del ácido de los limones. Regula la acidez y evita que la sangre guardada coagule.",
+  dmso:"Solvente que sale de la industria del papel. Atraviesa la piel y arrastra lo que lleve disuelto.",
+  ciclodextrina:"Azúcares en forma de anillo que encierran una molécula adentro. Se usan en remedios y desodorantes de ambiente.",
+  hialuronidasa:"Enzima que deshace el ácido hialurónico, presente también en algunos venenos. Ayuda a que lo inyectado se desparrame.",
+  liposomas:"Burbujas microscópicas de grasa que llevan el remedio adentro y lo sueltan de a poco."
+};
