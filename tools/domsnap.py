@@ -49,7 +49,7 @@ PANTALLAS = [
     ("pruebas",   "() => { ir('s-pruebas'); }"),
     ("correo",    "() => { ir('s-correo'); }"),
     ("cuenta",    "() => { ir('s-cuenta'); }"),
-    ("informe-registro", "() => { abrirPrueba(G.historial[0].id); G.tab='reg'; renderInf(); }"),
+    ("informe-registro", "() => { abrirHist(0); G.tab='reg'; renderInf(); }"),
     ("informe-cuerpo",   "() => { G.tab='cue'; renderInf(); }"),
     ("informe-medidas",  "() => { G.tab='med'; renderInf(); }"),
     ("informe-capacidades","() => { G.tab='cua'; renderInf(); }"),

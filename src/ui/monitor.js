@@ -108,10 +108,10 @@ const piezaVista = () => { const c=corridaVista();
 
 /** The notebook: who measured, one row per cycle, and the physiologist's note. */
 const hojaRegistro = s => {
-  const fin=!corridaVista(), u=uDia(s);
-  const filas=bitacora(s, piezaVista(), fin, !!s.anota).map(e=>`<div class="rg r-${e.tipo}">
-    <div class="rg-d">${u}<b>${e.hasta>e.d?`${e.d}–${e.hasta}`:e.d}</b></div>
-    <div class="rg-l">${e.t.map(t=>`<div class="rg-i">${esc(t)}</div>`).join("")}</div></div>`).join("");
+  const fin=!corridaVista(), u=uDia(s), mayusU=u[0].toUpperCase()+u.slice(1);
+  const filas=bitacora(s, piezaVista(), fin, !!s.anota).map(e=>`<div class="bit${e.tipo==="final"?" fin":""}">
+    <span>${e.tipo==="final"?"":mayusU+" "+e.d+":"}</span><div>${e.t.map(t=>`<p>${esc(t)}</p>`).join("")}</div></div>`).join("")
+    || `<div class="bit"><span></span><div><p>Todavía sin cambios.</p></div></div>`;
   const nota = fin && veLimites() ? notaClinica(s, piezaVista()) : [];
   const firma = quien("fisiologo");
   return `<div class="leyenda" style="margin-top:0">Anota: ${s.anota?esc(s.anota):"vos"}.</div>${filas}

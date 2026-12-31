@@ -62,7 +62,7 @@ export function ponerFormula(f){
   if(!f) return;
   Object.assign(G,{partes:{...Object.fromEntries(Object.keys(CAT).map(k=>[k,0])), ...f.partes},
     ph:f.ph, via:f.via, guia:f.guia, usaGuia:f.usaGuia, tomas:f.tomas, cada:f.cada, dosis:f.dosis});
-  $("#sheet").classList.remove("on");
+  cerrarG();
   guardar(); ir("s-banco");
 }
 export function cargarFormula(i){ ponerFormula(G.formulas[i]); }

@@ -270,7 +270,7 @@ export function ir(id){
   if(id!=="s-banco") $("#fija").className="";
   document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id===id));
   PANTALLAS[id]();
-  renderDock(); pintarBarra(); window.scrollTo(0,0);
+  renderDock(); pintarBarra(); window.scrollTo(0,0); registrarVista();
 }
 /** Redraw whatever is on screen, plus the chrome around it. */
 export function pintarTodo(){

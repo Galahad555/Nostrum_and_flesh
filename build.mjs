@@ -38,6 +38,7 @@ export const ORDER = [
   'src/game/contracts.js',
   'src/game/events.js',
   'src/ui/common.js',
+  'src/ui/atras.js',
   'src/game/calendar.js',
   'src/game/mail.js',
   'src/game/staff.js',

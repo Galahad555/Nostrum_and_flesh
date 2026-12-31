@@ -6,6 +6,8 @@
  * code, comments and documentation are English.
  */
 
+import { ajustarHistoria } from './atras.js';
+
 const $ = s => document.querySelector(s);
 export const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 export const g = (clave, texto) => `<span class="g" onclick="verG('${clave}')">${esc(texto||(GLOS[clave]?GLOS[clave][0]:clave))}</span>`;
@@ -24,6 +26,7 @@ export function abrirHoja(titulo, html, volver){
   $("#sheet").classList.add("on");
   const pan = $("#sheet .pan"); if(pan) pan.scrollTop = 0;
   const cuerpo = $("#sh-b"); if(cuerpo){ cuerpo.scrollTop = 0; marcarHoja(); }
+  ajustarHistoria();
 }
 
 /** Says "hay más abajo" only while there is, so a full sheet never pretends. */
@@ -45,6 +48,7 @@ export function verG(k){ const e=GLOS[k]; if(!e) return; abrirHoja(e[0], e[1]); 
 export function cerrarG(ev){
   if(ev && ev.target.id!=="sheet" && !ev.target.classList.contains("x")) return;
   $("#sheet").classList.remove("on");
+  ajustarHistoria();
 }
 
 /** Tabs as a grid: every one always on screen, none hidden to the side. */

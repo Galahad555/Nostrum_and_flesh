@@ -190,7 +190,7 @@ export function tarjetaProyeccion(){
 
 /* ---------- la pantalla ---------- */
 const PASOS = [["donde","Dónde"],["mezcla","Mezcla"],["pauta","Pauta"],["probar","Probar"]];
-export function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); }
+export function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); registrarVista(); }
 
 /** Four steps instead of one page seven screens long. */
 export function renderBanco(){

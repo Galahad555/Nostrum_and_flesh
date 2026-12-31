@@ -168,7 +168,7 @@ const resta = (a,b) => { const d=Math.round((parseFloat(a)-parseFloat(b))*10)/10
  * @param pieza    the part the test was aimed at
  * @param termino  true once the test is over
  * @param detallista  the technician is measuring and writes the share too
- * @returns entries {d, hasta?, tipo, t:[lines]} in order
+ * @returns entries {d, tipo, t:[lines]} in order, quiet cycles left out
  */
 export function bitacora(s, pieza, termino, detallista){
   const H=s.historia||[], log=s.log||[], mias=buscadas(s,pieza), out=[];
@@ -214,10 +214,8 @@ export function bitacora(s, pieza, termino, detallista){
       (nuevas.length>3?` y ${nuevas.length-3} cosas más`:"")+".");
     for(const l of log) if(l.d===h.dia && ["sintoma","crisis","muerte","decision"].includes(l.tipo)) lineas.push(l.t);
 
-    const ultima=out[out.length-1];
+    // a cycle where nothing happened is simply not written down
     if(lineas.length) out.push({d:h.dia, tipo:"medida", t:lineas});
-    else if(ultima && ultima.tipo==="quieto") ultima.hasta=h.dia;
-    else out.push({d:h.dia, hasta:h.dia, tipo:"quieto", t:["Sin cambios."]});
   }
   if(termino && s.vivo!==false && H.length){
     const fin=claves.map(k=>{ const [id,prop]=partes(k), e=(H[H.length-1].etapa||{})[k]||0;

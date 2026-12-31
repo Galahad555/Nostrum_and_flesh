@@ -865,9 +865,12 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 #s-turno .persona>i{font-style:normal;font-size:11px;margin-top:3px}
 #s-turno .persona>button{margin-top:6px;width:100%}
 
-/* the measurement notebook */
-.r-quieto .rg-l{color:var(--dim)}
-.r-quieto .rg-d b{font-size:12px}
-.r-final .rg-i{font-weight:700}
+/* the measurement notebook: plain lines, the cycle once, the rest hung under it */
+.bit{display:flex;gap:6px;font-size:12.5px;line-height:1.35}
+.bit>span{flex:0 0 62px;color:var(--navy);font-weight:700}
+.bit>div{flex:1;min-width:0}
+.bit p{margin:0}
+.bit.fin{margin-top:8px;font-weight:700}
+.bit.fin>span{display:none}
 .nota{border:2px dashed var(--navy);padding:7px 9px;margin:8px 0;font-size:12.5px}
 .nota p{margin:4px 0 0}

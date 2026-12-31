@@ -488,10 +488,10 @@ def _(p):
     p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
     t = p.locator("#s-inf .tb")
     assert t.count() == 6 and t.first.inner_text() == "Registro", "Registro no es la primera"
-    dias = [int(x.split("–")[0]) for x in p.locator("#s-inf .rg-d b").all_inner_texts()]
+    dias = [int(x.split()[-1].rstrip(":")) for x in p.locator("#s-inf .bit:not(.fin) > span").all_inner_texts()]
     assert dias == sorted(set(dias)), f"días repetidos o desordenados: {dias}"
-    assert p.locator("#s-inf .rg").count() <= 31, "el registro repite ciclos"
-    assert dias[0] == 0, "no empieza por el principio"
+    assert "Sin cambios" not in p.inner_text("#s-inf .registro"), "anota los ciclos vacíos"
+    assert dias and dias[0] == 0, "no empieza por el principio"
     p.locator("#s-inf button.gh", has_text="Ver cada detalle").click(); p.wait_for_timeout(100)
     assert p.locator("#sh-b .rg-i").count() > 0, "el detalle está vacío"
     p.click("#sheet .x")
@@ -679,6 +679,28 @@ def _(p):
     assert p.evaluate("G.lab.hitos") == ["primer-cliente"], "no sobrevivió a recargar"
     alto = p.evaluate("document.documentElement.scrollHeight - innerHeight")
     assert alto <= 1, f"el inicio desliza {alto}px"
+
+
+@check("el atrás del celular vuelve pantalla por pantalla y cierra la hoja")
+def _(p):
+    donde = lambda: p.evaluate("[G.app, G.app==='s-banco' ? G.paso : '', document.querySelector('#sheet').classList.contains('on')]")
+    nivel = "(history.state && history.state.nivel) || 0"
+    def atras():
+        p.evaluate("history.back()"); p.wait_for_timeout(200)
+        return donde()
+    p.evaluate("ir('s-inicio')"); p.wait_for_timeout(200)
+    p.evaluate("() => { ir('s-banco'); irPaso('mezcla'); }")
+    inicial = donde()
+    p.evaluate("() => { irPaso('pauta'); ir('s-pruebas'); abrirHoja('x', 'y'); }")
+    assert atras() == ["s-pruebas", "", False], f"no cerró la hoja: {donde()}"
+    assert atras() == ["s-banco", "pauta", False], f"no volvió a la Mesa: {donde()}"
+    assert atras() == inicial, f"no volvió al paso anterior: {donde()}"
+    for _ in range(8):
+        if donde()[0] == "s-inicio": break
+        atras()
+    assert donde()[0] == "s-inicio" and p.evaluate(nivel) == 0, f"no llegó a Inicio limpio: {donde()}"
+    p.evaluate("() => { ir('s-suj'); ir('s-inicio'); }"); p.wait_for_timeout(200)
+    assert p.evaluate(nivel) == 0, "el botón Inicio dejó niveles colgados"
 
 
 @check("el turno muestra la gente y cierra el día")

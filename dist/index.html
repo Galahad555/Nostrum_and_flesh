@@ -872,10 +872,13 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 #s-turno .persona>i{font-style:normal;font-size:11px;margin-top:3px}
 #s-turno .persona>button{margin-top:6px;width:100%}
 
-/* the measurement notebook */
-.r-quieto .rg-l{color:var(--dim)}
-.r-quieto .rg-d b{font-size:12px}
-.r-final .rg-i{font-weight:700}
+/* the measurement notebook: plain lines, the cycle once, the rest hung under it */
+.bit{display:flex;gap:6px;font-size:12.5px;line-height:1.35}
+.bit>span{flex:0 0 62px;color:var(--navy);font-weight:700}
+.bit>div{flex:1;min-width:0}
+.bit p{margin:0}
+.bit.fin{margin-top:8px;font-weight:700}
+.bit.fin>span{display:none}
 .nota{border:2px dashed var(--navy);padding:7px 9px;margin:8px 0;font-size:12.5px}
 .nota p{margin:4px 0 0}
 </style>
@@ -3978,6 +3981,7 @@ function abrirHoja(titulo, html, volver){
   $("#sheet").classList.add("on");
   const pan = $("#sheet .pan"); if(pan) pan.scrollTop = 0;
   const cuerpo = $("#sh-b"); if(cuerpo){ cuerpo.scrollTop = 0; marcarHoja(); }
+  ajustarHistoria();
 }
 
 /** Says "hay más abajo" only while there is, so a full sheet never pretends. */
@@ -3999,6 +4003,7 @@ function verG(k){ const e=GLOS[k]; if(!e) return; abrirHoja(e[0], e[1]); }
 function cerrarG(ev){
   if(ev && ev.target.id!=="sheet" && !ev.target.classList.contains("x")) return;
   $("#sheet").classList.remove("on");
+  ajustarHistoria();
 }
 
 /** Tabs as a grid: every one always on screen, none hidden to the side. */
@@ -4022,6 +4027,68 @@ const leyenda = (txt, mal) => `<div class="leyenda${mal?" mal":""}">${txt}</div>
 const solapas = (lista, actual, accion, cols) =>
   `<div class="rowtab" style="grid-template-columns:${cols?`repeat(${cols},1fr)`:`repeat(${lista.length},auto)`}">${
     lista.map(([k,n])=>`<button class="tb ${actual===k?"on":""}" onclick="${accion.replace("$k",k)}">${n}</button>`).join("")}</div>`;
+
+/* ====== src/ui/atras.js ====== */
+/**
+ * The phone's back button. One history entry per level the player is deep
+ * (screens behind the current one, plus an open sheet), so back walks up the
+ * handset and only leaves the page from the home screen.
+ *
+ * Entries are pushed while handling the player's own tap, never on the way
+ * back: Android skips entries a page adds without a tap.
+ *
+ * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
+ * code, comments and documentation are English.
+ */
+
+
+
+let PILA = ["s-inicio"], regresando = false;
+
+const vista = () => G.app==="s-banco" ? "s-banco:"+G.paso : G.app;
+const hondo = () => PILA.length-1 + ($("#sheet").classList.contains("on") ? 1 : 0);
+const puesto = () => (history.state && history.state.nivel) || 0;
+
+/** Note where the player is now; a screen already behind them is a return. */
+function registrarVista(){
+  const v=vista(), i=PILA.indexOf(v);
+  if(v==="s-inicio") PILA=[v];
+  else if(i>=0) PILA.length=i+1;
+  else PILA.push(v);
+  ajustarHistoria();
+}
+
+/** Keep the browser's history exactly as deep as the handset is. */
+function ajustarHistoria(){
+  if(regresando) return;
+  try{
+    const n=hondo(); let p=puesto();
+    if(p>n){ regresando=true; history.go(n-p); }
+    else while(p<n) history.pushState({nivel:++p}, "");
+  }catch(e){ /* an embed without history keeps the old behaviour */ }
+}
+
+/** One level up: the sheet first, then the screen behind. */
+function subir(){
+  if($("#sheet").classList.contains("on")){
+    const v=$("#sh-b .volver"); if(v) v.click(); else cerrarG();
+    return;
+  }
+  if(PILA.length<2) return;
+  PILA.pop();
+  const [id,paso]=PILA[PILA.length-1].split(":");
+  if(paso){ G.paso=paso; }
+  ir(id);
+}
+
+window.addEventListener("popstate", () => {
+  // our own history.go() landing: nothing for the player to see
+  if(regresando){ regresando=false; return ajustarHistoria(); }
+  regresando=true;               // no pushing while we walk back
+  for(let k=hondo()-puesto(); k>0; k--) subir();
+  regresando=false;
+  ajustarHistoria();
+});
 
 /* ====== src/game/calendar.js ====== */
 /**
@@ -4679,7 +4746,7 @@ function ponerFormula(f){
   if(!f) return;
   Object.assign(G,{partes:{...Object.fromEntries(Object.keys(CAT).map(k=>[k,0])), ...f.partes},
     ph:f.ph, via:f.via, guia:f.guia, usaGuia:f.usaGuia, tomas:f.tomas, cada:f.cada, dosis:f.dosis});
-  $("#sheet").classList.remove("on");
+  cerrarG();
   guardar(); ir("s-banco");
 }
 function cargarFormula(i){ ponerFormula(G.formulas[i]); }
@@ -4858,7 +4925,7 @@ const resta = (a,b) => { const d=Math.round((parseFloat(a)-parseFloat(b))*10)/10
  * @param pieza    the part the test was aimed at
  * @param termino  true once the test is over
  * @param detallista  the technician is measuring and writes the share too
- * @returns entries {d, hasta?, tipo, t:[lines]} in order
+ * @returns entries {d, tipo, t:[lines]} in order, quiet cycles left out
  */
 function bitacora(s, pieza, termino, detallista){
   const H=s.historia||[], log=s.log||[], mias=buscadas(s,pieza), out=[];
@@ -4904,10 +4971,8 @@ function bitacora(s, pieza, termino, detallista){
       (nuevas.length>3?` y ${nuevas.length-3} cosas más`:"")+".");
     for(const l of log) if(l.d===h.dia && ["sintoma","crisis","muerte","decision"].includes(l.tipo)) lineas.push(l.t);
 
-    const ultima=out[out.length-1];
+    // a cycle where nothing happened is simply not written down
     if(lineas.length) out.push({d:h.dia, tipo:"medida", t:lineas});
-    else if(ultima && ultima.tipo==="quieto") ultima.hasta=h.dia;
-    else out.push({d:h.dia, hasta:h.dia, tipo:"quieto", t:["Sin cambios."]});
   }
   if(termino && s.vivo!==false && H.length){
     const fin=claves.map(k=>{ const [id,prop]=partes(k), e=(H[H.length-1].etapa||{})[k]||0;
@@ -5968,7 +6033,7 @@ function tarjetaProyeccion(){
 
 /* ---------- la pantalla ---------- */
 const PASOS = [["donde","Dónde"],["mezcla","Mezcla"],["pauta","Pauta"],["probar","Probar"]];
-function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); }
+function irPaso(k){ G.paso=k; renderBanco(); window.scrollTo(0,0); registrarVista(); }
 
 /** Four steps instead of one page seven screens long. */
 function renderBanco(){
@@ -6695,10 +6760,10 @@ const piezaVista = () => { const c=corridaVista();
 
 /** The notebook: who measured, one row per cycle, and the physiologist's note. */
 const hojaRegistro = s => {
-  const fin=!corridaVista(), u=uDia(s);
-  const filas=bitacora(s, piezaVista(), fin, !!s.anota).map(e=>`<div class="rg r-${e.tipo}">
-    <div class="rg-d">${u}<b>${e.hasta>e.d?`${e.d}–${e.hasta}`:e.d}</b></div>
-    <div class="rg-l">${e.t.map(t=>`<div class="rg-i">${esc(t)}</div>`).join("")}</div></div>`).join("");
+  const fin=!corridaVista(), u=uDia(s), mayusU=u[0].toUpperCase()+u.slice(1);
+  const filas=bitacora(s, piezaVista(), fin, !!s.anota).map(e=>`<div class="bit${e.tipo==="final"?" fin":""}">
+    <span>${e.tipo==="final"?"":mayusU+" "+e.d+":"}</span><div>${e.t.map(t=>`<p>${esc(t)}</p>`).join("")}</div></div>`).join("")
+    || `<div class="bit"><span></span><div><p>Todavía sin cambios.</p></div></div>`;
   const nota = fin && veLimites() ? notaClinica(s, piezaVista()) : [];
   const firma = quien("fisiologo");
   return `<div class="leyenda" style="margin-top:0">Anota: ${s.anota?esc(s.anota):"vos"}.</div>${filas}
@@ -7129,7 +7194,7 @@ function ir(id){
   if(id!=="s-banco") $("#fija").className="";
   document.querySelectorAll("section").forEach(x=>x.classList.toggle("on",x.id===id));
   PANTALLAS[id]();
-  renderDock(); pintarBarra(); window.scrollTo(0,0);
+  renderDock(); pintarBarra(); window.scrollTo(0,0); registrarVista();
 }
 /** Redraw whatever is on screen, plus the chrome around it. */
 function pintarTodo(){

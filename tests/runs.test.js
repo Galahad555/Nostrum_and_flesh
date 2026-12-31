@@ -80,17 +80,15 @@ test('el cultivo entra entero en sus días de calendario', () => {
   assert.ok(dias + 1 <= DIAS_SECO, `el cultivo tardó ${dias + 1} días de calendario`);
 });
 
-test('the notebook has one row per changing cycle, and quiet cycles collapse', () => {
+test('the notebook writes only the cycles where something happened', () => {
   const s = entero({ ...PLAN_A, sel: 0, dias: [0, 2, 4, 6] });
   const b = bitacora(s, PLAN_A.guia, true);
   assert.equal(b.at(-1).tipo, 'final');
   const filas = b.filter((e) => e.tipo !== 'final');
-  // every cycle is covered exactly once
-  let dia = filas[0].d;
-  for (const e of filas) { assert.equal(e.d, dia, 'a cycle is missing or repeated'); dia = (e.hasta ?? e.d) + 1; }
-  assert.equal(dia - 1, s.historia.at(-1).dia);
-  assert.ok(filas.some((e) => e.tipo === 'quieto' && e.hasta > e.d), 'quiet cycles do not collapse');
-  assert.ok(filas.filter((e) => e.tipo === 'medida').length >= 8, 'growth should take many cycles');
+  const dias = filas.map((e) => e.d);
+  assert.deepEqual(dias, [...new Set(dias)].sort((x, y) => x - y), 'cycles repeated or out of order');
+  assert.ok(filas.length >= 8 && filas.length < s.historia.length, 'quiet cycles are still listed');
+  assert.ok(filas.every((e) => !e.t.includes('Sin cambios.')));
 });
 
 test('a written row never changes when more cycles are run', () => {
@@ -101,7 +99,6 @@ test('a written row never changes when more cycles are run', () => {
     opc.hasta = d;
     tratar(s, PLAN_A.mix, PLAN_A.ph, PLAN_A.via, [0, 2, 4], PLAN_A.dosis, PLAN_A.guia, PLAN_A.sel, 30, opc);
     const ahora = bitacora(s, PLAN_A.guia, false).map((e) => e.t.join(' '));
-    // only the last row may grow (a quiet stretch gets longer)
     assert.deepEqual(ahora.slice(0, antes.length), antes, `cycle ${d} rewrote the past`);
     antes = ahora;
   }

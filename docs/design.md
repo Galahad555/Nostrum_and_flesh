@@ -641,8 +641,9 @@ It is written, in the fiction, by whoever measured: the player, or the culture
 technician. It records what was seen each cycle. It does not explain or advise.
 
 - **One entry per cycle that changed**: the dose taken, the measurement with its
-  difference, and what can be seen or felt. Quiet cycles collapse into one row
-  ("3 a 29: sin cambios").
+  difference, and what can be seen or felt. Quiet cycles are left out.
+- **It reads like plain text**: "Ciclo 3:" once, its lines hung beside it. No
+  boxes and no rules between cycles.
 - **Signs, not causes.** A pale growth front hints at too little blood; working
   that out is the game. The technician also writes the share next to the size.
 - **The physiologist adds a note at the end** with the cause, in the sentences
@@ -656,3 +657,10 @@ it is under 0.1. Final results after 30 cycles stay practically the same; what
 changes is that there is something to measure for about twenty of them. A
 delivery date only counts steps of 0.2 or more: the tail of a settling body does
 not make a job late.
+
+## The phone's back button
+
+Back closes the open sheet, then returns to the screen (or bench step) that was
+behind this one, and leaves the game only from the home screen. Going to a
+screen that is already behind you counts as going back to it. Tabs inside a
+screen are not levels.
