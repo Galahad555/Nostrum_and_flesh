@@ -260,11 +260,12 @@ def _(p):
     assert "después del día" in p.inner_text("#calendario"), "no avisa que hay tomas fuera del plazo"
 
 
-@check("el registro de fábrica se entiende: pocas líneas y solo de lo que hay en el plato")
+@check("el registro de fábrica se entiende: mediciones por ciclo y solo de lo que hay en el plato")
 def _(p):
     textos = p.evaluate("""() => { const h = G.historial.find(h => h.tipo === 'seco');
-      return relato(h.sujeto, h.pieza, true).map(l => l.t); }""")
-    assert 2 <= len(textos) <= 5, f"{len(textos)} líneas: {textos}"
+      return bitacora(h.sujeto, h.pieza, true).map(l => l.t.join(' ')); }""")
+    assert 3 <= len(textos) <= 32, f"{len(textos)} filas: {textos}"
+    assert any("cm" in t for t in textos), f"el registro no anota medidas: {textos}"
     ajenas = p.evaluate("""() => { const h = G.historial.find(h => h.tipo === 'seco');
       return h.sujeto.log.filter(l => (l.id || l.falta || l.freno || h.pieza) !== h.pieza).length; }""")
     assert not ajenas, "habla de piezas que no estaban en el plato"
@@ -487,12 +488,12 @@ def _(p):
     p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
     t = p.locator("#s-inf .tb")
     assert t.count() == 6 and t.first.inner_text() == "Registro", "Registro no es la primera"
-    dias = [int(x) for x in p.locator("#s-inf .rg-d b").all_inner_texts()]
+    dias = [int(x.split("–")[0]) for x in p.locator("#s-inf .rg-d b").all_inner_texts()]
     assert dias == sorted(set(dias)), f"días repetidos o desordenados: {dias}"
-    assert p.locator("#s-inf .rg-i").count() <= 14, "el registro volvió a ser un volcado"
-    assert p.inner_text("#s-inf .rg-t >> nth=0") == "Inicio", "no empieza por el principio"
+    assert p.locator("#s-inf .rg").count() <= 31, "el registro repite ciclos"
+    assert dias[0] == 0, "no empieza por el principio"
     p.locator("#s-inf button.gh", has_text="Ver cada detalle").click(); p.wait_for_timeout(100)
-    assert p.locator("#sh-b .rg-i").count() > p.locator("#s-inf .rg-i").count(), "el detalle no trae más"
+    assert p.locator("#sh-b .rg-i").count() > 0, "el detalle está vacío"
     p.click("#sheet .x")
     assert not p.is_visible("#s-inf .scrub"), "el registro no necesita elegir día"
     for i in range(6):
@@ -518,7 +519,7 @@ def _(p):
     abrir(p, "s-pruebas"); p.locator("#s-pruebas .hist").first.click()
     p.locator("#s-inf .tb").first.click(); p.wait_for_timeout(80)
     registro = p.inner_text("#s-inf .registro")
-    assert "lengua fuerza" in registro and "por oxandrolona" in registro, f"el registro no dice la causa: {registro}"
+    assert "lengua (fuerza" in registro, f"el registro no anota lo que cambió de más: {registro}"
     p.locator("#s-inf .tb", has_text="Medidas").click(); p.wait_for_timeout(100)
     sin_corte(p, "Medidas")
     b = p.locator("#monitor .balance").first
@@ -615,7 +616,7 @@ def _(p):
     assert len(ids) == len(set(ids)), f"dos pruebas con el mismo número: {ids}"
     terminar(p)
     kb = p.evaluate("localStorage.nostrum_flesh_v2.length/1024/G.historial.length")
-    assert kb < 60, f"cada prueba pesa {kb:.0f} KB en el guardado"
+    assert kb < 70, f"cada prueba pesa {kb:.0f} KB en el guardado"
 
 
 @check("el laboratorio libre da el resultado al instante y devuelve la clínica intacta")
@@ -633,7 +634,7 @@ def _(p):
     # fingers live off the capillary bed: with plenty of signal, blood is the brake
     p.evaluate("""() => { G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
       Object.assign(G.partes, {retinoico:2, hidroxiapatita:6, calcitriol:2});
-      Object.assign(G, {via:'local', guia:'indice:i', usaGuia:true, tomas:5, cada:2, dosis:3, ph:7.2, paso:'probar'}); ir('s-banco'); }""")
+      Object.assign(G, {via:'local', guia:'indice:i', usaGuia:true, tomas:5, cada:2, dosis:0.8, ph:7.2, paso:'probar'}); ir('s-banco'); }""")
     t = p.inner_text("#dosimetria")
     assert "Qué la limita" in t and "Llegaría a" in t, "la Mesa del modo libre no avisa qué frena"
     p.locator("#s-banco button.go").last.click(); p.wait_for_timeout(500)

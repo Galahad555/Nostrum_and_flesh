@@ -871,6 +871,13 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 #s-turno .persona>span{font-size:11px;color:var(--dim)}
 #s-turno .persona>i{font-style:normal;font-size:11px;margin-top:3px}
 #s-turno .persona>button{margin-top:6px;width:100%}
+
+/* the measurement notebook */
+.r-quieto .rg-l{color:var(--dim)}
+.r-quieto .rg-d b{font-size:12px}
+.r-final .rg-i{font-weight:700}
+.nota{border:2px dashed var(--navy);padding:7px 9px;margin:8px 0;font-size:12.5px}
+.nota p{margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -2089,6 +2096,10 @@ const PARTE_INICIAL=1.0;
 /** Signal wasted by an ungated trait turns into load on the named organ. */
 const FUGA_CARGA=0.003;
 
+/** Share of the way to its destination that a property covers in one cycle:
+ *  the body does not redraw itself overnight. */
+const RITMO = 0.15;
+
 /* ====== src/engine/compound.js ====== */
 /**
  * Mixing. Reagents outside their pH window degrade and lose potency. Base volume dilutes: same total exposure, lower peak.
@@ -2403,29 +2414,34 @@ function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             // the stage each thing would allow on its own, for the limits table
             porSenal:etapaDe(pide,sl.id,pr.k), porAndamio:etapaDe(dir*material,sl.id,pr.k),
             general:propia===undefined?undefined:general, propia, dur};
+          // `et` is where this cycle points; the body only gets part of the way
+          const ant = s.etapa[key]||0;
+          let va = ant+(et-ant)*RITMO;
+          if(Math.abs(et-va) < 0.1) va = et;
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,
               t:`${nombreSlot(sl.id)}: la señal supera al material disponible. `+
                 `El cuerpo lo saca de otro lado.`});
           }
-          if(tope && !s.topeAvisado[key]){
+          if(tope && va===et && !s.topeAvisado[key]){
             s.topeAvisado[key]=1;
             log.push({d:dia,tipo:"hallazgo", freno:sl.id,
               t:tope==="riego"
                 ? `${nombreSlot(sl.id)} no crece más: no le llega sangre suficiente. Subí la irrigación.`
                 : `${nombreSlot(sl.id)} no crece más: el hueso no acompaña. Subí la dureza.`});
           }
-          const ant = s.etapa[key]||0;
-          s.etapa[key]=et;
+          s.etapa[key]=va;
           // the state always moves; the log only speaks when the reading does,
           // and the story only when it crosses a whole magnitude
-          if(Math.abs(et-ant) >= 0.1 || (!et && ant)){
-            const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
-            const cruza = Math.floor(Math.abs(et)) !== Math.floor(Math.abs(ant))
-              || Math.sign(et) !== Math.sign(ant);
-            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et, cruza,
-              t:`${nombreSlot(sl.id)}: ${nomProp(pr.k)} ${pct(pr.k,et)}.`+
+          const cambia = Math.floor(Math.abs(va)) !== Math.floor(Math.abs(ant)) || Math.sign(va) !== Math.sign(ant);
+          // the tail of a settling body is not news: the save stays light
+          if(Math.abs(va-ant) >= 0.2 || (cambia && va!==ant)){
+            const vis = Math.abs(va) >= visibleDesde(sl.id, pr.k);
+            const cruza = Math.floor(Math.abs(va)) !== Math.floor(Math.abs(ant))
+              || Math.sign(va) !== Math.sign(ant);
+            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et:Math.round(va*100)/100, cruza, paso:Math.round(Math.abs(va-ant)*100)/100,
+              t:`${nombreSlot(sl.id)}: ${nomProp(pr.k)} ${pct(pr.k,va)}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
         }
@@ -3040,7 +3056,9 @@ const CL = {
 
  plazo:(d)=>({tipo:"plazo", dias:d,
    txt:`Entregar antes del día ${d}`,
-   chk:(s,log)=>{const ok=(log||[]).filter(l=>l.tipo==="rasgo"||l.tipo==="vis");
+   chk:(s,log)=>{// a body keeps settling for a while: only a change still worth a ruler
+    // counts against the date (old saves carry no `paso`, and all count)
+    const ok=(log||[]).filter(l=>(l.tipo==="rasgo"||l.tipo==="vis") && !(l.paso<0.2));
      const ult=ok.length?ok[ok.length-1].d:0;
      return [ult<=d?1:0, `Último cambio el día ${ult} (tope ${d})`]}})
 };
@@ -4719,7 +4737,9 @@ function balance(key, d, et){
     // false means the game contradicts itself, and the report should say so
     // rounding, not arithmetic: a saved report keeps one decimal, and below
     // what a clinic can measure there is nothing to disagree about
-    cierra: Math.abs(piso-Math.abs(et))<0.12 || (piso<MEDIBLE && Math.abs(et)<MEDIBLE), material, tope:d.tope||null, llega,
+    // the ceilings explain where the part is heading; it may still be on the way
+    cierra: Math.abs(piso-Math.abs(d.et===undefined?et:d.et))<0.12
+      || (piso<MEDIBLE && Math.abs(d.et===undefined?et:d.et)<MEDIBLE), material, tope:d.tope||null, llega,
     cubre: usa&&pide>0 ? Math.min(1,material/pide) : 1,
     falta: usa ? Math.max(0,pide-material) : 0,
     // the stage the signal alone was enough for
@@ -4812,117 +4832,105 @@ const conReal = (id,prop,v,s) => { const r=enReal(id,prop,v,s);
 const buscadas = (s, pieza) =>
   new Set([pieza, s.cultivo, ...((s.pauta||{}).buscadas||[])].filter(Boolean));
 
+/* what a change looks like to whoever is measuring, [down, up] */
+const SENAS = {
+  tamano:["Se ve flojo, como sobrado.","Está tirante."],
+  dureza:["Al apretar cede más.","Al apretar está más firme."],
+  fuerza:["Responde flojo al estímulo.","Responde con más fuerza."],
+  movilidad:["Se nota rígido.","Se mueve más suelto."],
+  sensibilidad:["Casi no responde al roce.","Salta al menor roce."],
+  irrigacion:["El color se apaga.","Toma más color."]
+};
+const FRENOS = { riego:"Lo nuevo se ve pálido.", hueso:"La base cede al apretar, como sin apoyo.",
+  andamio:"Lo que crece se ve fino." };
+
+/** One part's value as the notebook writes it: a ruler where there is one. */
+const lectura = (id,prop,e,s) => { const r=enReal(id,prop,e,s);
+  return prop==="tamano" ? {v:r.ahora, u:" "+r.u} : {v:pct(prop,e), u:""}; };
+const resta = (a,b) => { const d=Math.round((parseFloat(a)-parseFloat(b))*10)/10;
+  return (d>0?"+":"")+d.toFixed(1); };
+
 /**
+ * The measurement notebook: what was seen, cycle by cycle, without causes.
+ * Built from the history, so a later day only adds to it.
+ *
  * @param s        subject with its log and history
  * @param pieza    the part the test was aimed at
  * @param termino  true once the test is over
- * @returns entries {d, tipo, t} in the order they happened
+ * @param detallista  the technician is measuring and writes the share too
+ * @returns entries {d, hasta?, tipo, t:[lines]} in order
  */
-function relato(s, pieza, termino){
-  const log=s.log||[], H=s.historia||[], out=[], mias=buscadas(s, pieza);
-  const ult=H.length ? H[H.length-1].dia : 0, etapas=H.length ? H[H.length-1].etapa||{} : {};
-  const va=(d,tipo,t)=>out.push({d,tipo,t});
-  const u=s.cultivo?"ciclo":"día";
-
-  /* how it was given: one line, not one per dose */
-  const p=s.pauta, n=log.filter(l=>l.tipo==="dosis").length;
-  if(p) va(0,"inicio",`${p.tomas} ${p.tomas===1?"toma":"tomas"} de ${p.dosis.toFixed(2)} DP`+
-    `${p.tomas>1?`, una cada ${p.cada===1?u:p.cada+" "+u+"s"}`:""}, vía ${p.via}.`);
-  else if(n) va(0,"inicio",`${n} ${n===1?"toma":"tomas"}.`);
-  const mal=log.filter(l=>l.tipo==="sintesis" && / se degradó /.test(l.t)).map(l=>l.t.split(" se degradó ")[0]);
-  if(mal.length) va(0,"hallazgo",`El pH arruinó parte de la mezcla: ${mal.join(", ")}.`);
-
-  /* what moved in the part being treated: the last step of each day */
-  const pasos=new Map();
-  for(const l of log) if(l.prop && mias.has(l.id) && l.cruza!==false) pasos.set([l.d,l.id,l.prop].join("|"), l);
-  /* a part that keeps growing crosses many whole magnitudes; the story wants
-     the day it started and the day it stopped, not every step in between */
-  const porPieza=new Map();
-  for(const l of pasos.values()){ const k=l.id+"|"+l.prop; porPieza.set(k,[...(porPieza.get(k)||[]),l]); }
-  const vale=new Set();
-  for(const ls of porPieza.values()){
-    ls.sort((a,b)=>a.d-b.d);
-    for(const l of new Set([ls[0], ls[ls.length-1]])) vale.add(l);
-  }
-  const dias=new Map();                  // one line per part and day
-  for(const l of pasos.values()){ if(!vale.has(l)) continue;
-    const k=l.d+"|"+l.id; dias.set(k,[...(dias.get(k)||[]),l]); }
-  for(const ls of dias.values())
-    va(ls[0].d,"vis",`${nombreSlot(ls[0].id)}: ${ls.map(l=>
-        `${Math.abs(l.et)>=MEDIBLE?(l.prop==="tamano"?`${enReal(l.id,l.prop,l.et,s).cambio} (${pct(l.prop,l.et)})`:pct(l.prop,l.et)):"vuelve a lo normal"}`).join(", ")}`+
-      `${!s.cultivo && ls.some(l=>l.et && l.tipo==="vis")?", se nota a simple vista":""}.`);
-
-  /* what held it back, only where it matters */
-  const freno=new Set();
-  const viejo=!Object.values(H.length ? H[H.length-1].detalle||{} : {}).some(d=>d.general!==undefined);
-  for(const l of log){
-    const id=l.falta||l.freno, k=(l.falta?"a":"t")+id;
-    if(!id || !mias.has(id) || freno.has(k)) continue;
-    freno.add(k);
-    // reports from before the balance existed only have the old sentence
-    if(l.freno && !viejo) continue;
-    if(l.freno) va(l.d,"hallazgo",l.t);
-  }
-  /* a shortage is told with its numbers, and only if it cost a stage */
-  const det=H.length ? H[H.length-1].detalle||{} : {};
-  const cuentas=Object.keys(det).filter(k=>mias.has(slotDe(k)))
-    .map(k=>balance(k,det[k],etapas[k]||0)).filter(Boolean);
-  const cortos=cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et));
-  for(const b of cuentas) if(b.tope && !viejo) va(ult,"hallazgo",frase(b));
-  for(const b of cortos)
-    va(ult,"hallazgo",`Falta andamio${mias.size>1?" en "+nomCorto(b.id):""}: recibió ${b.material.toFixed(0)} UR y la señal pedía ${
-      b.pide.toFixed(0)}. Con lo que falta (${b.falta.toFixed(0)} UR) llegaba a ${lee(b.id,b.prop,b.conTodo)}.`);
-
-  /* organs: when each one starts to complain, and the worst it got */
-  const org={};
-  for(const l of log) if(l.org && l.tipo==="sintoma") (org[l.org]=org[l.org]||[]).push(l);
-  const quejas=new Map();
-  for(const [o,ls] of Object.entries(org))
-    for(const l of new Set([ls[0],ls[ls.length-1]]))
-      quejas.set(l.d,[...(quejas.get(l.d)||[]),`${mayus(NOMBRE_ORG[o])}: ${l.t[0].toLowerCase()+l.t.slice(1).replace(/\.$/,"")}`]);
-  for(const [d,ts] of quejas) va(d,"sintoma",ts.join(". ")+".");
-
-  for(const l of log) if(["crisis","muerte","decision"].includes(l.tipo)) va(l.d,l.tipo,l.t);
-
-  /* everything else that moved, once, as it stands */
-  const otras=Object.entries(etapas).filter(([k,v])=>v && !mias.has(slotDe(k)))
-    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
-  if(otras.length){
-    /* ten toes moving together is one thing that happened, not ten: parts of
-       the same family that moved on the same axis are told as the family */
-    const fam=new Map();
-    for(const [k,v] of otras){ const [id,prop]=partes(k);
-      const g=PIEZA[SLOT[id].k].gr+"|"+prop;
-      fam.set(g,[...(fam.get(g)||[]),[k,v,id,prop]]); }
-    const items=[];
-    for(const [g,ls] of fam){
-      const cuenta = ls.length>=3 ? ls.length : 1;
-      for(const grupo of cuenta>1 ? [ls] : ls.map(x=>[x])){
-        const [k,v,id,prop]=grupo[0];
-        const c=causas(s,k,(H[H.length-1].detalle||{})[k]).filter(([,u])=>u*v>0)[0];
-        items.push({mag:Math.abs(v),
-          t:`${grupo.length>1 ? slotDe(g).toLowerCase() : nomCorto(id)} ${
-            nomProp(prop)} ${pct(prop,v)}${grupo.length>1?` y hasta ${pct(prop,grupo[grupo.length-1][1])}`:""}${
-            c&&CAT[c[0]]?` (por ${CAT[c[0]].n.toLowerCase()})`:""}`});
+function bitacora(s, pieza, termino, detallista){
+  const H=s.historia||[], log=s.log||[], mias=buscadas(s,pieza), out=[];
+  const mia = k => mias.has(slotDe(k));
+  const claves=[...new Set(H.flatMap(h=>Object.keys(h.etapa||{}).filter(mia)))];
+  const antes={}, dicho=new Set(), familias=new Set();
+  const una = (marca,lineas,t) => { if(!dicho.has(marca)){ dicho.add(marca); lineas.push(t); } };
+  let tomas=0;
+  for(const h of H){
+    const lineas=[];
+    for(const l of log) if(l.d===h.dia && l.tipo==="dosis") lineas.push(`Toma ${++tomas}.`);
+    for(const k of claves){
+      const [id,prop]=partes(k), e=(h.etapa||{})[k]||0;
+      const previa=antes[k]||lectura(id,prop,0,s), hoy=lectura(id,prop,e,s);
+      const nombre=mias.size>1 ? mayus(nomCorto(id))+": " : "";
+      if(hoy.v!==previa.v){
+        antes[k]=hoy;
+        lineas.push(prop==="tamano"
+          ? `${nombre}${hoy.v}${hoy.u} (${resta(hoy.v,previa.v)}${detallista?", "+pct(prop,e)+" en total":""}).`
+          : `${nombre}${mayus(nomProp(prop))} ${hoy.v}.`);
+        const sube=parseFloat(hoy.v)>parseFloat(previa.v);
+        if(SENAS[prop]) una(k+sube, lineas, SENAS[prop][sube?1:0]);
+      }
+      // the sign of a brake shows once the part has got as far as it can
+      const d=(h.detalle||{})[k];
+      // (a saved record drops `et` once the part is there)
+      if(d && (d.et===undefined || Math.abs(e)>=Math.abs(d.et)-0.1)){
+        if(d.tope) una("f"+k, lineas, FRENOS[d.tope]);
+        else if(d.pide>0 && NECESITA_ANDAMIO(prop,1) && d.pide>d.material*1.08 && e>=MEDIBLE)
+          una("f"+k, lineas, FRENOS.andamio);
       }
     }
-    items.sort((a,b)=>b.mag-a.mag);
-    va(ult,"colateral","También cambió: "+items.slice(0,3).map(i=>i.t).join(", ")+
-      (items.length>3?` y ${items.length-3} más`:"")+".");
-  }
+    /* anything else, the first time it can be read; a family counts as one */
+    const nuevas=[];
+    for(const [k,e] of Object.entries(h.etapa||{})){
+      if(mia(k) || Math.abs(e)<MEDIBLE) continue;
+      const [id,prop]=partes(k), g=PIEZA[SLOT[id].k].gr+"|"+prop;
+      if(familias.has(g)) continue;
+      familias.add(g);
+      nuevas.push(`${nomCorto(id)} (${nomProp(prop)} ${pct(prop,e)})`);
+    }
+    if(nuevas.length) lineas.push("Ojo, cambió algo más: "+nuevas.slice(0,3).join(", ")+
+      (nuevas.length>3?` y ${nuevas.length-3} cosas más`:"")+".");
+    for(const l of log) if(l.d===h.dia && ["sintoma","crisis","muerte","decision"].includes(l.tipo)) lineas.push(l.t);
 
-  if(termino && s.vivo!==false){
-    const fin=Object.entries(etapas).filter(([k,v])=>v && mias.has(slotDe(k)))
-      .map(([k,v])=>{ const [id,prop]=partes(k);
-        return (mias.size>1?nomCorto(id)+" ":"")+nomProp(prop)+" "+pct(prop,v)+` (${conReal(id,prop,v,s)})`; });
-    va(ult,"final", fin.length ? `Termina con ${fin.join(", ")}.`
-      : `Termina sin cambios en ${nomPieza(pieza||s.cultivo||"")||"la pieza"}. `+
-        (cortos.length || cuentas.some(b=>b.tope) || [...freno].some(k=>k[0]==="t") ? "Algo la frenó: mirá el aviso."
-          : cuentas.length ? `La señal llegó a ${cuentas[0].pide.toFixed(0)} de los ${cuentas[0].meta.toFixed(0)} UR que hacen falta.`
-          : "La señal no alcanzó: hace falta más dosis o más tomas."));
+    const ultima=out[out.length-1];
+    if(lineas.length) out.push({d:h.dia, tipo:"medida", t:lineas});
+    else if(ultima && ultima.tipo==="quieto") ultima.hasta=h.dia;
+    else out.push({d:h.dia, hasta:h.dia, tipo:"quieto", t:["Sin cambios."]});
   }
-  const orden={inicio:0,hallazgo:1,vis:2,sintoma:3,crisis:4,decision:5,muerte:6,colateral:7,final:8};
-  return out.sort((a,b)=>a.d-b.d || orden[a.tipo]-orden[b.tipo]);
+  if(termino && s.vivo!==false && H.length){
+    const fin=claves.map(k=>{ const [id,prop]=partes(k), e=(H[H.length-1].etapa||{})[k]||0;
+      const a=lectura(id,prop,0,s), b=lectura(id,prop,e,s);
+      if(a.v===b.v) return "";
+      const n=mias.size>1?mayus(nomCorto(id))+", ":"";
+      return prop==="tamano" ? `${n}de ${a.v} a ${b.v}${b.u}` : `${n}${nomProp(prop)} ${b.v}`; }).filter(Boolean);
+    out.push({d:H[H.length-1].dia, tipo:"final", t:[fin.length ? `Fin: ${fin.join("; ")}.` : "Fin: sin cambios."]});
+  }
+  return out;
+}
+
+/** What the physiologist writes under the notebook: the cause, in numbers. */
+function notaClinica(s, pieza){
+  const H=s.historia||[]; if(!H.length) return [];
+  const h=H[H.length-1], mias=buscadas(s,pieza);
+  const cuentas=Object.keys(h.detalle||{}).filter(k=>mias.has(slotDe(k)))
+    .map(k=>balance(k,h.detalle[k],(h.etapa||{})[k]||0)).filter(Boolean);
+  return [
+    ...cuentas.filter(b=>b.tope).map(frase),
+    ...cuentas.filter(b=>b.usa && !b.tope && Math.abs(b.conTodo)>Math.abs(b.et)+0.1).map(b=>
+      `Falta andamio: recibió ${b.material.toFixed(0)} UR y la señal pedía ${b.pide.toFixed(0)}. Con el resto llegaba a ${lee(b.id,b.prop,b.conTodo)}.`)
+  ].filter(Boolean);
 }
 
 /* ====== src/game/runs.js ====== */
@@ -4987,6 +4995,7 @@ function lanzar(seco){
     s = nuevoSujeto("CULTIVO",0,true); s.origen="cultivo";
     s.cultivo = G.guia;
     s.chip = tiene("cultivos");
+    s.anota = quien("cultivos") ? quien("cultivos").nombre : "";
     s.cod = "CULTIVO de "+nomCorto(G.guia);
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
               s.reserva={...real.reserva}; s.fisico=real.fisico; s.cod+=" · "+real.cod; }
@@ -5126,8 +5135,8 @@ function decidir(k, id){
 function terminarCorrida(c){
   const s=c.s;
   if(c.tipo==="cultivo") recortarCultivo(s);
-  const log = s.log||[];
-  const res = c.contrato ? c.contrato.cl.map(x=>x.chk(s,log)) : [];
+  const res = c.contrato ? c.contrato.cl.map(x=>x.chk(s,s.log||[])) : [];
+  const log = s.log = compactar(s.log||[]);
   const ok = res.length ? res.every(r=>r[0]) : s.vivo;
   const act = Object.entries(c.partes).filter(([,d])=>d>0)
     .map(([k])=>CAT[k].n.split(" ")[0]).join("+");
@@ -5177,21 +5186,33 @@ function terminarCorrida(c){
   if(c.tipo==="real") { s.historia=[]; s.log=[]; }
 }
 
+/** A finished record keeps, per property, the crossings and the last change: the
+ *  steps in between are already in the history, and in the notebook. */
+function compactar(log){
+  const cambio = l => l.tipo==="rasgo" || l.tipo==="vis", ultimo={};
+  for(const l of log) if(cambio(l) && !(l.paso<0.2)) ultimo[l.id+"|"+l.prop]=l;
+  return log.filter(l=>!cambio(l) || l.cruza || ultimo[l.id+"|"+l.prop]===l);
+}
+
 /** Drop from a finished record what no screen reads: it is most of its weight. */
 function aligerar(s){
   const r2 = o => { for(const k in o) o[k]=Math.round(o[k]*100)/100; };
   const r1 = v => Math.round(v*10)/10;
   const hoy = s.historia[s.historia.length-1];
+  const medidas = buscadas(s, (s.pauta||{}).pieza);
   for(const h of s.historia){
     [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
     delete h.pico; delete h.medidas;
+    for(const k in h.etapa) h.etapa[k]=Math.round(h.etapa[k]*1000)/1000;
     /* Magnitudes are continuous, so a dose leaves a trace on nearly every one
        of the 54 slots. Prune the readings first: what is below half of what a
        clinic could measure is not a reading, and the detail behind it is not
        worth a line either. (This ran the other way round once, and every slot
        looked like it had moved, so nothing was ever dropped.) */
     const corte = h===hoy ? MEDIBLE/2 : MEDIBLE;   // a past day keeps what a clinic could read that day
-    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<corte) delete h.etapa[k];
+    // the notebook's own parts keep every reading: a written row never vanishes
+    for(const k of Object.keys(h.etapa))
+      if(Math.abs(h.etapa[k])<corte && !medidas.has(slotDe(k))) delete h.etapa[k];
     for(const [k,d] of Object.entries(h.detalle||{})){
       const mia = slotDe(k)===(s.pauta||{}).pieza;
       /* The treated part keeps its arithmetic for every day, because that is
@@ -5201,7 +5222,8 @@ function aligerar(s){
       if(!mia && (h!==hoy || (!h.etapa[k] && Math.abs(d.pide)<8))) delete h.detalle[k];
       else h.detalle[k] = {senal:r1(d.senal), pide:d.pide===undefined ? undefined : r1(d.pide),
         material:d.material===undefined ? undefined : r1(d.material), tope:d.tope||undefined,
-        porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
+        // stored only while the part is still on its way there
+        et:d.et===undefined || Math.abs(d.et-(h.etapa[k]||0))<0.1 ? undefined : r1(d.et), porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
   }
 }
@@ -6671,11 +6693,24 @@ const porDia = (s, lineas) => {
 const piezaVista = () => { const c=corridaVista();
   return c ? c.pieza : (G.historial[G.verHist]||{}).pieza || (G.sujeto||{}).cultivo; };
 
-/** The story first; every entry the engine wrote is one tap behind it. */
+/** The notebook: who measured, one row per cycle, and the physiologist's note. */
+const hojaRegistro = s => {
+  const fin=!corridaVista(), u=uDia(s);
+  const filas=bitacora(s, piezaVista(), fin, !!s.anota).map(e=>`<div class="rg r-${e.tipo}">
+    <div class="rg-d">${u}<b>${e.hasta>e.d?`${e.d}–${e.hasta}`:e.d}</b></div>
+    <div class="rg-l">${e.t.map(t=>`<div class="rg-i">${esc(t)}</div>`).join("")}</div></div>`).join("");
+  const nota = fin && veLimites() ? notaClinica(s, piezaVista()) : [];
+  const firma = quien("fisiologo");
+  return `<div class="leyenda" style="margin-top:0">Anota: ${s.anota?esc(s.anota):"vos"}.</div>${filas}
+    ${nota.length?`<div class="nota"><b>Nota de ${firma?esc(firma.nombre):"la fisióloga"}</b>
+      ${nota.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:""}`;
+};
+
+/** The notebook first; every entry the engine wrote is one tap behind it. */
 function tabRegistro(s){
   const f=formulaVista();
   return `<div class="card registro"><h3>Registro <span>${corridaVista()?"en curso":"completo"}</span></h3><div>
-    ${porDia(s, relato(s, piezaVista(), !corridaVista()))}
+    ${hojaRegistro(s)}
     <button class="gh" onclick="verTodo()">Ver cada detalle</button>
   </div></div>
   ${f?`<div class="card"><h3>Fórmula usada</h3><div>

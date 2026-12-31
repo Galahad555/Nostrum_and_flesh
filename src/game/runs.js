@@ -60,6 +60,7 @@ export function lanzar(seco){
     s = nuevoSujeto("CULTIVO",0,true); s.origen="cultivo";
     s.cultivo = G.guia;
     s.chip = tiene("cultivos");
+    s.anota = quien("cultivos") ? quien("cultivos").nombre : "";
     s.cod = "CULTIVO de "+nomCorto(G.guia);
     if(real){ s.sens=real.sens; s.nutricion=real.nutricion; s.fragil=real.fragil;
               s.reserva={...real.reserva}; s.fisico=real.fisico; s.cod+=" · "+real.cod; }
@@ -199,8 +200,8 @@ export function decidir(k, id){
 export function terminarCorrida(c){
   const s=c.s;
   if(c.tipo==="cultivo") recortarCultivo(s);
-  const log = s.log||[];
-  const res = c.contrato ? c.contrato.cl.map(x=>x.chk(s,log)) : [];
+  const res = c.contrato ? c.contrato.cl.map(x=>x.chk(s,s.log||[])) : [];
+  const log = s.log = compactar(s.log||[]);
   const ok = res.length ? res.every(r=>r[0]) : s.vivo;
   const act = Object.entries(c.partes).filter(([,d])=>d>0)
     .map(([k])=>CAT[k].n.split(" ")[0]).join("+");
@@ -250,21 +251,33 @@ export function terminarCorrida(c){
   if(c.tipo==="real") { s.historia=[]; s.log=[]; }
 }
 
+/** A finished record keeps, per property, the crossings and the last change: the
+ *  steps in between are already in the history, and in the notebook. */
+export function compactar(log){
+  const cambio = l => l.tipo==="rasgo" || l.tipo==="vis", ultimo={};
+  for(const l of log) if(cambio(l) && !(l.paso<0.2)) ultimo[l.id+"|"+l.prop]=l;
+  return log.filter(l=>!cambio(l) || l.cruza || ultimo[l.id+"|"+l.prop]===l);
+}
+
 /** Drop from a finished record what no screen reads: it is most of its weight. */
 export function aligerar(s){
   const r2 = o => { for(const k in o) o[k]=Math.round(o[k]*100)/100; };
   const r1 = v => Math.round(v*10)/10;
   const hoy = s.historia[s.historia.length-1];
+  const medidas = buscadas(s, (s.pauta||{}).pieza);
   for(const h of s.historia){
     [h.carga,h.dano,h.sumado,h.recuperado].forEach(r2);
     delete h.pico; delete h.medidas;
+    for(const k in h.etapa) h.etapa[k]=Math.round(h.etapa[k]*1000)/1000;
     /* Magnitudes are continuous, so a dose leaves a trace on nearly every one
        of the 54 slots. Prune the readings first: what is below half of what a
        clinic could measure is not a reading, and the detail behind it is not
        worth a line either. (This ran the other way round once, and every slot
        looked like it had moved, so nothing was ever dropped.) */
     const corte = h===hoy ? MEDIBLE/2 : MEDIBLE;   // a past day keeps what a clinic could read that day
-    for(const k of Object.keys(h.etapa)) if(Math.abs(h.etapa[k])<corte) delete h.etapa[k];
+    // the notebook's own parts keep every reading: a written row never vanishes
+    for(const k of Object.keys(h.etapa))
+      if(Math.abs(h.etapa[k])<corte && !medidas.has(slotDe(k))) delete h.etapa[k];
     for(const [k,d] of Object.entries(h.detalle||{})){
       const mia = slotDe(k)===(s.pauta||{}).pieza;
       /* The treated part keeps its arithmetic for every day, because that is
@@ -274,7 +287,8 @@ export function aligerar(s){
       if(!mia && (h!==hoy || (!h.etapa[k] && Math.abs(d.pide)<8))) delete h.detalle[k];
       else h.detalle[k] = {senal:r1(d.senal), pide:d.pide===undefined ? undefined : r1(d.pide),
         material:d.material===undefined ? undefined : r1(d.material), tope:d.tope||undefined,
-        porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
+        // stored only while the part is still on its way there
+        et:d.et===undefined || Math.abs(d.et-(h.etapa[k]||0))<0.1 ? undefined : r1(d.et), porSenal:d.porSenal, porAndamio:d.porAndamio, general:d.general, propia:d.propia, dur:d.dur};
     }
   }
 }

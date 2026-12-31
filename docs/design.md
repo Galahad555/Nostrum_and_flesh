@@ -634,3 +634,25 @@ shift, a shift takes days and tires them, and it pays out something visible.
   hiring after the 1st and firing before the next one would be free labour.
 - Left out on purpose: candidates to choose from, loyalty, requests, quitting,
   specialities, repeating shifts.
+
+## The Registro is a measurement notebook
+
+It is written, in the fiction, by whoever measured: the player, or the culture
+technician. It records what was seen each cycle. It does not explain or advise.
+
+- **One entry per cycle that changed**: the dose taken, the measurement with its
+  difference, and what can be seen or felt. Quiet cycles collapse into one row
+  ("3 a 29: sin cambios").
+- **Signs, not causes.** A pale growth front hints at too little blood; working
+  that out is the game. The technician also writes the share next to the size.
+- **The physiologist adds a note at the end** with the cause, in the sentences
+  the limits table already uses. Without her there is no note.
+- **Surprises are entered in the cycle they become readable**, not in a heap.
+- **What was written stays.** A later day only adds rows.
+
+**Growth takes time.** Each cycle a property covers `RITMO` (15%) of the distance
+to what that day's signal, material and ceilings allow, and closes the gap when
+it is under 0.1. Final results after 30 cycles stay practically the same; what
+changes is that there is something to measure for about twenty of them. A
+delivery date only counts steps of 0.2 or more: the tail of a settling body does
+not make a job late.

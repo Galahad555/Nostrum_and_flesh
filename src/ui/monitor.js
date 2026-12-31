@@ -106,11 +106,24 @@ const porDia = (s, lineas) => {
 const piezaVista = () => { const c=corridaVista();
   return c ? c.pieza : (G.historial[G.verHist]||{}).pieza || (G.sujeto||{}).cultivo; };
 
-/** The story first; every entry the engine wrote is one tap behind it. */
+/** The notebook: who measured, one row per cycle, and the physiologist's note. */
+const hojaRegistro = s => {
+  const fin=!corridaVista(), u=uDia(s);
+  const filas=bitacora(s, piezaVista(), fin, !!s.anota).map(e=>`<div class="rg r-${e.tipo}">
+    <div class="rg-d">${u}<b>${e.hasta>e.d?`${e.d}–${e.hasta}`:e.d}</b></div>
+    <div class="rg-l">${e.t.map(t=>`<div class="rg-i">${esc(t)}</div>`).join("")}</div></div>`).join("");
+  const nota = fin && veLimites() ? notaClinica(s, piezaVista()) : [];
+  const firma = quien("fisiologo");
+  return `<div class="leyenda" style="margin-top:0">Anota: ${s.anota?esc(s.anota):"vos"}.</div>${filas}
+    ${nota.length?`<div class="nota"><b>Nota de ${firma?esc(firma.nombre):"la fisióloga"}</b>
+      ${nota.map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:""}`;
+};
+
+/** The notebook first; every entry the engine wrote is one tap behind it. */
 export function tabRegistro(s){
   const f=formulaVista();
   return `<div class="card registro"><h3>Registro <span>${corridaVista()?"en curso":"completo"}</span></h3><div>
-    ${porDia(s, relato(s, piezaVista(), !corridaVista()))}
+    ${hojaRegistro(s)}
     <button class="gh" onclick="verTodo()">Ver cada detalle</button>
   </div></div>
   ${f?`<div class="card"><h3>Fórmula usada</h3><div>

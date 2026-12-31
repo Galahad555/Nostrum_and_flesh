@@ -36,3 +36,7 @@ export const PARTE_INICIAL=1.0;
 
 /** Signal wasted by an ungated trait turns into load on the named organ. */
 export const FUGA_CARGA=0.003;
+
+/** Share of the way to its destination that a property covers in one cycle:
+ *  the body does not redraw itself overnight. */
+export const RITMO = 0.15;

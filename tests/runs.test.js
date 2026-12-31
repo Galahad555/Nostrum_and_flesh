@@ -1,3 +1,4 @@
+import { RITMO } from '../src/engine/constants.js';
 /**
  * Runs in flight. The calendar now advances one day at a time with several
  * protocols going at once, so two things have to hold: a run that is stepped
@@ -10,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import { nuevoSujeto } from '../src/engine/subject.js';
 import { tratar } from '../src/engine/simulate.js';
-import { relato, balance, ajustar } from '../src/game/report.js';
+import { bitacora, balance, ajustar } from '../src/game/report.js';
 import { nombreSlot, SLOTS } from '../src/data/body.js';
 import { CAT } from '../src/data/reagents.js';
 import { CICLOS_DIA, DIAS_SECO } from '../src/game/calendar.js';
@@ -79,24 +80,41 @@ test('el cultivo entra entero en sus días de calendario', () => {
   assert.ok(dias + 1 <= DIAS_SECO, `el cultivo tardó ${dias + 1} días de calendario`);
 });
 
-test('the report tells the story in a few lines, about the part being treated', () => {
-  const plans = [PLAN_A, PLAN_B,
-    { ...PLAN_A, sel: 0, dias: [0, 2, 4, 6, 8, 10], dosis: 2.5 },
-    { ...PLAN_A, mix: { somatotropina: 2, testosterona: 1, colageno: 1 }, via: 'iv', sel: 0, dias: [0, 1, 2, 3, 4, 5] },
-    { ...PLAN_A, dosis: 0.05, dias: [0] }];
-  for (const plan of plans) {
-    const s = entero(plan);
-    const r = relato(s, plan.guia, true);
-    assert.ok(r.length <= 16, `${r.length} lines is a dump, not a story`);
-    assert.equal(r[0].tipo, 'inicio');
-    assert.ok(r.filter((l) => l.d === 0).length <= 4, 'day 0 is crowded');
-    assert.ok(r.filter((l) => l.tipo === 'colateral').length <= 1, 'side effects are one line');
-    const crisis = (s.log || []).filter((l) => l.tipo === 'crisis').length;
-    assert.equal(r.filter((l) => l.tipo === 'crisis').length, crisis, 'a crisis is never left out');
-    assert.equal(r.at(-1).tipo, s.vivo ? 'final' : r.at(-1).tipo);
-    const names = r.filter((l) => l.tipo === 'vis').every((l) => l.t.startsWith(nombreSlot(plan.guia)));
-    assert.ok(names, 'a change listed on its own has to be on the treated part');
+test('the notebook has one row per changing cycle, and quiet cycles collapse', () => {
+  const s = entero({ ...PLAN_A, sel: 0, dias: [0, 2, 4, 6] });
+  const b = bitacora(s, PLAN_A.guia, true);
+  assert.equal(b.at(-1).tipo, 'final');
+  const filas = b.filter((e) => e.tipo !== 'final');
+  // every cycle is covered exactly once
+  let dia = filas[0].d;
+  for (const e of filas) { assert.equal(e.d, dia, 'a cycle is missing or repeated'); dia = (e.hasta ?? e.d) + 1; }
+  assert.equal(dia - 1, s.historia.at(-1).dia);
+  assert.ok(filas.some((e) => e.tipo === 'quieto' && e.hasta > e.d), 'quiet cycles do not collapse');
+  assert.ok(filas.filter((e) => e.tipo === 'medida').length >= 8, 'growth should take many cycles');
+});
+
+test('a written row never changes when more cycles are run', () => {
+  const s = nuevoSujeto('T', 30, true);
+  const opc = { estado: { conc: {}, prot: {}, picoDia: {}, hora: 0 } };
+  let antes = [];
+  for (let d = 1; d <= 30; d++) {
+    opc.hasta = d;
+    tratar(s, PLAN_A.mix, PLAN_A.ph, PLAN_A.via, [0, 2, 4], PLAN_A.dosis, PLAN_A.guia, PLAN_A.sel, 30, opc);
+    const ahora = bitacora(s, PLAN_A.guia, false).map((e) => e.t.join(' '));
+    // only the last row may grow (a quiet stretch gets longer)
+    assert.deepEqual(ahora.slice(0, antes.length), antes, `cycle ${d} rewrote the past`);
+    antes = ahora;
   }
+});
+
+test('the body approaches its destination instead of jumping there', () => {
+  const s = nuevoSujeto('T', 30, true);
+  const opc = { estado: { conc: {}, prot: {}, picoDia: {}, hora: 0 }, hasta: 1 };
+  tratar(s, PLAN_A.mix, PLAN_A.ph, PLAN_A.via, [0], PLAN_A.dosis, PLAN_A.guia, PLAN_A.sel, 30, opc);
+  const movidas = Object.entries(s.etapa).filter(([k]) => Math.abs(s.detalle[k]?.et || 0) > 0.7);
+  assert.ok(movidas.length, 'the plan should move something');
+  for (const [k, e] of movidas)
+    assert.ok(Math.abs(e) <= Math.abs(s.detalle[k].et) * RITMO + 1e-9, `${k} jumped to ${e}`);
 });
 
 test('the physiologist is right: the adjusted formula reaches the next stage on that subject', () => {

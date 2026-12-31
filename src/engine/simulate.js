@@ -15,7 +15,7 @@ import { SLOTS, SLOT, PIEZA, PROPIEDADES, PROP, fraccion, tieneProp,
 import { VIAS } from '../data/routes.js';
 import { SINT_ORG, SINT_PROP, SINT_RX } from '../data/symptoms.js';
 import { CARGA_K, CARGA_EXP, RECUP_FIJA, RECUP_PROP, POT_MAX, POT_ESCALA,
-         MANTENER, MANT_EXP, REPARTO_MANT } from './constants.js';
+         MANTENER, MANT_EXP, REPARTO_MANT, RITMO } from './constants.js';
 import { componer } from './compound.js';
 import { reparto } from './distribution.js';
 
@@ -205,29 +205,34 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
             // the stage each thing would allow on its own, for the limits table
             porSenal:etapaDe(pide,sl.id,pr.k), porAndamio:etapaDe(dir*material,sl.id,pr.k),
             general:propia===undefined?undefined:general, propia, dur};
+          // `et` is where this cycle points; the body only gets part of the way
+          const ant = s.etapa[key]||0;
+          let va = ant+(et-ant)*RITMO;
+          if(Math.abs(et-va) < 0.1) va = et;
           if(falto && !s.deficit[key]){
             s.deficit[key]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,
               t:`${nombreSlot(sl.id)}: la señal supera al material disponible. `+
                 `El cuerpo lo saca de otro lado.`});
           }
-          if(tope && !s.topeAvisado[key]){
+          if(tope && va===et && !s.topeAvisado[key]){
             s.topeAvisado[key]=1;
             log.push({d:dia,tipo:"hallazgo", freno:sl.id,
               t:tope==="riego"
                 ? `${nombreSlot(sl.id)} no crece más: no le llega sangre suficiente. Subí la irrigación.`
                 : `${nombreSlot(sl.id)} no crece más: el hueso no acompaña. Subí la dureza.`});
           }
-          const ant = s.etapa[key]||0;
-          s.etapa[key]=et;
+          s.etapa[key]=va;
           // the state always moves; the log only speaks when the reading does,
           // and the story only when it crosses a whole magnitude
-          if(Math.abs(et-ant) >= 0.1 || (!et && ant)){
-            const vis = Math.abs(et) >= visibleDesde(sl.id, pr.k);
-            const cruza = Math.floor(Math.abs(et)) !== Math.floor(Math.abs(ant))
-              || Math.sign(et) !== Math.sign(ant);
-            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et, cruza,
-              t:`${nombreSlot(sl.id)}: ${nomProp(pr.k)} ${pct(pr.k,et)}.`+
+          const cambia = Math.floor(Math.abs(va)) !== Math.floor(Math.abs(ant)) || Math.sign(va) !== Math.sign(ant);
+          // the tail of a settling body is not news: the save stays light
+          if(Math.abs(va-ant) >= 0.2 || (cambia && va!==ant)){
+            const vis = Math.abs(va) >= visibleDesde(sl.id, pr.k);
+            const cruza = Math.floor(Math.abs(va)) !== Math.floor(Math.abs(ant))
+              || Math.sign(va) !== Math.sign(ant);
+            log.push({d:dia, tipo:vis?"vis":"rasgo", id:sl.id, prop:pr.k, et:Math.round(va*100)/100, cruza, paso:Math.round(Math.abs(va-ant)*100)/100,
+              t:`${nombreSlot(sl.id)}: ${nomProp(pr.k)} ${pct(pr.k,va)}.`+
                 `${vis?" Se nota a simple vista.":""}`});
           }
         }

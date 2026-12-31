@@ -112,7 +112,9 @@ export const CL = {
 
  plazo:(d)=>({tipo:"plazo", dias:d,
    txt:`Entregar antes del día ${d}`,
-   chk:(s,log)=>{const ok=(log||[]).filter(l=>l.tipo==="rasgo"||l.tipo==="vis");
+   chk:(s,log)=>{// a body keeps settling for a while: only a change still worth a ruler
+    // counts against the date (old saves carry no `paso`, and all count)
+    const ok=(log||[]).filter(l=>(l.tipo==="rasgo"||l.tipo==="vis") && !(l.paso<0.2));
      const ult=ok.length?ok[ok.length-1].d:0;
      return [ult<=d?1:0, `Último cambio el día ${ult} (tope ${d})`]}})
 };
