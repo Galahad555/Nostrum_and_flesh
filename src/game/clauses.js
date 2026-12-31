@@ -63,9 +63,11 @@ export const CL = {
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
    txt:`${e>0?"Subir":"Bajar"} ${firma(id,prop,e)} o más${promedio(id,prop,e)}`,
-   chk:s=>{const v=etC(s,id,prop);
-     return [(e>0 ? v>=e : v<=e) ? 1:0,
-       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e,s)})`]}}),
+   chk:s=>{const v=etC(s,id,prop), hay=lee(id,prop,v,s), pedido=lee(id,prop,e,s);
+     // judged on what the report prints: nobody fails at "6.6 cm, asked for 6.6 cm"
+     const ok = e>0 ? parseFloat(hay)>=parseFloat(pedido) : parseFloat(hay)<=parseFloat(pedido);
+     return [ok ? 1:0,
+       `${PROP[prop].n} ${nomPieza(id)}: ${hay} (pedían ${e>0?"al menos":"como mucho"} ${pedido})`]}}),
 
  exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
    txt:`No tocar ninguna otra parte del cuerpo`,

@@ -204,3 +204,16 @@ test('a silenced kind of decision stops halting the run', async () => {
   T.visto = { 'sin:colateral': 1 };
   assert.equal(detectar(s, T), null);
 });
+
+test('a clause never fails on a reading that prints the same as the ask', async () => {
+  const { CL } = await import('../src/game/clauses.js');
+  const s = nuevoSujeto('X', 30, true);
+  s.fisico.med.menique = 6.17;
+  s.etapa['menique:i|tamano'] = 0.98;             // a hair short, both print 6.5 or 6.6
+  const [ok, texto] = CL.minimo('menique:i', 'tamano', 1).chk(s, []);
+  const [, hay, pedian] = texto.match(/: ([\d.]+)\s*cm \(pedían al menos ([\d.]+)/);
+  assert.equal(hay, pedian, texto);
+  assert.ok(ok, texto);
+  s.etapa['menique:i|tamano'] = 0.5;
+  assert.ok(!CL.minimo('menique:i', 'tamano', 1).chk(s, [])[0]);
+});
