@@ -197,6 +197,20 @@ export function decidir(k, id){
   guardar(); pintarTodo();
 }
 
+/** Stopping by hand: what is done is kept, and the job is judged on it. */
+export function pedirSuspender(id){
+  const c = corridaDe(id); if(!c) return;
+  abrirHoja("Suspender la prueba", `<p style="margin:0 0 10px">Se corta acá, sin más tomas ni más cambios.
+    ${c.contrato?"El encargo se evalúa con lo logrado hasta hoy.":"Queda registrado lo logrado hasta hoy."}</p>
+    <button class="go" onclick="suspender(${JSON.stringify(id).replace(/"/g,"&quot;")})">Suspender ahora</button>`);
+}
+export function suspender(id){
+  const c = corridaDe(id); if(!c) return;
+  c.evento = null; c.suspendido = true;
+  c.s.log.push({d:ultimoDia(c), tipo:"decision", t:"Suspendido a mano."});
+  cerrarG(); terminarCorrida(c); guardar(); pintarTodo();
+}
+
 /** Close the books on one run. */
 export function terminarCorrida(c){
   const s=c.s;

@@ -169,6 +169,7 @@ export function renderInf(){
     </div></div>
     ${!cv&&G.tab==="reg"?dictamen():""}
     <div id="monitor"></div>
+    ${corridaVista()?`<button class="go cortar" onclick="pedirSuspender(corridaVista().id)">Suspender acá</button>`:""}
     <button class="gh copiar" onclick="copiarEnsayo(this)">Copiar todo el ensayo</button>`;
   pintar();
 }

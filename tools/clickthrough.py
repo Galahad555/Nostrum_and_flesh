@@ -488,6 +488,18 @@ def _(p):
     assert p.evaluate("!!G.corridas[0].evento"), "respondió también la otra"
 
 
+@check("una prueba en curso se puede suspender a mano")
+def _(p):
+    terminar(p)
+    p.evaluate("() => {" + LISTA + """ const s = nuevoCandidato('voluntario'); G.sujetos.push(s); G.sujetoSel = s.cod;
+      lanzar(false); avanzarDia(); avanzarDia(); verRun(G.corridas[0].id); ir('s-inf'); }""")
+    p.locator("#s-inf button.cortar").click(); p.wait_for_timeout(150)
+    p.locator("#sheet button.go", has_text="Suspender ahora").click(); p.wait_for_timeout(200)
+    assert p.evaluate("G.corridas.length === 0"), "la prueba siguió"
+    assert p.locator("#s-inf button.cortar").count() == 0, "quedó el botón en una prueba terminada"
+    assert p.locator("#s-inf .stamp").count() >= 0 and "registro" in p.inner_text("#s-inf").lower(), "no quedó el informe"
+
+
 @check("se puede seguir sin que vuelva a preguntar por otros cambios")
 def _(p):
     terminar(p)

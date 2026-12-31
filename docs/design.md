@@ -709,3 +709,9 @@ over, a decision waiting, the week's news) is a notification: a banner that
 goes away on its own, and the last few listed on the home screen. The mail
 badge counts what arrived since Correo was last opened, so nothing has to be
 tapped one by one.
+
+## Stopping by hand
+
+A running test has "Suspender acá" under its report, confirmed in a sheet. It
+keeps what was achieved and judges the job on it, the same as suspending from a
+decision.
