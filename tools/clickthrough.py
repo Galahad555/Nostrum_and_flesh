@@ -681,6 +681,16 @@ def _(p):
     assert alto <= 1, f"el inicio desliza {alto}px"
 
 
+@check("en Fuerza están todos los que la mueven, los que suben primero")
+def _(p):
+    p.evaluate("""() => { G.lab = nuevoLab(true); G.partes = Object.fromEntries(Object.keys(CAT).map(k=>[k,0]));
+      Object.assign(G, {guia:'antebrazo:d', buscar:'', tejido:null, fam:'fuerza', abierto:null});
+      ir('s-banco'); irPaso('mezcla'); }""")
+    nombres = p.locator("#estante .rx-n b").all_inner_texts()
+    assert "Testosterona" in nombres and "Adrenalina" in nombres, f"faltan en Fuerza: {nombres}"
+    assert nombres.index("Testosterona") < nombres.index("Toxina botulínica"), f"los que bajan van al final: {nombres}"
+
+
 @check("tocar un reactivo cuenta qué es, y el vademécum vuelve a donde estaba")
 def _(p):
     p.evaluate("verEje('indice:i', 'tamano')"); p.wait_for_timeout(100)

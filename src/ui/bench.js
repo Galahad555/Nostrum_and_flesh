@@ -42,11 +42,12 @@ export function pintarEstante(){
  * glass it has the stepper and a cross, because taking something out by
  * pressing `−` nine times is not a decision, it is a chore.
  */
-export function filaRx(claves, vaso){
+export function filaRx(claves, vaso, sec){
   if(!claves.length) return "";
-  return claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
+  // the same bottle can stand in two sections: each row opens on its own
+  return claves.map(k=>{const r=CAT[k], d=G.partes[k], cual=sec?sec+":"+k:k, ab=G.abierto===cual;
       return `<div class="rx ${d>0?'active':''}">
-        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
+        <div class="rx-n" onclick="G.abierto=G.abierto==='${cual}'?null:'${cual}';renderBanco()">
           <b>${r.n}</b><i>${ejesTxt(r)}</i></div>
         ${vaso
           ? `<div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
@@ -63,8 +64,17 @@ export function ejesTxt(r){
   return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${nomProp(p)}</span>`).join("");
 }
 
+/** Raisers first, then lowerers; each by what it gives the chosen part. */
+export function ordenar(claves, sec){
+  const props=EJES_DE[sec]; if(!props) return claves;
+  const da = k => { const [p,d,w]=CAT[k].ejes.find(([p])=>props.includes(p));
+    return {baja:d<0?1:0, cuanto:tieneProp(G.guia,p) ? Math.abs(rendimiento(k,G.guia,p)) : 0, pot:CAT[k].pot*w}; };
+  return [...claves].sort((a,b)=>{ const x=da(a), y=da(b);
+    return x.baja-y.baja || y.cuanto-x.cuanto || y.pot-x.pot; });
+}
+
 export function familia(mec,titulo,para){
-  const todos=enEstante().filter(k=>CAT[k].fam===mec);
+  const todos=ordenar(enEstante().filter(k=>enSeccion(k,mec)), mec);
   const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
   const usados=todos.filter(k=>G.partes[k]>0).length;
   if(!visibles.length && !usados) return "";
@@ -72,7 +82,7 @@ export function familia(mec,titulo,para){
   return `<div class="fam-h ${abierta?'on':''}" onclick="G.fam=G.fam==='${mec}'?null:'${mec}';pintarEstante()">
       <b>${titulo}</b><i>${para}</i>
       <span>${visibles.length}${usados?` · ${usados} en uso`:""}</span></div>
-    ${abierta?filaRx(visibles,false):""}`;
+    ${abierta?filaRx(visibles,false,mec):""}`;
 }
 
 export function fichaRx(k){

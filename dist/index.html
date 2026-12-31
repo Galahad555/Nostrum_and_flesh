@@ -1649,6 +1649,14 @@ const CAT = {
    nota:"Cápsula lenta: baja el pico y estira la liberación."}};
 
 /** Display order. Actives are grouped by the axis they move. */
+/** The properties each effect section of the shelf gathers. */
+const EJES_DE = {tamano:["tamano"], dureza:["dureza"], fuerza:["fuerza"],
+  nervio:["movilidad","sensibilidad"], riego:["irrigacion"]};
+
+/** Where a reagent stands on the shelf: every effect it has, or its role. */
+const enSeccion = (k, sec) => EJES_DE[sec]
+  ? (CAT[k].ejes||[]).some(([p])=>EJES_DE[sec].includes(p))
+  : CAT[k].fam===sec;
 const FAMILIAS = [
  ["tamano","Tamaño","Hacen crecer o achicar una pieza"],
  ["dureza","Dureza","Endurecen el hueso o lo dejan quebradizo"],
@@ -5971,11 +5979,12 @@ function pintarEstante(){
  * glass it has the stepper and a cross, because taking something out by
  * pressing `−` nine times is not a decision, it is a chore.
  */
-function filaRx(claves, vaso){
+function filaRx(claves, vaso, sec){
   if(!claves.length) return "";
-  return claves.map(k=>{const r=CAT[k], d=G.partes[k], ab=G.abierto===k;
+  // the same bottle can stand in two sections: each row opens on its own
+  return claves.map(k=>{const r=CAT[k], d=G.partes[k], cual=sec?sec+":"+k:k, ab=G.abierto===cual;
       return `<div class="rx ${d>0?'active':''}">
-        <div class="rx-n" onclick="G.abierto=G.abierto==='${k}'?null:'${k}';renderBanco()">
+        <div class="rx-n" onclick="G.abierto=G.abierto==='${cual}'?null:'${cual}';renderBanco()">
           <b>${r.n}</b><i>${ejesTxt(r)}</i></div>
         ${vaso
           ? `<div class="step"><button onclick="dosRx('${k}',-0.1)">−</button>
@@ -5991,8 +6000,17 @@ function ejesTxt(r){
   if(!r.ejes) return `<span class="mec">${r.mec==="vehiculo"?"vehículo":r.mec}</span>`;
   return r.ejes.map(([p,d])=>`<span class="mec ${d>0?'sube':'baja'}">${d>0?"↑":"↓"} ${nomProp(p)}</span>`).join("");
 }
+
+/** Raisers first, then lowerers; each by what it gives the chosen part. */
+function ordenar(claves, sec){
+  const props=EJES_DE[sec]; if(!props) return claves;
+  const da = k => { const [p,d,w]=CAT[k].ejes.find(([p])=>props.includes(p));
+    return {baja:d<0?1:0, cuanto:tieneProp(G.guia,p) ? Math.abs(rendimiento(k,G.guia,p)) : 0, pot:CAT[k].pot*w}; };
+  return [...claves].sort((a,b)=>{ const x=da(a), y=da(b);
+    return x.baja-y.baja || y.cuanto-x.cuanto || y.pot-x.pot; });
+}
 function familia(mec,titulo,para){
-  const todos=enEstante().filter(k=>CAT[k].fam===mec);
+  const todos=ordenar(enEstante().filter(k=>enSeccion(k,mec)), mec);
   const visibles=todos.filter(k=>pasaFiltro(k) && !(G.partes[k]>0));
   const usados=todos.filter(k=>G.partes[k]>0).length;
   if(!visibles.length && !usados) return "";
@@ -6000,7 +6018,7 @@ function familia(mec,titulo,para){
   return `<div class="fam-h ${abierta?'on':''}" onclick="G.fam=G.fam==='${mec}'?null:'${mec}';pintarEstante()">
       <b>${titulo}</b><i>${para}</i>
       <span>${visibles.length}${usados?` · ${usados} en uso`:""}</span></div>
-    ${abierta?filaRx(visibles,false):""}`;
+    ${abierta?filaRx(visibles,false,mec):""}`;
 }
 function fichaRx(k){
   const r=CAT[k];

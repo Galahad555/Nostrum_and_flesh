@@ -451,3 +451,12 @@ test('every reagent says what it is, in a sentence or two', async () => {
   assert.deepEqual(Object.keys(QUE_ES).sort(), Object.keys(CAT).sort());
   for (const [k, t] of Object.entries(QUE_ES)) assert.ok(t.length > 30 && t.length < 260, `${k}: ${t.length}`);
 });
+
+test('a reagent stands in every shelf section it moves', async () => {
+  const { CAT, FAMILIAS, enSeccion } = await import('../src/data/reagents.js');
+  const donde = (k) => FAMILIAS.map(([s]) => s).filter((s) => enSeccion(k, s));
+  assert.deepEqual(donde('testosterona'), ['tamano', 'fuerza']);
+  assert.deepEqual(donde('adrenalina'), ['fuerza', 'nervio']);
+  assert.deepEqual(donde('salina'), ['vehiculo']);
+  for (const k of Object.keys(CAT)) assert.ok(donde(k).length, `${k} is nowhere on the shelf`);
+});

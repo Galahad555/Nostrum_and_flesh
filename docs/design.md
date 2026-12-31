@@ -675,3 +675,12 @@ with the circulation pack, allopurinol (kidney) with the nerve pack,
 dexamethasone (nervous) and deferoxamine (heart, liver) later. The mid-run "add
 a protector" choice offers one that covers the organ in trouble, and is not
 offered when there is none.
+
+## The shelf is sorted by what you want to do
+
+A chemist looks for "something that adds strength", not for where a bottle was
+filed. The effect sections are read off `ejes`, so a reagent stands in every
+section it moves (testosterone under size and under strength). Inside a section
+the ones that raise come first and the ones that lower after, each group ordered
+by how much it gives the chosen part. Scaffolds, enhancers, protectors and
+vehicles keep their own sections.

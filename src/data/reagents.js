@@ -236,6 +236,15 @@ export const CAT = {
    nota:"Cápsula lenta: baja el pico y estira la liberación."}};
 
 /** Display order. Actives are grouped by the axis they move. */
+/** The properties each effect section of the shelf gathers. */
+export const EJES_DE = {tamano:["tamano"], dureza:["dureza"], fuerza:["fuerza"],
+  nervio:["movilidad","sensibilidad"], riego:["irrigacion"]};
+
+/** Where a reagent stands on the shelf: every effect it has, or its role. */
+export const enSeccion = (k, sec) => EJES_DE[sec]
+  ? (CAT[k].ejes||[]).some(([p])=>EJES_DE[sec].includes(p))
+  : CAT[k].fam===sec;
+
 export const FAMILIAS = [
  ["tamano","Tamaño","Hacen crecer o achicar una pieza"],
  ["dureza","Dureza","Endurecen el hueso o lo dejan quebradizo"],
