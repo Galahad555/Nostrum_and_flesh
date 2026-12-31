@@ -344,6 +344,21 @@ def _(p):
         assert p.locator("#s-ofi .card").count(), f"la pestaña {i} quedó vacía"
 
 
+@check("el informe se copia entero, y si no se puede muestra el texto")
+def _(p):
+    terminar(p)
+    p.evaluate("() => { abrirHist(G.historial.length-1); window.__c=''; navigator.clipboard.writeText = t => { window.__c=t; return Promise.resolve(); }; }")
+    p.locator("#s-inf button.copiar").click(); p.wait_for_timeout(150)
+    t = p.evaluate("window.__c")
+    for parte in ("== Encargo", "== Mezcla y pauta", "== Registro", "== Medidas", "== Datos técnicos", " DP "):
+        assert parte in t, f"al texto copiado le falta {parte}"
+    assert "undefined" not in t.split("== Datos técnicos")[0] and "[object" not in t, "texto con basura"
+    p.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }")
+    p.locator("#s-inf button.copiar").click(); p.wait_for_timeout(150)
+    assert "== Registro" in p.locator("#sh-b textarea").input_value(), "sin portapapeles no muestra el texto"
+    p.evaluate("cerrarG()")
+
+
 @check("el tablero ofrece trabajos del nivel del laboratorio y sube con el prestigio")
 def _(p):
     p.evaluate("() => { G.activo=null; G.usados=[]; G.ofertas=[]; G.prestigio=0; reponerOfertas(); ir('s-exp'); }")

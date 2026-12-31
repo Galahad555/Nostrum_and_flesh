@@ -684,3 +684,12 @@ section it moves (testosterone under size and under strength). Inside a section
 the ones that raise come first and the ones that lower after, each group ordered
 by how much it gives the chosen part. Scaffolds, enhancers, protectors and
 vehicles keep their own sections.
+
+## Copying a whole test
+
+A button under every report, "Copiar todo el ensayo", puts the job, the mix
+and schedule, the notebook, measurements, limits, organ loads, every log line
+and the lab's standing on the clipboard as plain text. It is for reporting
+problems. It ends with the raw state as JSON, the one place internal units
+leave the game. Where the page may not write the clipboard, the text is shown
+selected in a sheet.

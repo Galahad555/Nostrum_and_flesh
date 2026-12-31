@@ -168,7 +168,8 @@ export function renderInf(){
       </div>
     </div></div>
     ${!cv&&G.tab==="reg"?dictamen():""}
-    <div id="monitor"></div>`;
+    <div id="monitor"></div>
+    <button class="gh copiar" onclick="copiarEnsayo(this)">Copiar todo el ensayo</button>`;
   pintar();
 }
 /** Every test in flight, one tap away from the one being read. */

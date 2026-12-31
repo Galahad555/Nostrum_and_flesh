@@ -39,6 +39,7 @@ export const ORDER = [
   'src/game/contracts.js',
   'src/game/events.js',
   'src/ui/common.js',
+  'src/ui/copiar.js',
   'src/ui/atras.js',
   'src/game/calendar.js',
   'src/game/mail.js',
@@ -68,7 +69,7 @@ export const ORDER = [
 export function stripModuleSyntax(source) {
   return source
     .replace(/^\s*import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
-    .replace(/^\s*export\s+(const|let|function|class)\s/gm, '$1 ')
+    .replace(/^\s*export\s+(const|let|function|class|async function)\s/gm, '$1 ')
     .replace(/^\s*export\s*\{[^}]*\};?\s*$/gm, '')
     .trim();
 }
