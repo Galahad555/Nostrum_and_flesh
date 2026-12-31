@@ -110,18 +110,18 @@ export function reclamar(k, bando){
   if(h.abre.plantel) lab().plantel += h.abre.plantel;
   if(h.abre.caja) ingresar(h.abre.caja, "Aporte · "+h.n);
   if(h.abre.helix) lab().helix = bando;
-  for(const [de,asunto,texto] of ESCENAS[h.k]) avisar(asunto, firmar(texto), "bueno", de);
+  for(const [de,asunto,texto] of ESCENAS[h.k]) escribir(asunto, firmar(texto), "bueno", de);
   if(h.abre.final) terminar(G.expediente<15 && lab().muertes<=2 ? "limpio" : "red");
   else if(hitosDe(lab().tier).every(x=>lab().hitos.includes(x.k))){
     lab().tier++;
     const [de,asunto,cuerpo] = ACTOS[lab().tier];
-    avisar(asunto, cuerpo, "bueno", de);
+    escribir(asunto, cuerpo, "bueno", de);
   }
   return true;
 }
 function terminar(cual){
   lab().final = cual;
-  avisar(FINALES[cual][0], FINALES[cual][1], cual==="sotano"?"malo":"bueno", "Operaciones");
+  escribir(FINALES[cual][0], FINALES[cual][1], cual==="sotano"?"malo":"bueno", "Operaciones");
 }
 
 /* ---------- lo que el laboratorio hace ---------- */
@@ -163,13 +163,13 @@ export function diaDeCampana(){
   if(!l.avisada){
     l.avisada = true;
     const [de,asunto,texto] = AVISO_INSPECCION;
-    avisar(asunto, texto, "malo", de);
+    escribir(asunto, texto, "malo", de);
     return;
   }
   const grave = G.expediente>=70, monto = grave ? MULTA.critica : MULTA.alta;
   gastar(monto, "Multa de la inspección");
   if(grave) subirPrestigio(-5);
-  avisar("Inspección", `Multa de ${fmt(monto)}.${grave?" Y algunos clientes ya se enteraron.":""}`,
+  escribir("Inspección", `Multa de ${fmt(monto)}.${grave?" Y algunos clientes ya se enteraron.":""}`,
     "malo", "Inspector Dana Keller");
 }
 /** The raid: the lab goes back to a basement. */
@@ -201,7 +201,7 @@ export function avisarGuion(paso){
   const [asunto, texto] = PRIMER_ENCARGO[paso];
   const l = lab();
   if(paso==="cierre"){ if(l.guionCerrado) return; l.guionCerrado = 1; }
-  avisar(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
+  escribir(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
 }
 
 /** The week's news. Each one lands on a Monday and does one thing to the lab. */
@@ -214,7 +214,7 @@ const NOVEDADES = [
      l.faltan[k]=l.semanas+2; return `Es ${CAT[k].n}.`; }, hay:()=>cortables().length>0},
   {asunto:"Helix pide datos", texto:"Helix ofrece pagar por los datos de tus cultivos. Es poca plata, pero entra sin hacer nada.",
    efecto:()=>ingresar(40000,"Datos vendidos a Helix"), hay:()=>lab().cultivos>0},
-  {asunto:"Semana tranquila", texto:"No hay nada que reportar.", efecto:()=>{}}
+  {asunto:"Semana tranquila", texto:"No hay nada que reportar.", efecto:()=>{}, muda:true}
 ];
 /** Called once per calendar day; acts only on Mondays, and only in the campaign. */
 export function semanaNueva(){
@@ -226,7 +226,7 @@ export function semanaNueva(){
   const posibles = NOVEDADES.filter(x=>!x.hay||x.hay());
   const n = posibles[Math.floor(Math.random()*posibles.length)];
   const extra = n.efecto(l);
-  avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso", "Operaciones");
+  if(!n.muda) avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso");
 }
 /** A reagent that the supplier has cut off, until its week comes back. */
 export const faltaReactivo = k => { const l=lab(); return !!(l && l.faltan && l.faltan[k]>l.semanas); };

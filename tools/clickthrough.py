@@ -128,6 +128,17 @@ def _(p):
     p.evaluate("() => { G.lab = nuevoLab(true); guardar(); }")
 
 
+@check("los avisos automáticos no llenan el correo, y abrirlo limpia el contador")
+def _(p):
+    p.evaluate("() => { avisar('Pago acreditado','Entraron $1.','bueno'); escribir('Carta','Hola.','aviso','Ray'); ir('s-inicio'); }")
+    assert p.evaluate("!G.correo.some(m => m.asunto === 'Pago acreditado') && sinLeer() >= 1"), "se fue al correo"
+    assert "pago acreditado" in p.inner_text("#s-inicio").lower(), "no quedó en avisos"
+    p.locator("#avisos button").first.click()
+    p.evaluate("ir('s-correo')"); p.evaluate("ir('s-inicio')")
+    assert p.evaluate("sinLeer()") == 0, "el contador no se limpió"
+    p.evaluate("() => { G.correo = G.correo.filter(m => m.asunto !== 'Carta'); document.getElementById('avisos').innerHTML=''; }")
+
+
 @check("el primer correo trae el alta y la transferencia")
 def _(p):
     abrir(p, "s-correo")
@@ -178,8 +189,8 @@ def _(p):
     p.locator("#s-pruebas .hist").first.click(); p.wait_for_timeout(120)
     p.click("nav#dock .atras"); p.wait_for_timeout(80)
     assert p.locator("#s-pruebas .hist.nueva").count() == 1, "abrirla no la marcó como vista"
-    abrir(p, "s-correo")
-    assert "cultivo terminado" in p.inner_text("#s-correo").lower(), "no avisó el fin"
+    p.evaluate("ir('s-inicio')")
+    assert "cultivo terminado" in p.inner_text("#s-inicio").lower(), "no avisó el fin"
 
 
 @check("el informe de un cultivo dice qué es y no muestra lo que no tiene")

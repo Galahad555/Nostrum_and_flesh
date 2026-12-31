@@ -886,6 +886,12 @@ table.alcance td i{font-style:normal;color:var(--dim);margin-left:5px}
 .det .que{margin:0 0 6px;font-size:12.5px;line-height:1.35}
 
 textarea.copia{width:100%;box-sizing:border-box;font:11px/1.4 monospace;padding:6px}
+
+#avisos{position:fixed;top:4px;left:0;right:0;z-index:60;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.aviso-emergente{pointer-events:auto;width:min(94%,400px);text-align:left;background:#f7f4e8;color:#23283a;border:2px solid #1d2f55;box-shadow:3px 3px 0 rgba(0,0,0,.3);padding:6px 9px;font:inherit;font-size:12px;border-left:8px solid #254579}
+.aviso-emergente b{display:block}
+.aviso-emergente.t-bueno{border-left-color:#2e7d4f}
+.aviso-emergente.t-malo{border-left-color:#b3261e}
 </style>
 </head>
 <body>
@@ -2899,18 +2905,18 @@ function reclamar(k, bando){
   if(h.abre.plantel) lab().plantel += h.abre.plantel;
   if(h.abre.caja) ingresar(h.abre.caja, "Aporte · "+h.n);
   if(h.abre.helix) lab().helix = bando;
-  for(const [de,asunto,texto] of ESCENAS[h.k]) avisar(asunto, firmar(texto), "bueno", de);
+  for(const [de,asunto,texto] of ESCENAS[h.k]) escribir(asunto, firmar(texto), "bueno", de);
   if(h.abre.final) terminar(G.expediente<15 && lab().muertes<=2 ? "limpio" : "red");
   else if(hitosDe(lab().tier).every(x=>lab().hitos.includes(x.k))){
     lab().tier++;
     const [de,asunto,cuerpo] = ACTOS[lab().tier];
-    avisar(asunto, cuerpo, "bueno", de);
+    escribir(asunto, cuerpo, "bueno", de);
   }
   return true;
 }
 function terminar(cual){
   lab().final = cual;
-  avisar(FINALES[cual][0], FINALES[cual][1], cual==="sotano"?"malo":"bueno", "Operaciones");
+  escribir(FINALES[cual][0], FINALES[cual][1], cual==="sotano"?"malo":"bueno", "Operaciones");
 }
 
 /* ---------- lo que el laboratorio hace ---------- */
@@ -2952,13 +2958,13 @@ function diaDeCampana(){
   if(!l.avisada){
     l.avisada = true;
     const [de,asunto,texto] = AVISO_INSPECCION;
-    avisar(asunto, texto, "malo", de);
+    escribir(asunto, texto, "malo", de);
     return;
   }
   const grave = G.expediente>=70, monto = grave ? MULTA.critica : MULTA.alta;
   gastar(monto, "Multa de la inspección");
   if(grave) subirPrestigio(-5);
-  avisar("Inspección", `Multa de ${fmt(monto)}.${grave?" Y algunos clientes ya se enteraron.":""}`,
+  escribir("Inspección", `Multa de ${fmt(monto)}.${grave?" Y algunos clientes ya se enteraron.":""}`,
     "malo", "Inspector Dana Keller");
 }
 /** The raid: the lab goes back to a basement. */
@@ -2990,7 +2996,7 @@ function avisarGuion(paso){
   const [asunto, texto] = PRIMER_ENCARGO[paso];
   const l = lab();
   if(paso==="cierre"){ if(l.guionCerrado) return; l.guionCerrado = 1; }
-  avisar(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
+  escribir(asunto, firmar(texto), "bueno", PRIMER_ENCARGO.de);
 }
 
 /** The week's news. Each one lands on a Monday and does one thing to the lab. */
@@ -3003,7 +3009,7 @@ const NOVEDADES = [
      l.faltan[k]=l.semanas+2; return `Es ${CAT[k].n}.`; }, hay:()=>cortables().length>0},
   {asunto:"Helix pide datos", texto:"Helix ofrece pagar por los datos de tus cultivos. Es poca plata, pero entra sin hacer nada.",
    efecto:()=>ingresar(40000,"Datos vendidos a Helix"), hay:()=>lab().cultivos>0},
-  {asunto:"Semana tranquila", texto:"No hay nada que reportar.", efecto:()=>{}}
+  {asunto:"Semana tranquila", texto:"No hay nada que reportar.", efecto:()=>{}, muda:true}
 ];
 /** Called once per calendar day; acts only on Mondays, and only in the campaign. */
 function semanaNueva(){
@@ -3015,7 +3021,7 @@ function semanaNueva(){
   const posibles = NOVEDADES.filter(x=>!x.hay||x.hay());
   const n = posibles[Math.floor(Math.random()*posibles.length)];
   const extra = n.efecto(l);
-  avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso", "Operaciones");
+  if(!n.muda) avisar(n.asunto, n.texto+(extra?" "+extra:""), "aviso");
 }
 /** A reagent that the supplier has cut off, until its week comes back. */
 const faltaReactivo = k => { const l=lab(); return !!(l && l.faltan && l.faltan[k]>l.semanas); };
@@ -4128,6 +4134,19 @@ const solapas = (lista, actual, accion, cols) =>
   `<div class="rowtab" style="grid-template-columns:${cols?`repeat(${cols},1fr)`:`repeat(${lista.length},auto)`}">${
     lista.map(([k,n])=>`<button class="tb ${actual===k?"on":""}" onclick="${accion.replace("$k",k)}">${n}</button>`).join("")}</div>`;
 
+/** Banners across the top of the handset; a tap or a few seconds clears one. */
+function mostrarAviso(n){
+  let caja=document.getElementById("avisos");
+  if(!caja){ caja=document.createElement("div"); caja.id="avisos"; document.body.appendChild(caja); }
+  const d=document.createElement("button");
+  d.className="aviso-emergente t-"+n.tono;
+  d.innerHTML=`<b>${esc(n.asunto)}</b><span>${esc(n.cuerpo)}</span>`;
+  d.onclick=()=>d.remove();
+  caja.appendChild(d);
+  while(caja.children.length>3) caja.firstChild.remove();
+  setTimeout(()=>d.remove(), 4000);
+}
+
 /* ====== src/ui/copiar.js ====== */
 /**
  * The whole test as plain text on the clipboard: the job, the mix and its
@@ -4314,8 +4333,8 @@ function diasEntre(f1,f2){
  * The company handset's two services: a mail drop and a transfer ledger.
  *
  * The device has no signal and no messaging. Everything that reaches the
- * player — the welcome, the money, a result, an inspection — arrives as mail,
- * which is also where the fiction lives: an outfit that does not exist on
+ * player — the welcome, the money, a result, an inspection — is either a
+ * notification or, when a person wrote it, mail, which is also where the fiction lives: an outfit that does not exist on
  * paper hands you a terminal and tells you to work from home.
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
@@ -4324,8 +4343,19 @@ function diasEntre(f1,f2){
 
 let proximoMsg = 1;
 const seguirMsgs = () => { proximoMsg = Math.max(0,...G.correo.map(m=>m.id))+1; };
-const sinLeer = () => G.correo.filter(m=>!m.leido).length;
-function avisar(asunto, cuerpo, tono, de){
+
+// what arrived since the tray was last looked at: opening it is enough
+const sinLeer = () => G.correo.filter(m=>!m.leido && m.id>(G.correoVisto||0)).length;
+
+/** A notification from the handset itself: it shows, then gets out of the way. */
+function avisar(asunto, cuerpo, tono){
+  const n={asunto, cuerpo, tono:tono||"aviso", fecha:fCorta(G.fecha)};
+  G.avisos=[n, ...(G.avisos||[])].slice(0,8);
+  if(typeof document!=="undefined") mostrarAviso(n);
+}
+
+/** Mail: somebody wrote this, and it matters enough to keep. */
+function escribir(asunto, cuerpo, tono, de){
   G.correo.unshift({id:proximoMsg++, de:de||"Operaciones", asunto, cuerpo,
                     fecha:fCorta(G.fecha), leido:false, tono:tono||"aviso"});
   if(G.correo.length>60) G.correo.length=60;
@@ -4347,7 +4377,7 @@ function cobrarMes(){
   gastar(g, `Alquiler y sueldos de ${MES[(G.fecha.m+10)%12]}`);
   G.plantel.forEach(e=>{ e.adelanto=0; e.trabajo=0; });
   if(G.caja < 0)
-    avisar("Caja en rojo",
+    escribir("Caja en rojo",
       `El mes cerró en ${fmt(G.caja)}. Operaciones cubre el descubierto por ahora, pero no indefinidamente.`,
       "malo");
 }
@@ -4355,7 +4385,7 @@ function cobrarMes(){
 /** The first thing the player ever sees. */
 function primerCorreo(){
   ingresar(SEMILLA, "Transferencia de alta · Operaciones");
-  avisar("Bienvenido. Leé esto una sola vez.",
+  escribir("Bienvenido. Leé esto una sola vez.",
 `Este aparato es de la empresa. No tiene señal, no tiene mensajería y no tiene tu nombre en ningún lado: es una terminal de datos y nada más. Si lo perdés, avisá y lo quemamos.
 
 Trabajás desde tu casa. No vengas al laboratorio, no preguntes dónde queda y no se lo nombres a nadie. Todo lo que necesitás está acá adentro: los encargos te llegan por Casos, la mesa de trabajo es la que usás para formular, y los sujetos los conseguís vos.
@@ -4721,7 +4751,7 @@ function empacar(){
     vence:G.vence, avisoVence:G.avisoVence||0,
     historial:G.historial.map(h=>({...h, contrato:plano(h.contrato)})),
     candidatos:G.candidatos, sujetos:G.sujetos, sujetoSel:G.sujetoSel,
-    correo:G.correo, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
+    correo:G.correo, correoVisto:G.correoVisto, avisos:G.avisos, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
     arrancado:1, campana:G.campana, lab:G.lab, intro:G.intro,
     corridas:G.corridas.map(c=>({...c, contrato:plano(c.contrato)})),
     mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
@@ -4774,7 +4804,7 @@ function desempacar(texto){
     ofertas:(d.ofertas||[]).map(revivir).filter(Boolean),
     historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[],
     sujetoSel:d.sujetoSel||null,
-    correo:d.correo||[], movs:d.movs||[],
+    correo:d.correo||[], correoVisto:d.correoVisto||0, avisos:d.avisos||[], movs:d.movs||[],
     bancadas:d.bancadas||2, camillas:d.camillas||1,
     corridas:d.corridas||[], arrancado:!!d.arrancado, campana:d.campana||null,
     // a save from before the campaign keeps everything it could already do
@@ -4821,7 +4851,7 @@ function borrarPartida(seguro){
 
 const G = {
   fecha:{d:4,m:3,a:2030}, caja:0, hechos:0,
-  app:"s-inicio", correo:[], movs:[],
+  app:"s-inicio", correo:[], correoVisto:0, avisos:[], movs:[],
   corridas:[], verCorrida:null, verHist:null, recien:null, ultimoFin:null,
   bancadas:2, camillas:1,
   prestigio:0, expediente:0,
@@ -5412,7 +5442,7 @@ function terminarCorrida(c){
       && !c.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;
     subirExpediente(visibles*3 + (s.vivo?0:12));
     G.historial[G.historial.length-1].limpio = visibles===0;
-    if(!s.vivo) avisar("Un sujeto no sobrevivió",
+    if(!s.vivo) escribir("Un sujeto no sobrevivió",
       `${nombreSujeto(s.cod)} (${s.cod}) murió durante el protocolo. Queda un expediente abierto.`, "malo");
     desgastar(s);
     anotarSujeto(s);
@@ -5751,6 +5781,8 @@ function renderInicio(){
       ${G.corridas.map(filaCorrida).join("")}</div></div>`
     :carta?`<button class="carta" onclick="ir('s-correo')"><b>${esc(carta.de)}</b>
       <span>${esc(carta.cuerpo)}</span></button>`:""}
+    ${!G.sandbox&&(G.avisos||[]).length?`<div class="card avisos"><h3>Avisos</h3><div>
+      ${G.avisos.slice(0,4).map(n=>kv(`${n.fecha.slice(0,5)} · ${esc(n.asunto)}`, "")+leyenda(esc(n.cuerpo))).join("")}</div></div>`:""}
   </div>`;
   pintarBarra();
 }
@@ -5783,6 +5815,7 @@ function pintarBarra(){
 
 /* ---------- correo ---------- */
 function renderCorreo(){
+  G.correoVisto=Math.max(G.correoVisto||0, ...G.correo.map(m=>m.id));
   $("#s-correo").innerHTML = G.correo.length ? G.correo.map(m=>`
     <div class="card msg ${m.leido?"":"nuevo"} t-${m.tono}" onclick="abrirMsg(${m.id})">
       <h3>${esc(m.asunto)} <span>${m.fecha}</span></h3><div>

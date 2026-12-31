@@ -699,3 +699,13 @@ selected in a sheet.
 A systemic dose touches many parts, and each one that starts to show, or stops
 growing, halted the run for a day. Those two decisions offer "carry on and do
 not tell me again" for that run. Crises, organ load and pain always stop it.
+
+## Mail is from people; everything else is a notification
+
+Correo only carries what someone writes to you and that matters: the welcome,
+story messages, the inspector, a death, the books in the red, an ending.
+Everything the software itself has to say (accepted, paid, finished, a shift
+over, a decision waiting, the week's news) is a notification: a banner that
+goes away on its own, and the last few listed on the home screen. The mail
+badge counts what arrived since Correo was last opened, so nothing has to be
+tapped one by one.

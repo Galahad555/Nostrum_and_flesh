@@ -17,6 +17,7 @@ import { CAT } from '../src/data/reagents.js';
 let correo = [];
 Object.assign(globalThis, {
   avisar: (asunto) => correo.push(asunto),
+  escribir: (asunto) => correo.push(asunto),
   gastar: n => { G.caja -= n; }, ingresar: n => { G.caja += n; },
   subirPrestigio: n => { G.prestigio += n; },
   subirExpediente: n => { G.expediente = Math.max(0, Math.min(100, G.expediente + n)); },

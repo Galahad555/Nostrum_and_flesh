@@ -227,7 +227,7 @@ export function terminarCorrida(c){
       && !c.pedido.some(p=>p[0]===d.id&&p[1]===d.prop)).length;
     subirExpediente(visibles*3 + (s.vivo?0:12));
     G.historial[G.historial.length-1].limpio = visibles===0;
-    if(!s.vivo) avisar("Un sujeto no sobrevivió",
+    if(!s.vivo) escribir("Un sujeto no sobrevivió",
       `${nombreSujeto(s.cod)} (${s.cod}) murió durante el protocolo. Queda un expediente abierto.`, "malo");
     desgastar(s);
     anotarSujeto(s);

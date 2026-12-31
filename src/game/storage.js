@@ -21,7 +21,7 @@ function empacar(){
     vence:G.vence, avisoVence:G.avisoVence||0,
     historial:G.historial.map(h=>({...h, contrato:plano(h.contrato)})),
     candidatos:G.candidatos, sujetos:G.sujetos, sujetoSel:G.sujetoSel,
-    correo:G.correo, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
+    correo:G.correo, correoVisto:G.correoVisto, avisos:G.avisos, movs:G.movs, bancadas:G.bancadas, camillas:G.camillas,
     arrancado:1, campana:G.campana, lab:G.lab, intro:G.intro,
     corridas:G.corridas.map(c=>({...c, contrato:plano(c.contrato)})),
     mezcla:{partes:G.partes, ph:G.ph, via:G.via, guia:G.guia,
@@ -74,7 +74,7 @@ function desempacar(texto){
     ofertas:(d.ofertas||[]).map(revivir).filter(Boolean),
     historial:d.historial||[],candidatos:d.candidatos||[],sujetos:d.sujetos||[],
     sujetoSel:d.sujetoSel||null,
-    correo:d.correo||[], movs:d.movs||[],
+    correo:d.correo||[], correoVisto:d.correoVisto||0, avisos:d.avisos||[], movs:d.movs||[],
     bancadas:d.bancadas||2, camillas:d.camillas||1,
     corridas:d.corridas||[], arrancado:!!d.arrancado, campana:d.campana||null,
     // a save from before the campaign keeps everything it could already do

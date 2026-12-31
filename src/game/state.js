@@ -7,7 +7,7 @@
 
 const G = {
   fecha:{d:4,m:3,a:2030}, caja:0, hechos:0,
-  app:"s-inicio", correo:[], movs:[],
+  app:"s-inicio", correo:[], correoVisto:0, avisos:[], movs:[],
   corridas:[], verCorrida:null, verHist:null, recien:null, ultimoFin:null,
   bancadas:2, camillas:1,
   prestigio:0, expediente:0,

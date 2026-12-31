@@ -73,3 +73,16 @@ export const leyenda = (txt, mal) => `<div class="leyenda${mal?" mal":""}">${txt
 export const solapas = (lista, actual, accion, cols) =>
   `<div class="rowtab" style="grid-template-columns:${cols?`repeat(${cols},1fr)`:`repeat(${lista.length},auto)`}">${
     lista.map(([k,n])=>`<button class="tb ${actual===k?"on":""}" onclick="${accion.replace("$k",k)}">${n}</button>`).join("")}</div>`;
+
+/** Banners across the top of the handset; a tap or a few seconds clears one. */
+export function mostrarAviso(n){
+  let caja=document.getElementById("avisos");
+  if(!caja){ caja=document.createElement("div"); caja.id="avisos"; document.body.appendChild(caja); }
+  const d=document.createElement("button");
+  d.className="aviso-emergente t-"+n.tono;
+  d.innerHTML=`<b>${esc(n.asunto)}</b><span>${esc(n.cuerpo)}</span>`;
+  d.onclick=()=>d.remove();
+  caja.appendChild(d);
+  while(caja.children.length>3) caja.firstChild.remove();
+  setTimeout(()=>d.remove(), 4000);
+}

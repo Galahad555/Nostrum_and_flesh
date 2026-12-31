@@ -78,6 +78,8 @@ export function renderInicio(){
       ${G.corridas.map(filaCorrida).join("")}</div></div>`
     :carta?`<button class="carta" onclick="ir('s-correo')"><b>${esc(carta.de)}</b>
       <span>${esc(carta.cuerpo)}</span></button>`:""}
+    ${!G.sandbox&&(G.avisos||[]).length?`<div class="card avisos"><h3>Avisos</h3><div>
+      ${G.avisos.slice(0,4).map(n=>kv(`${n.fecha.slice(0,5)} · ${esc(n.asunto)}`, "")+leyenda(esc(n.cuerpo))).join("")}</div></div>`:""}
   </div>`;
   pintarBarra();
 }
@@ -111,6 +113,7 @@ export function pintarBarra(){
 
 /* ---------- correo ---------- */
 export function renderCorreo(){
+  G.correoVisto=Math.max(G.correoVisto||0, ...G.correo.map(m=>m.id));
   $("#s-correo").innerHTML = G.correo.length ? G.correo.map(m=>`
     <div class="card msg ${m.leido?"":"nuevo"} t-${m.tono}" onclick="abrirMsg(${m.id})">
       <h3>${esc(m.asunto)} <span>${m.fecha}</span></h3><div>
