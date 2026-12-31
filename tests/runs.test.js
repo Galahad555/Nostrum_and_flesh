@@ -171,3 +171,25 @@ test('a protector lowers the load of the organs it covers and no other', () => {
   assert.deepEqual(Object.keys(dia({ nacetilcisteina: 2 })), ['higado', 'rinon']);
   for (const [k, r] of Object.entries(CAT)) if (r.mec === 'protector') assert.ok(r.cubre?.length, `${k} covers nothing`);
 });
+
+test('a clause result quotes the centimetres of the body on the table', async () => {
+  const { CL } = await import('../src/game/clauses.js');
+  const s = nuevoSujeto('X', 30, true);
+  s.fisico.med.menique = 4.8;                      // shorter than the reference 5.8
+  s.etapa['menique:i|tamano'] = 2;
+  const [ok, texto] = CL.minimo('menique:i', 'tamano', 2).chk(s, []);
+  assert.ok(ok);
+  const [, hay, pedian] = texto.match(/: ([\d.]+)\s*cm \(pedían al menos ([\d.]+)/);
+  assert.equal(hay, pedian, texto);
+  assert.match(CL.minimo('menique:i', 'tamano', 2).txt, /12% o más.*cuerpo promedio/);
+});
+
+test('a dish never talks about its body, and no log line reads zero', () => {
+  const s = nuevoSujeto('CULTIVO', 0, true);
+  s.cultivo = 'indice:i';
+  const log = tratar(s, { estradiol: 1, hidroxiapatita: 1.5, salina: 1 }, 7.2, 'local',
+    [0, 2, 4], 1, 'indice:i', 0, 30).log || s.log;
+  assert.ok(log.length);
+  assert.ok(!log.some((l) => /saca de otro lado/.test(l.t)), 'a dish has no body to take from');
+  assert.ok(!log.some((l) => /(tamaño|dureza) [+-]?0%/.test(l.t)), 'a zero reading was logged');
+});

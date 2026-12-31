@@ -213,11 +213,11 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           const ant = s.etapa[key]||0;
           let va = ant+(et-ant)*RITMO;
           if(Math.abs(et-va) < 0.1) va = et;
-          if(falto && !s.deficit[key]){
-            s.deficit[key]=1;
+          if(falto && !s.deficit[sl.id]){
+            s.deficit[sl.id]=1;
             log.push({d:dia,tipo:"hallazgo", falta:sl.id,
               t:`${nombreSlot(sl.id)}: la señal supera al material disponible. `+
-                `El cuerpo lo saca de otro lado.`});
+                `${s.cultivo?"En el plato no hay de dónde sacarlo.":"El cuerpo lo saca de otro lado."}`});
           }
           if(tope && va===et && !s.topeAvisado[key]){
             s.topeAvisado[key]=1;
@@ -231,7 +231,8 @@ export function tratar(s, partes, ph, via, dias, dosis, guia, sel, total, opc){
           // and the story only when it crosses a whole magnitude
           const cambia = Math.floor(Math.abs(va)) !== Math.floor(Math.abs(ant)) || Math.sign(va) !== Math.sign(ant);
           // the tail of a settling body is not news: the save stays light
-          if(Math.abs(va-ant) >= 0.2 || (cambia && va!==ant)){
+          // and a reading that still prints as zero is no news at all
+          if((Math.abs(va-ant) >= 0.2 || (cambia && va!==ant)) && pct(pr.k,va)!==pct(pr.k,0)){
             const vis = Math.abs(va) >= visibleDesde(sl.id, pr.k);
             const cruza = Math.floor(Math.abs(va)) !== Math.floor(Math.abs(ant))
               || Math.sign(va) !== Math.sign(ant);

@@ -30,17 +30,20 @@ export function textoEnsayo(){
   for(const [k,e] of Object.entries(h.etapa)){
     const [id,prop]=partes(k);
     if(Math.abs(e)<MEDIBLE && !propias.has(id)) continue;
-    medidas.push(`- ${nombreSlot(id)}, ${nomProp(prop)}: ${lee(id,prop,e,s)} (${pct(prop,e)})`);
+    const v=lee(id,prop,e,s), p=pct(prop,e);
+    medidas.push(`- ${nombreSlot(id)}, ${nomProp(prop)}: ${v}${v===p?"":` (${p})`}`);
   }
   for(const [k,d] of Object.entries(h.detalle||{})){
     const b=propias.has(slotDe(k)) && balance(k,d,h.etapa[k]||0);
-    if(b) frenos.push(`- ${nombreSlot(b.id)}, ${nomProp(b.prop)}: frena ${b.manda.join(" y ")}; ${
+    if(b) frenos.push(`- ${nombreSlot(b.id)}, ${nomProp(b.prop)}: frena ${b.limites.filter(x=>b.manda.includes(x.k)).map(x=>x.n.toLowerCase()).join(" y ")}; ${
       b.limites.map(x=>`${x.n} ${x.d}`).join(" | ")}`);
   }
   const anotado = bitacora(s, pieza, !cv, !!s.anota)
-    .map(e=>`${e.tipo==="final"?"Final":u+" "+e.d}: ${e.t.map(sinMarcas).join(" ")}`);
+    .map(e=>`${e.tipo==="final"?"":u+" "+e.d+": "}${e.t.map(sinMarcas).join(" ")}`);
   const nota = !cv && veLimites() ? notaClinica(s, pieza) : [];
-  const todo = (cv ? s.log||[] : hist.log||[]).filter(x=>x.t).map(x=>`${u} ${x.d} [${x.tipo}] ${sinMarcas(x.t)}`);
+  const todo = (cv ? s.log||[] : hist.log||[]).filter(x=>x.t && !x.falta).map(x=>`${u} ${x.d} [${x.tipo}] ${sinMarcas(x.t)}`);
+  const faltas = [...new Set((cv ? s.log||[] : hist.log||[]).filter(x=>x.falta).map(x=>nomCorto(x.falta)))];
+  if(faltas.length) todo.unshift("Sin material para crecer: "+faltas.join(", ")+".");
   const crudo = {
     laboratorio:{etapa:l.tier, hitos:l.hitos, veterano:l.veterano, simulador:!!G.sandbox},
     formula:f, pauta:s.pauta, clausulas:contrato && contrato.cl.map(x=>[x.k,x.a]),

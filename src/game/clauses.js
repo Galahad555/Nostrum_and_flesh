@@ -26,6 +26,7 @@ export const TOL_OBJ = 0.35;
 const banda = (id,prop,e) => { const a=enReal(id,prop,e), b=enReal(id,prop,e+TOL_OBJ);
   const d=Math.abs(parseFloat(b.ahora)-parseFloat(a.ahora));
   return d>=0.05 ? `±${d.toFixed(prop==="tamano"?1:0)}${a.u?"\u00a0"+a.u:""}` : null; };
+const promedio = (id,prop,e) => prop==="tamano" ? ` (en un cuerpo promedio, ${lee(id,prop,e)})` : "";
 /**
  * How a client says what they want. Nobody asks for "+2": they ask for a
  * finger of six and a half centimetres, or for a tenth more strength. A size
@@ -33,15 +34,15 @@ const banda = (id,prop,e) => { const a=enReal(id,prop,e), b=enReal(id,prop,e+TOL
  * is written in; the check then reads it on whoever is on the table.
  */
 const firma = (id,prop,e) => prop==="tamano"
-  ? `el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nomPieza(id)} a ${lee(id,prop,e)} (${pct(prop,e)})`
+  ? `el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nomPieza(id)} un ${pct(prop,Math.abs(e)).replace("+","")}`
   : `la ${nomProp(prop)} ${art(id)}${nomPieza(id)} un ${pct(prop,Math.abs(e)).replace("+","")}`;
 
 export const CL = {
  objetivo:(id,prop,e)=>({tipo:"objetivo", slot:id, prop, etapa:e,
-   txt:`Llevar ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}`,
+   txt:`${e>0?"Subir":"Bajar"} ${firma(id,prop,e)}, exactamente${banda(id,prop,e)?` (${banda(id,prop,e)})`:""}${promedio(id,prop,e)}`,
    chk:s=>{const v=etC(s,id,prop);
      return [Math.abs(v-e)<=TOL_OBJ ? 1:0,
-       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${lee(id,prop,e)}${
+       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${lee(id,prop,e,s)}${
          banda(id,prop,e)?" "+banda(id,prop,e):""})`]}}),
 
  /**
@@ -61,12 +62,10 @@ export const CL = {
        `${nombreSlot(id)}: ${r.antes} → ${r.ahora} ${r.u} (pedían ${v>0?"+":"−"}${Math.abs(v)} o más)`]}}),
 
  minimo:(id,prop,e)=>({tipo:"minimo", slot:id, prop, etapa:e,
-   txt:e>0 ? (prop==="tamano" ? `Llevar ${firma(id,prop,e)} o más` : `Subir ${firma(id,prop,e)} o más`)
-           : prop==="tamano" ? `Bajar el ${comoSeMide(enReal(id,prop,e).n)} ${art(id)}${nomPieza(id)} a ${lee(id,prop,e)} (${pct(prop,e)}) o menos`
-           : `Bajar la ${nomProp(prop)} ${art(id)}${nomPieza(id)} un ${pct(prop,Math.abs(e)).replace("+","")} o más`,
+   txt:`${e>0?"Subir":"Bajar"} ${firma(id,prop,e)} o más${promedio(id,prop,e)}`,
    chk:s=>{const v=etC(s,id,prop);
      return [(e>0 ? v>=e : v<=e) ? 1:0,
-       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e)})`]}}),
+       `${PROP[prop].n} ${nomPieza(id)}: ${lee(id,prop,v,s)} (pedían ${e>0?"al menos":"como mucho"} ${lee(id,prop,e,s)})`]}}),
 
  exclusivo:(id,prop)=>({tipo:"prohibicion", slot:id, prop,
    txt:`No tocar ninguna otra parte del cuerpo`,
