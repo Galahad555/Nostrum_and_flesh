@@ -17,9 +17,9 @@ function premio(h){
   if(a.contactos) partes.push(`${a.contactos} encargo más en el tablero`);
   if(a.plantel) partes.push(`Un lugar más en el plantel`);
   if(a.caja) partes.push(`Un aporte de ${fmt(a.caja)} a la caja`);
-  if(a.helix) partes.push("Cerrar la historia con Helix");
-  if(a.final) partes.push("El final");
-  return partes.join(" · ") || "Nada más que la historia";
+  if(a.helix) partes.push("Resolver lo de Helix");
+  if(a.final) partes.push("Cerrar el negocio");
+  return partes.join(" · ") || "Nada que se pueda guardar en una caja";
 }
 
 function tarjetaHito(h){
@@ -46,12 +46,12 @@ export function instalar(k, bando){
 /** The whole ladder, every tier and every milestone, with where the player stands. */
 function mapaCampana(l){
   const hechos=l.hitos.length, total=HITOS.length;
-  return card("Mapa de la campaña", `
-    <p style="margin:0 0 8px;font-size:12.5px">Cada etapa se abre cuando instalás todos sus hitos.
+  return card("Plan de crecimiento", `
+    <p style="margin:0 0 8px;font-size:12.5px">Cada local se consigue cuando instalás todas las mejoras del anterior.
       Hasta ahora: ${hechos} de ${total}.</p>
     ${TIERS.map((t,i)=>{
       const estado = i<l.tier ? "lista" : i===l.tier ? "en curso" : "cerrada";
-      return `<div class="etapa ${estado}"><b>${t.n}</b><span>${t.acto} · ${estado}</span>
+      return `<div class="etapa ${estado}"><b>${t.n}</b><span>${estado}</span>
         ${hitosDe(i).map(h=>`<div class="kvl"><i>${l.hitos.includes(h.k)?"✓":"·"}</i>${esc(h.n)}
           <span>${h.costo?fmt(h.costo):"sin costo"}</span></div>`).join("")}
       </div>`}).join("")}`, `${hechos}/${total}`);
@@ -71,15 +71,15 @@ function queSigue(l){
 export function renderLab(){
   const l=G.lab, el=$("#s-lab");
   if(!l || l.veterano){
-    el.innerHTML=card("Campaña", leyenda(`Esta partida es anterior a la campaña, así que tiene todo
-      desbloqueado. Para jugarla desde el sótano, borrá la partida en Oficina, Partida.`));
+    el.innerHTML=card("Laboratorio", leyenda(`Este laboratorio ya está armado y con todos los proveedores.
+      Para arrancar de nuevo desde un sótano, borrá el aparato en Oficina, Aparato.`));
     return pintarBarra();
   }
   const t=TIERS[l.tier];
   el.innerHTML=`
   ${card(t.n, `${kv(`Laboratorio en Detroit`, l.nombre?esc(l.nombre):"sin nombre")}
     <button class="gh" onclick="pedirApodo()">${l.nombre?"Cambiar cómo te dicen":"Decir cómo te dicen"}</button>
-    ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`, t.acto)}
+    ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`)}
   ${queSigue(l)}
   ${hitosDe(l.tier).map(tarjetaHito).join("")}
   ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
@@ -126,7 +126,7 @@ export function objetosDe(l){
       <span>${hecho?TIERS[h.tier].n:esc(h.n)}</span></div>`;
   }).join("");
   return card("En el laboratorio", `<div class="sala">${sala}</div>
-    <div class="leyenda">Cada hito instalado pone su objeto en la sala.</div>`);
+    <div class="leyenda">Cada mejora instalada deja su objeto en la sala.</div>`);
 }
 /** The delivery's close: what it paid, and what the lab is waiting for next. */
 export function cierreEntrega(c){

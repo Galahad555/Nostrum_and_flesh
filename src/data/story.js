@@ -108,7 +108,7 @@ export const ACTOS = {
   2:["Dr. Helen Marsh", "La clínica de fondo",
      "Atrás del depósito ahora hay una sala limpia. Desde acá llegan los trabajos que nadie más acepta, y con ellos la gente que mira."],
   3:["Operaciones", "Laboratorio",
-     "Ya es un laboratorio. Se habilita el laboratorio libre en Oficina, Partida: probá lo que quieras sin que cueste nada."],
+     "Ya es un laboratorio. Ya podés correr el simulador desde Oficina, Aparato: probá lo que quieras sin gastar ni tocar a nadie."],
   4:["Ray Dolan", "La red",
      "Ya no trabajás para Detroit. Detroit trabaja para vos."],
   5:["Operaciones", "Corporación fantasma",
@@ -117,11 +117,11 @@ export const ACTOS = {
 
 /** The three endings: [title, text]. */
 export const FINALES = {
-  limpio:["Final limpio",
+  limpio:["Retiro limpio",
      "Cerrás la persiana con el expediente en blanco. Helen consigue trabajo en una clínica de Ann Arbor. Nadie en Detroit se acuerda de que ahí hubo un laboratorio, y la gente que pasó por tu camilla sigue caminando."],
-  red:["Final de red",
+  red:["La red",
      "La empresa de Delaware compra un edificio entero en el centro. Helix figura como una subsidiaria y Keller pide el pase a otra división. Lo que empezó en un sótano ahora tiene recepción, y nadie pregunta qué hay abajo."],
-  sotano:["Final de sótano",
+  sotano:["De vuelta al sótano",
      "Keller entra con una orden a las seis de la mañana. Ray fue el primero en hablar. Se llevan las incubadoras, los reactivos y los nombres. Volvés a un sótano, con una mesa prestada y todo por hacer."]
 };
 
@@ -139,5 +139,5 @@ export const PRIMER_ENCARGO = {
   bienvenida:["Cómo se trabaja acá",
     "{n}, el primero es tuyo. Así se hace: elegí el reactivo en la Mesa, probá la mezcla en cultivo antes de tocar a nadie y, cuando la prueba salga bien, entregá desde Encargos. Lo que le pasa al cuerpo lo ves en Pruebas. Suerte, no la vas a necesitar mucho, pero llevala igual."],
   cierre:["Primer encargo entregado",
-    "Bien hecho, {n}. El cliente pagó y no preguntó nada. Lo que sigue no es más difícil, es más caro: cuando juntes suficiente, la pantalla Laboratorio te muestra qué instalar para que la campaña avance. Empezá por el primer hito."]
+    "Bien hecho, {n}. El cliente pagó y no preguntó nada. Lo que sigue no es más difícil, es más caro: cuando juntes suficiente, la pantalla Laboratorio te muestra qué instalar para agrandar esto. Empezá por la primera."]
 };

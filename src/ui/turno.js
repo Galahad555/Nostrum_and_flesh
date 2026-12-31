@@ -23,12 +23,12 @@ function filaTurno(e,i){
       ? `<button class="gh" onclick="darTarea(${i})">${t.n}</button>
          <i>${diasAccion(e,t.dias)} ${diasAccion(e,t.dias)===1?"día":"días"}, cansa ${t.cansa}, deja ${t.deja}.</i>`
       : `<i>Necesita descansar antes de otro turno. Cada día libre le saca 1.</i>`;
-  return `<div class="persona"><b>${esc(e.nombre)}</b><span>${nombreRol(e.rol)} · nivel ${nivel(e)}</span>
+  return `<div class="persona"><b>${esc(e.nombre)}</b><span>${nombreRol(e.rol)} · grado ${nivel(e)}</span>
     <span class="cans">Cansancio ${barra} ${palabraCansancio(e)}</span>${abajo}</div>`;
 }
 
 export function renderTurno(){
-  if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el laboratorio libre los días no corren.")); return; }
+  if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el simulador no pasa el tiempo.")); return; }
   const pend = pendientes(), bloqueado = pend.length>0, dias = diasHastaAlquiler();
   $("#s-turno").innerHTML = `
     ${bloqueado ? card("Para decidir", pend.map(c=>`<div class="run espera" onclick="abrirPrueba(${c.id})">

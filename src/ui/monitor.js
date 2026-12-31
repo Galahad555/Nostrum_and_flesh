@@ -26,7 +26,7 @@ export function tabPropiedades(s,h){
   // the free lab also audits the parts nobody is looking at
   const raras=G.sandbox?Object.keys(D).map(k=>balance(k,D[k],h.etapa[k]||0)).filter(b=>b&&!b.cierra&&!mias.has(b.id)):[];
   return `${raras.length?`<div class="warn bad" style="margin-bottom:10px"><b>Esto no cierra</b> en ${
-      raras.slice(0,4).map(b=>esc(nomCorto(b.id))+" "+nomProp(b.prop)).join(", ")}: es un error del juego.</div>`:""}
+      raras.slice(0,4).map(b=>esc(nomCorto(b.id))+" "+nomProp(b.prop)).join(", ")}: es una falla del software.</div>`:""}
   ${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
       return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(slotDe(k)))} · ${nomProp(propDe(k))}
         <span>${pct(propDe(k),h.etapa[k]||0)}</span></h3><div>${kv(`Señal útil`,`${ur(Math.abs(D[k].senal))}`)}

@@ -104,8 +104,8 @@ function desempacar(texto){
 }
 export function borrarPartida(seguro){
   // an in-app sheet: confirm() does nothing inside an embedded page
-  if(!seguro) return abrirHoja("Empezar de nuevo",
-    `<p style="margin:0 0 10px">Se borra toda la partida: plata, sujetos, pruebas y encargos. No se puede deshacer.</p>
+  if(!seguro) return abrirHoja("Borrar el aparato",
+    `<p style="margin:0 0 10px">Se borra todo: plata, sujetos, pruebas y encargos. No se puede deshacer.</p>
      <button class="go" onclick="borrarPartida(true)">Borrar todo</button>`);
   try{ localStorage.removeItem(RANURA); localStorage.removeItem("vesalio_v2"); }catch(e){}
   location.reload();

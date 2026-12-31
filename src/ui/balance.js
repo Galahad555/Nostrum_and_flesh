@@ -76,7 +76,7 @@ export function tablaLimites(b){
       ${b.sig?["riego","hueso"].filter(k=>b.manda.includes(k)).map(sube).join(" ")
         +(b.limites.some(l=>l.k==="riego")&&b.manda.includes("riego")?" La sangre es la suma de los capilares del cuerpo y la irrigación propia.":""):""}</div>
     ${b.cierra?"":`<div class="warn bad"><b>Esto no cierra.</b> Los límites dan ${et(b.piso*b.dir,b.prop,b.id)} y la pieza está en ${et(b.et,b.prop,b.id)}.
-      Es un error del juego, no de tu fórmula.</div>`}`;
+      Es una falla del software, no de tu fórmula.</div>`}`;
 }
 
 /** What the physiologist adds: the same gap, turned into a formula. */

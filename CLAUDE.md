@@ -52,6 +52,16 @@ These came from the project owner and hold for every change.
    click-through check. "I didn't try it" is not available; a bug the owner
    finds by tapping is a bug the harness should have found.
 
+9. **The fiction is the only reality.** Nothing the player reads — screens,
+   mails, jobs, glossary, errors, buttons — may know that this is a game. No
+   "juego", "partida", "campaña", "nivel", "desbloquear", acts or "modes", and
+   no "acá, a diferencia de la vida real". What differs from today is how the
+   world of 2030 is: say it as a fact of that world. Rules of the system are
+   said as things that happen to people, suppliers and software (progress is a
+   bigger premises, the sandbox is a simulator on the handset, a wipe is wiping
+   the device, a bug is a software fault). A test in `tests/story.test.js`
+   catches the obvious words; the rest is on whoever writes the line.
+
 ---
 
 ## The model, briefly

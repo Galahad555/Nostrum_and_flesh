@@ -61,14 +61,14 @@ export const libreAbierto = () => todoAbierto() || lab().tier>=3 || !!lab().fina
 /* ---------- los hitos ---------- */
 const MEDIDAS = {
   entregas:  [()=>G.hechos||0,                     "entregas"],
-  nivel1:    [()=>sumaDesde(1),                    "encargos de nivel I o más"],
-  nivel3:    [()=>sumaDesde(3),                    "encargos de nivel III o más"],
-  nivel4:    [()=>sumaDesde(4),                    "encargos de nivel IV o más"],
-  nivel5:    [()=>sumaDesde(5),                    "encargo de nivel V"],
+  nivel1:    [()=>sumaDesde(1),                    "encargos de categoría I o más"],
+  nivel3:    [()=>sumaDesde(3),                    "encargos de categoría III o más"],
+  nivel4:    [()=>sumaDesde(4),                    "encargos de categoría IV o más"],
+  nivel5:    [()=>sumaDesde(5),                    "encargo de categoría V"],
   cultivos:  [()=>lab().cultivos,                  "cultivos terminados"],
   racha:     [()=>lab().racha,                     "entregas seguidas sin una muerte"],
   veteranos: [()=>lab().veteranos,                 "sujeto tratado dos veces"],
-  limpias:   [()=>lab().limpias,                   "entregas de nivel II o más sin cambios a la vista que no se pidieron"],
+  limpias:   [()=>lab().limpias,                   "entregas de categoría II o más sin cambios a la vista que no se pidieron"],
   ingresos:  [()=>lab().ingresos,                  "cobrados por encargos"],
   prestigio: [()=>G.prestigio,                     "de prestigio"],
   calma:     [()=>lab().calma,                     "días seguidos con expediente menor a 15"]

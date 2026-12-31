@@ -27,3 +27,17 @@ test('every act, the warning and the three endings are written', () => {
   carta(AVISO_INSPECCION, 'inspección');
   assert.deepEqual(Object.keys(FINALES).sort(), ['limpio', 'red', 'sotano']);
 });
+
+test('nothing the player reads admits this is a game', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const malas = /\bjuego\b|\bjugador|\bpartida\b|(?<!Una )\bcampaña\b|laboratorio libre|[Aa]cá (además|también|disuelve|arma)|\bActo [IVX]|error del juego|\bdesbloquead[oa]\b(?![(=])/i;
+  for (const dir of ['data', 'game', 'ui']) {
+    const base = new URL(`../src/${dir}/`, import.meta.url);
+    for (const f of readdirSync(base).filter((n) => /\.(js|html)$/.test(n))) {
+      const texto = readFileSync(new URL(f, base), 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/([;{}),])\s*\/\/ .*$/gm, '$1');
+      const m = texto.match(malas);
+      assert.ok(!m, `${dir}/${f}: "${m && texto.slice(m.index - 40, m.index + 40)}"`);
+    }
+  }
+});

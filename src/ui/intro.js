@@ -17,10 +17,10 @@ const APERTURA = [
   () => ({k:"ciudad", h:"Nostrum & Flesh", p:`Detroit, ${fFecha(G.fecha)}. Las fábricas se fueron, las clínicas
     quebraron, y todavía hay gente que necesita un cuerpo distinto.`, botones:
     habiaPartida && G.lab.veterano
-      ? `<p class="aviso">Ahora hay una campaña: empezás en un sótano y el laboratorio crece.
-          Tu partida anterior tiene todo desbloqueado, así que para jugarla hay que borrarla.</p>
-         <button class="go" onclick="pedirCampana()">Empezar la campaña</button>
-         <button class="gh" onclick="terminarIntro()">Seguir con mi partida</button>`
+      ? `<p class="aviso">Este aparato ya tiene un laboratorio armado. Para arrancar desde un sótano
+          hay que borrarlo.</p>
+         <button class="go" onclick="pedirCampana()">Arrancar desde el sótano</button>
+         <button class="gh" onclick="terminarIntro()">Seguir como estaba</button>`
       : `<button class="go" onclick="paso_intro(1)">Empezar</button>`}),
   () => ({k:0, h:"El sótano", p:`No tenés título ni permiso. Tenés una mesa prestada, un teléfono sin señal
     que te dieron en mano, y una deuda que no se paga con un sueldo.`,
@@ -43,7 +43,7 @@ export function terminarIntro(nombre){
 }
 /** Starting over is the player's call, said in full before anything is erased. */
 export function pedirCampana(){
-  abrirHoja("Empezar la campaña", `<p style="margin:0 0 10px">Se borra la partida que tenés: plata, sujetos,
+  abrirHoja("Arrancar desde el sótano", `<p style="margin:0 0 10px">Se borra todo lo del aparato: plata, sujetos,
     pruebas, fórmulas y encargos. No se puede deshacer.</p>
-    <button class="go" onclick="borrarPartida(true)">Borrar y empezar la campaña</button>`);
+    <button class="go" onclick="borrarPartida(true)">Borrar y bajar al sótano</button>`);
 }

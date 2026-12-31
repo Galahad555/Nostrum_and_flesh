@@ -217,7 +217,7 @@ export function terminarCorrida(c){
   G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:c.seco?"seco":"real", ok,
     pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
-      (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
+      (c.suspendido?" · suspendido":"")+(G.sandbox?" · simulado":` · ${fmt(c.costo)}`),
     sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
   if(c.tipo==="cultivo" && !G.sandbox){ anotarCultivo(); anotarFormula(c.formula); }

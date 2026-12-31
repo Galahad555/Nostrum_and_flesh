@@ -21,12 +21,12 @@ export const PAQUETES = {
 };
 
 export const TIERS = [
-  {n:"Sótano",               acto:"Acto I"},
-  {n:"Local",                acto:"Acto II"},
-  {n:"Clínica de fondo",     acto:"Acto III"},
-  {n:"Laboratorio",          acto:"Acto IV"},
-  {n:"Red",                  acto:"Acto V"},
-  {n:"Corporación fantasma", acto:"Final"}
+  {n:"Sótano"},
+  {n:"Local"},
+  {n:"Clínica de fondo"},
+  {n:"Laboratorio"},
+  {n:"Red"},
+  {n:"Corporación fantasma"}
 ];
 
 /**

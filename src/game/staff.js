@@ -40,7 +40,7 @@ const CARACTERES = [
   {k:"rapida",    n:"Rápido pero descuidado", d:"Sus acciones tardan la mitad y una de cada siete sale mal."},
   {k:"metodico",  n:"Metódico",           d:"Sus acciones tardan un día más y no fallan nunca."},
   {k:"contactos", n:"Tiene contactos",    d:"Consigue un reactivo que nadie más consigue."},
-  {k:"roce",      n:"Difícil de llevar",  d:"Pierde un nivel si trabaja con alguien que no soporta."}
+  {k:"roce",      n:"Difícil de llevar",  d:"Pierde un grado si trabaja con alguien que no soporta."}
 ];
 
 export const NOMBRES = ["Beverly Olson","Hugh Patterson","Nell Arden","Frank Cooper",

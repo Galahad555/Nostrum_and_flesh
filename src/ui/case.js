@@ -23,7 +23,7 @@ export function renderExp(){
     El cliente lo da de baja y el prestigio lo paga.</p>
     <button class="gh" onclick="perderContrato()">Dar de baja</button>
   </div></div>`:""}
-  <div class="card"><h3>Encargo activo <span>nivel ${ROMANO[c.nivel||0]}</span></h3><div>
+  <div class="card"><h3>Encargo activo <span>categoría ${ROMANO[c.nivel||0]}</span></h3><div>
     <div class="sh"><b class="exp-code">${c.cod}</b><b class="pago">${fmt(c.pago)}</b></div>
     <div class="exp-cli">${esc(c.cli)}</div>
     <p class="exp-txt">${esc(c.txt)}</p>
@@ -57,9 +57,9 @@ export function verComo(){
 export function renderTablero(){
   const nv=bandaOfrecida(G.prestigio);
   $("#s-exp").innerHTML=`
-  <div class="card"><h3>Encargos ofrecidos <span>nivel ${nv.map(x=>ROMANO[x]).join(" y ")}</span></h3><div>
+  <div class="card"><h3>Encargos ofrecidos <span>categoría ${nv.map(x=>ROMANO[x]).join(" y ")}</span></h3><div>
     ${G.ofertas.map((o,i)=>`<details class="of" name="oferta" ${i===0?"open":""}>
-      <summary><span class="sh"><b>${o.cod} <i class="nv">nivel ${ROMANO[o.nivel||0]}</i></b>
+      <summary><span class="sh"><b>${o.cod} <i class="nv">cat. ${ROMANO[o.nivel||0]}</i></b>
         <b class="pago">${fmt(o.pago)}</b></span>
         <span class="exp-cli">${esc(o.cli)}</span></summary>
       <p class="exp-txt" style="margin:6px 0">${esc(o.txt)}</p>
@@ -72,9 +72,9 @@ export function renderTablero(){
         <button class="pick on" onclick="tomar(${i})">Tomar</button>
         <button class="pick" onclick="rechazar(${i})">Rechazar${tiene("admin")?"":" · −3 prestigio"}</button></div>
     </details>`).join("")}
-    <div class="leyenda">El nivel sale de lo que pide el encargo: cuánto hay que mover, cuántas piezas,
+    <div class="leyenda">La categoría sale de lo que pide el encargo: cuánto hay que mover, cuántas piezas,
       qué frenos hay que pasar y qué condiciones trae. Con más ${g("prestigio","prestigio")} llegan
-      encargos de nivel más alto, y los de abajo dejan de ofrecerse.</div>
+      encargos de categoría más alta, y los de abajo dejan de ofrecerse.</div>
   </div></div>
   ${ayudas()}`;
   pintarBarra();
@@ -83,10 +83,10 @@ export function renderTablero(){
 export function renderLibre(){
   const s=G.sujetoSel&&G.sujetos.find(x=>x.cod===G.sujetoSel);
   $("#s-exp").innerHTML=`
-  <div class="card"><h3>Laboratorio libre</h3><div>
-    <p style="margin:0 0 8px;font-size:12.5px">Sin contratos, sin plazos y sin plata. Todos los
-    reactivos están en el estante, los días no corren y el resultado sale al instante.</p>
-    <div class="leyenda" style="margin:0">Es también la forma más rápida de aprender el modelo:
+  <div class="card"><h3>Simulador</h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">Un cuerpo calculado: sin contratos, sin plazos y sin plata.
+    Tiene todo el catálogo, no pasa el tiempo y el resultado sale al instante.</p>
+    <div class="leyenda" style="margin:0">Es también la forma más rápida de aprender cómo responde el cuerpo:
       probá una idea, mirá el ${g("UR","crecimiento")} y la ${g("carga","carga")}, cambiá una cosa
       sola y volvé a correr.</div>
   </div></div>

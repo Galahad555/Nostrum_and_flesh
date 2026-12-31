@@ -101,10 +101,10 @@ def _(p):
 def _(p):
     p.evaluate("() => { G.lab = nuevoLab(true); G.intro = 0; guardar(); }")
     p.reload(); p.wait_for_selector("#intro.on")
-    p.locator("#intro button", has_text="Empezar la campaña").click()
+    p.locator("#intro button", has_text="Arrancar desde el sótano").click()
     assert "No se puede deshacer" in p.inner_text("#sh-b"), "borra sin avisar"
     p.evaluate("cerrarG()")
-    p.locator("#intro button", has_text="Seguir con mi partida").click()
+    p.locator("#intro button", has_text="Seguir como estaba").click()
     assert p.evaluate("G.lab.veterano") and not p.is_visible("#intro"), "no conservó la partida"
     p.evaluate("() => { G.lab = nuevoLab(); guardar(); renderInicio(); }")
 
@@ -323,7 +323,7 @@ def _(p):
     p.locator("#s-exp .of .pick", has_text="Tomar").first.click(); p.wait_for_timeout(150)
     assert "encargo activo" in p.inner_text("#s-exp").lower(), "no se activó el encargo"
     assert "\u00a0cm" in p.inner_text("#s-exp"), "el encargo no dice cuántos centímetros pide"
-    assert "nivel I" in p.inner_text("#s-exp"), "el encargo no dice de qué nivel es"
+    assert "categoría i" in p.inner_text("#s-exp").lower(), "el encargo no dice de qué nivel es"
     p.locator("#s-exp button.go").first.click(); p.wait_for_timeout(150)
     assert p.evaluate("G.guia") == p.evaluate("pedidoDe(G.activo)[0]"), "no apuntó a la pieza pedida"
 
@@ -352,7 +352,7 @@ def _(p):
     assert len(niveles) == 3 and all(n <= 1 for n in niveles), f"a un laboratorio nuevo le ofrecen {niveles}"
     assert all(o for o in p.evaluate("G.ofertas.map(o => o.trabajo)")), "las ofertas no salen del banco"
     txt = p.inner_text("#s-exp").lower()
-    assert "nivel 0" in txt or "nivel i" in txt, "no se ve el nivel de cada encargo"
+    assert "categoría 0" in txt or "categoría i" in txt, "no se ve el nivel de cada encargo"
     sin_corte(p, "Encargos")
     # the fee is not written by hand anywhere: it comes out of the clauses
     assert p.evaluate("""() => G.ofertas.every(o => o.pago === pagoDe(puntos(o.cl), o.nivel)
@@ -361,7 +361,7 @@ def _(p):
     p.wait_for_timeout(120)
     altos = p.evaluate("G.ofertas.map(o => o.nivel)")
     assert all(n >= 4 for n in altos), f"con prestigio alto todavía ofrecen {altos}"
-    assert "nivel v" in p.inner_text("#s-exp").lower() or "nivel iv" in p.inner_text("#s-exp").lower(), \
+    assert "categoría v" in p.inner_text("#s-exp").lower() or "categoría iv" in p.inner_text("#s-exp").lower(), \
         "no se lee el nivel alto"
     sin_corte(p, "Encargos nivel alto")
     # leave the board as it was found: the luthier's job active, unpaid
@@ -624,7 +624,7 @@ def _(p):
     ver = "JSON.stringify([G.caja, G.fecha, G.activo && G.activo.cod, G.historial.length, G.sujetos.length])"
     antes = p.evaluate(ver)
     abrir(p, "s-ofi"); p.locator("#s-ofi .tb").nth(3).click()
-    p.locator("#s-ofi button.gh", has_text="Laboratorio libre").click(); p.wait_for_timeout(200)
+    p.locator("#s-ofi button.gh", has_text="Simulador").click(); p.wait_for_timeout(200)
     assert p.evaluate("G.sandbox"), "no entró al modo libre"
     abrir(p, "s-banco"); paso(p, 3)
     p.locator("#s-banco .card", has_text="Barrido").locator(".pick").first.click(); p.wait_for_timeout(1500)

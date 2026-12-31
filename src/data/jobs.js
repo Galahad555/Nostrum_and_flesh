@@ -145,7 +145,7 @@ export const TRABAJOS = [
    [CL.minimoReal("grasa","tamano",-3), CL.sinCrisis()]),
 
  J("n1-nadador", 1, "Michigan Rowing Federation", 2,
-   "Un remero quiere más pulmón, que acá se traduce en más tórax. Compite en un mes y pasa control.",
+   "Un remero quiere más pulmón, que en la práctica es más tórax. Compite en un mes y pasa control.",
    [CL.minimo("torax","tamano",1), CL.plazo(24)]),
 
  J("n1-dureza", 1, "Pons Lumber", 0,
@@ -294,7 +294,7 @@ TRABAJOS.push(
     CL.integridad(55), CL.plazo(25)]),
 
  J("n3-cantante", 3, "Detroit Civic Orchestra", 0,
-   "Un barítono quiere la laringe más grande, que acá es cuello, y la lengua exacta. Canta en veinte días.",
+   "Un barítono quiere la laringe más grande, que es trabajo de cuello, y la lengua exacta. Canta en veinte días.",
    [CL.minimo("cuello","tamano",2), CL.objetivo("lengua","tamano",2), CL.plazo(20), CL.sinCrisis()]),
 
  J("n3-invisible", 3, "Farrell Clinic", 0,

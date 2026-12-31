@@ -57,18 +57,18 @@ export function insignia(id){
 export function renderInicio(){
   const h=!G.sandbox && proximo(), p=h && progreso(h), l=G.lab;
   const vieja=l.veterano, tier=G.sandbox||vieja ? 3 : l.tier;
-  const nombre=G.sandbox ? "Laboratorio libre" : TIERS[tier].n;
+  const nombre=G.sandbox ? "Simulador" : TIERS[tier].n;
   const carta=!G.sandbox && G.correo[0];
   const cifraH=n=>h.pide==="ingresos"?fmt(n):n;
   $("#s-inicio").innerHTML=`
   <div class="escritorio">
     <div class="vista">${escena(tier, nombre)}
-      <div class="placa"><b>${nombre}</b><span>${G.sandbox?"nada cuesta":fFecha(G.fecha)}</span></div></div>
+      <div class="placa"><b>${nombre}</b><span>${G.sandbox?"nada es real":fFecha(G.fecha)}</span></div></div>
     ${G.sandbox?"":`<div class="estado"><span>${g("prestigio","Prestigio")} ${G.prestigio}</span>
       <span>${g("expediente","Expediente")} ${G.expediente}</span></div>`}
     ${h?`<button class="meta" onclick="ir('s-lab')"><b>${p.cumple?"Listo para instalar":"Próximo"}: ${h.n}</b>
       <span>${cifraH(p.va)} de ${cifraH(p.de)}</span>${barrita(p.va,p.de)}</button>`:""}
-    ${vieja&&!G.sandbox?`<button class="meta" onclick="pedirCampana()"><b>Empezar la campaña desde el sótano</b></button>`:""}
+    ${vieja&&!G.sandbox?`<button class="meta" onclick="pedirCampana()"><b>Arrancar de nuevo desde un sótano</b></button>`:""}
     <div class="rejilla">
       ${APPS.map(a=>{const n=insignia(a.id);
         return `<button class="app" onclick="ir('${a.id}')">
@@ -103,7 +103,7 @@ export function renderDock(){
 export function irDecision(){ const c=pendientes()[0]; if(c) abrirPrueba(c.id); }
 
 export function pintarBarra(){
-  $("#b-fecha").textContent = G.sandbox ? "LIBRE" : fCorta(G.fecha);
+  $("#b-fecha").textContent = G.sandbox ? "SIM" : fCorta(G.fecha);
   $("#h-caja").textContent = G.sandbox ? "" : fmt(G.caja);
   $("#h-caja").className = G.caja<0 ? "rojo" : "";
   $("#h-titulo").textContent = G.app==="s-inicio"||!APP[G.app] ? "Nostrum & Flesh" : APP[G.app].n;

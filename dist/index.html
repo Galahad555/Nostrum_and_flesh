@@ -1676,21 +1676,21 @@ const NOMBRE_TEJ = {cartilago:"cartílago", oseo:"hueso", muscular:"músculo",
 /* ====== src/data/enciclopedia.js ====== */
 /**
  * What each reagent is in real life, as a reference book would put it, in one
- * or two sentences. Where the game gives it a power it does not have, the last
- * sentence says what is different here.
+ * or two sentences. Where it does something today's drug cannot, the last
+ * sentence explains it as a development of the world's own time (2030).
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 const QUE_ES = {
-  retinoico:"Derivado de la vitamina A. Se usa en cremas contra el acné y en un tipo de leucemia, y guía el desarrollo del embrión. Acá además hace crecer cartílago adulto.",
-  somatotropina:"La hormona de crecimiento que fabrica la hipófisis. Se indica a chicos que no crecen. Acá también hace crecer a un adulto.",
+  retinoico:"Derivado de la vitamina A. Se usa en cremas contra el acné y en un tipo de leucemia, y guía el desarrollo del embrión. Las formulaciones que circulan desde 2028 despiertan ese programa en cartílago adulto.",
+  somatotropina:"La hormona de crecimiento que fabrica la hipófisis. Se indica a chicos que no crecen. Los preparados actuales del mercado gris también estiran a un adulto.",
   mecasermina:"Copia de laboratorio del IGF-1, la proteína por la que actúa la hormona de crecimiento. Se usa en casos raros de baja talla.",
   testosterona:"Principal hormona sexual masculina. Desarrolla músculo, hueso y vello; se receta cuando el cuerpo produce poca.",
   estradiol:"El estrógeno más potente del cuerpo. Regula el ciclo menstrual y cuida el hueso; se usa en terapia hormonal.",
-  colchicina:"Alcaloide de una flor, el cólquico. Trata la gota y frena la división celular. Acá, además, achica tejido ya formado.",
+  colchicina:"Alcaloide de una flor, el cólquico. Trata la gota y frena la división celular. En preparados recientes llega a reabsorber tejido ya formado.",
   cortisol:"La hormona del estrés, de las glándulas suprarrenales. Como remedio es antiinflamatoria; en exceso gasta músculo y hueso.",
-  orlistat:"Remedio para bajar de peso: bloquea la absorción de grasa en el intestino. Acá disuelve la grasa que ya está.",
+  orlistat:"Remedio para bajar de peso: bloquea la absorción de grasa en el intestino. La versión inyectable de contrabando disuelve la que ya está.",
   calcitriol:"La forma activa de la vitamina D. Hace que el intestino absorba calcio para el hueso.",
   alendronato:"Medicamento contra la osteoporosis. Frena a las células que desarman hueso.",
   edta:"Sustancia que atrapa metales. Se usa en intoxicaciones por plomo, en laboratorios y como conservante.",
@@ -1701,7 +1701,7 @@ const QUE_ES = {
   cafeina:"El estimulante del café, el té y el mate. Es la sustancia psicoactiva más consumida del mundo.",
   botulinica:"Toxina de una bacteria, de las más venenosas que se conocen. En dosis mínimas es el bótox.",
   magnesio:"Sal de magnesio, la sal de Epsom. En hospitales previene convulsiones; en casa va al baño de pies.",
-  ngf:"Proteína que hace sobrevivir y ramificarse a las neuronas. Su descubrimiento ganó un Nobel. Acá arma nervio nuevo en un adulto.",
+  ngf:"Proteína que hace sobrevivir y ramificarse a las neuronas. Su descubrimiento ganó un Nobel. Hoy se consigue una fracción que arma nervio nuevo en adultos.",
   citicolina:"Precursor de las membranas de las neuronas. Se vende como apoyo tras un ACV, con evidencia discutida.",
   lidocaina:"Anestésico local, el del dentista. También se usa contra ciertas arritmias.",
   capsaicina:"Lo que hace picar al ají. En cremas y parches calma dolores porque cansa a los nervios.",
@@ -1797,9 +1797,9 @@ const GLOS = {
  potenciador:["Potenciador","Amplifica a sus compañeros de mezcla sin aportar dirección propia. Barato y peligroso."],
  proyeccion:["Proyección","Lo que el laboratorio calcula <i>antes</i> de aplicar nada, a partir de la mezcla y la pauta. Tiene margen de error: la pureza de los lotes y el sujeto concreto mueven el resultado real."],
  Eritrocitosis:["Eritrocitosis","Aumento de glóbulos rojos. El sujeto transporta más oxígeno, que es lo que querés para altura o buceo. El costo es que la sangre se vuelve más espesa y cuesta más bombearla. Es uno de los pocos cambios que se revierten solos al suspender el tratamiento."],
- "Falanges alargadas":["Falanges alargadas","Los huesos de los dedos se alargan. Un 12% es un par de milímetros que solo se ven midiendo; en etapa 4 la mano cambia de forma visiblemente. Es permanente."],
- "Caja torácica engrosada":["Caja torácica engrosada","Las costillas y el cartílago costal se refuerzan y el tórax gana volumen. Sirve para presión y frío. Se nota desde etapa 2."],
- "Prominencia mandibular":["Prominencia mandibular","La mandíbula crece hacia adelante. Casi nunca lo pide nadie: aparece como efecto colateral cuando usás un regulador de cartílago sin apuntarlo. <b>Se nota desde la etapa 1</b>, así que arruina cualquier contrato que exija discreción."],
+ "Falanges alargadas":["Falanges alargadas","Los huesos de los dedos se alargan. Un 12% es un par de milímetros que solo se ven midiendo; en los casos grandes la mano cambia de forma a simple vista. Es permanente."],
+ "Caja torácica engrosada":["Caja torácica engrosada","Las costillas y el cartílago costal se refuerzan y el tórax gana volumen. Sirve para presión y frío. Se nota a simple vista bastante pronto."],
+ "Prominencia mandibular":["Prominencia mandibular","La mandíbula crece hacia adelante. Casi nunca lo pide nadie: aparece como efecto colateral cuando usás un regulador de cartílago sin apuntarlo. <b>Se nota apenas empieza</b>, así que arruina cualquier contrato que exija discreción."],
  "Piel engrosada":["Piel engrosada","La dermis gana espesor y resistencia. Aguanta calor, abrasión y químicos. No necesita andamio óseo pero sí colágeno para que quede bien."],
  "Umbral de dolor elevado":["Umbral de dolor elevado","El sujeto siente menos dolor. Vive en el sistema nervioso, así que es lento, caro, irreversible, y lo que más rompe a la persona."],
  "oseo/general":["Hueso cortical","El hueso duro de brazos y piernas, distinto del cartílago. Es lo que sostiene la masa muscular: si el músculo crece más rápido que el hueso, el hueso se parte."],
@@ -1858,12 +1858,12 @@ const PAQUETES = {
   frontera:["mecasermina","folistatina","ngf"]
 };
 const TIERS = [
-  {n:"Sótano",               acto:"Acto I"},
-  {n:"Local",                acto:"Acto II"},
-  {n:"Clínica de fondo",     acto:"Acto III"},
-  {n:"Laboratorio",          acto:"Acto IV"},
-  {n:"Red",                  acto:"Acto V"},
-  {n:"Corporación fantasma", acto:"Final"}
+  {n:"Sótano"},
+  {n:"Local"},
+  {n:"Clínica de fondo"},
+  {n:"Laboratorio"},
+  {n:"Red"},
+  {n:"Corporación fantasma"}
 ];
 
 /**
@@ -2029,7 +2029,7 @@ const ACTOS = {
   2:["Dr. Helen Marsh", "La clínica de fondo",
      "Atrás del depósito ahora hay una sala limpia. Desde acá llegan los trabajos que nadie más acepta, y con ellos la gente que mira."],
   3:["Operaciones", "Laboratorio",
-     "Ya es un laboratorio. Se habilita el laboratorio libre en Oficina, Partida: probá lo que quieras sin que cueste nada."],
+     "Ya es un laboratorio. Ya podés correr el simulador desde Oficina, Aparato: probá lo que quieras sin gastar ni tocar a nadie."],
   4:["Ray Dolan", "La red",
      "Ya no trabajás para Detroit. Detroit trabaja para vos."],
   5:["Operaciones", "Corporación fantasma",
@@ -2038,11 +2038,11 @@ const ACTOS = {
 
 /** The three endings: [title, text]. */
 const FINALES = {
-  limpio:["Final limpio",
+  limpio:["Retiro limpio",
      "Cerrás la persiana con el expediente en blanco. Helen consigue trabajo en una clínica de Ann Arbor. Nadie en Detroit se acuerda de que ahí hubo un laboratorio, y la gente que pasó por tu camilla sigue caminando."],
-  red:["Final de red",
+  red:["La red",
      "La empresa de Delaware compra un edificio entero en el centro. Helix figura como una subsidiaria y Keller pide el pase a otra división. Lo que empezó en un sótano ahora tiene recepción, y nadie pregunta qué hay abajo."],
-  sotano:["Final de sótano",
+  sotano:["De vuelta al sótano",
      "Keller entra con una orden a las seis de la mañana. Ray fue el primero en hablar. Se llevan las incubadoras, los reactivos y los nombres. Volvés a un sótano, con una mesa prestada y todo por hacer."]
 };
 
@@ -2060,7 +2060,7 @@ const PRIMER_ENCARGO = {
   bienvenida:["Cómo se trabaja acá",
     "{n}, el primero es tuyo. Así se hace: elegí el reactivo en la Mesa, probá la mezcla en cultivo antes de tocar a nadie y, cuando la prueba salga bien, entregá desde Encargos. Lo que le pasa al cuerpo lo ves en Pruebas. Suerte, no la vas a necesitar mucho, pero llevala igual."],
   cierre:["Primer encargo entregado",
-    "Bien hecho, {n}. El cliente pagó y no preguntó nada. Lo que sigue no es más difícil, es más caro: cuando juntes suficiente, la pantalla Laboratorio te muestra qué instalar para que la campaña avance. Empezá por el primer hito."]
+    "Bien hecho, {n}. El cliente pagó y no preguntó nada. Lo que sigue no es más difícil, es más caro: cuando juntes suficiente, la pantalla Laboratorio te muestra qué instalar para agrandar esto. Empezá por la primera."]
 };
 
 /* ====== src/data/symptoms.js ====== */
@@ -2847,14 +2847,14 @@ const libreAbierto = () => todoAbierto() || lab().tier>=3 || !!lab().final;
 /* ---------- los hitos ---------- */
 const MEDIDAS = {
   entregas:  [()=>G.hechos||0,                     "entregas"],
-  nivel1:    [()=>sumaDesde(1),                    "encargos de nivel I o más"],
-  nivel3:    [()=>sumaDesde(3),                    "encargos de nivel III o más"],
-  nivel4:    [()=>sumaDesde(4),                    "encargos de nivel IV o más"],
-  nivel5:    [()=>sumaDesde(5),                    "encargo de nivel V"],
+  nivel1:    [()=>sumaDesde(1),                    "encargos de categoría I o más"],
+  nivel3:    [()=>sumaDesde(3),                    "encargos de categoría III o más"],
+  nivel4:    [()=>sumaDesde(4),                    "encargos de categoría IV o más"],
+  nivel5:    [()=>sumaDesde(5),                    "encargo de categoría V"],
   cultivos:  [()=>lab().cultivos,                  "cultivos terminados"],
   racha:     [()=>lab().racha,                     "entregas seguidas sin una muerte"],
   veteranos: [()=>lab().veteranos,                 "sujeto tratado dos veces"],
-  limpias:   [()=>lab().limpias,                   "entregas de nivel II o más sin cambios a la vista que no se pidieron"],
+  limpias:   [()=>lab().limpias,                   "entregas de categoría II o más sin cambios a la vista que no se pidieron"],
   ingresos:  [()=>lab().ingresos,                  "cobrados por encargos"],
   prestigio: [()=>G.prestigio,                     "de prestigio"],
   calma:     [()=>lab().calma,                     "días seguidos con expediente menor a 15"]
@@ -3312,7 +3312,7 @@ const TRABAJOS = [
    [CL.minimoReal("grasa","tamano",-3), CL.sinCrisis()]),
 
  J("n1-nadador", 1, "Michigan Rowing Federation", 2,
-   "Un remero quiere más pulmón, que acá se traduce en más tórax. Compite en un mes y pasa control.",
+   "Un remero quiere más pulmón, que en la práctica es más tórax. Compite en un mes y pasa control.",
    [CL.minimo("torax","tamano",1), CL.plazo(24)]),
 
  J("n1-dureza", 1, "Pons Lumber", 0,
@@ -3461,7 +3461,7 @@ TRABAJOS.push(
     CL.integridad(55), CL.plazo(25)]),
 
  J("n3-cantante", 3, "Detroit Civic Orchestra", 0,
-   "Un barítono quiere la laringe más grande, que acá es cuello, y la lengua exacta. Canta en veinte días.",
+   "Un barítono quiere la laringe más grande, que es trabajo de cuello, y la lengua exacta. Canta en veinte días.",
    [CL.minimo("cuello","tamano",2), CL.objetivo("lengua","tamano",2), CL.plazo(20), CL.sinCrisis()]),
 
  J("n3-invisible", 3, "Farrell Clinic", 0,
@@ -4315,7 +4315,7 @@ const CARACTERES = [
   {k:"rapida",    n:"Rápido pero descuidado", d:"Sus acciones tardan la mitad y una de cada siete sale mal."},
   {k:"metodico",  n:"Metódico",           d:"Sus acciones tardan un día más y no fallan nunca."},
   {k:"contactos", n:"Tiene contactos",    d:"Consigue un reactivo que nadie más consigue."},
-  {k:"roce",      n:"Difícil de llevar",  d:"Pierde un nivel si trabaja con alguien que no soporta."}
+  {k:"roce",      n:"Difícil de llevar",  d:"Pierde un grado si trabaja con alguien que no soporta."}
 ];
 const NOMBRES = ["Beverly Olson","Hugh Patterson","Nell Arden","Frank Cooper",
   "Mira Sutton","Oscar Krause","Elsie Burke","Tom Iverson","Dora Vaughn","Neil Cutler","Susan Reed","Mario Benson"];
@@ -4710,8 +4710,8 @@ function desempacar(texto){
 }
 function borrarPartida(seguro){
   // an in-app sheet: confirm() does nothing inside an embedded page
-  if(!seguro) return abrirHoja("Empezar de nuevo",
-    `<p style="margin:0 0 10px">Se borra toda la partida: plata, sujetos, pruebas y encargos. No se puede deshacer.</p>
+  if(!seguro) return abrirHoja("Borrar el aparato",
+    `<p style="margin:0 0 10px">Se borra todo: plata, sujetos, pruebas y encargos. No se puede deshacer.</p>
      <button class="go" onclick="borrarPartida(true)">Borrar todo</button>`);
   try{ localStorage.removeItem(RANURA); localStorage.removeItem("vesalio_v2"); }catch(e){}
   location.reload();
@@ -5308,7 +5308,7 @@ function terminarCorrida(c){
   G.historial.push({fecha:fCorta(G.fecha), cod:s.cod, tipo:c.seco?"seco":"real", ok,
     pieza:c.pieza, nuevo:G.verCorrida===c.id && G.app==="s-inf" ? 0 : 1,
     resumen:`${act} · ${VIAS[c.via].n.toLowerCase()} · ${c.dias.length}×${c.dosis.toFixed(2)} DP`+
-      (c.suspendido?" · suspendido":"")+(G.sandbox?" · libre":` · ${fmt(c.costo)}`),
+      (c.suspendido?" · suspendido":"")+(G.sandbox?" · simulado":` · ${fmt(c.costo)}`),
     sujeto:copia, log, res, contrato:c.contrato, formula:c.formula});
 
   if(c.tipo==="cultivo" && !G.sandbox){ anotarCultivo(); anotarFormula(c.formula); }
@@ -5512,11 +5512,11 @@ function filaTurno(e,i){
       ? `<button class="gh" onclick="darTarea(${i})">${t.n}</button>
          <i>${diasAccion(e,t.dias)} ${diasAccion(e,t.dias)===1?"día":"días"}, cansa ${t.cansa}, deja ${t.deja}.</i>`
       : `<i>Necesita descansar antes de otro turno. Cada día libre le saca 1.</i>`;
-  return `<div class="persona"><b>${esc(e.nombre)}</b><span>${nombreRol(e.rol)} · nivel ${nivel(e)}</span>
+  return `<div class="persona"><b>${esc(e.nombre)}</b><span>${nombreRol(e.rol)} · grado ${nivel(e)}</span>
     <span class="cans">Cansancio ${barra} ${palabraCansancio(e)}</span>${abajo}</div>`;
 }
 function renderTurno(){
-  if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el laboratorio libre los días no corren.")); return; }
+  if(G.sandbox){ $("#s-turno").innerHTML=card("Turno", leyenda("En el simulador no pasa el tiempo.")); return; }
   const pend = pendientes(), bloqueado = pend.length>0, dias = diasHastaAlquiler();
   $("#s-turno").innerHTML = `
     ${bloqueado ? card("Para decidir", pend.map(c=>`<div class="run espera" onclick="abrirPrueba(${c.id})">
@@ -5635,18 +5635,18 @@ function insignia(id){
 function renderInicio(){
   const h=!G.sandbox && proximo(), p=h && progreso(h), l=G.lab;
   const vieja=l.veterano, tier=G.sandbox||vieja ? 3 : l.tier;
-  const nombre=G.sandbox ? "Laboratorio libre" : TIERS[tier].n;
+  const nombre=G.sandbox ? "Simulador" : TIERS[tier].n;
   const carta=!G.sandbox && G.correo[0];
   const cifraH=n=>h.pide==="ingresos"?fmt(n):n;
   $("#s-inicio").innerHTML=`
   <div class="escritorio">
     <div class="vista">${escena(tier, nombre)}
-      <div class="placa"><b>${nombre}</b><span>${G.sandbox?"nada cuesta":fFecha(G.fecha)}</span></div></div>
+      <div class="placa"><b>${nombre}</b><span>${G.sandbox?"nada es real":fFecha(G.fecha)}</span></div></div>
     ${G.sandbox?"":`<div class="estado"><span>${g("prestigio","Prestigio")} ${G.prestigio}</span>
       <span>${g("expediente","Expediente")} ${G.expediente}</span></div>`}
     ${h?`<button class="meta" onclick="ir('s-lab')"><b>${p.cumple?"Listo para instalar":"Próximo"}: ${h.n}</b>
       <span>${cifraH(p.va)} de ${cifraH(p.de)}</span>${barrita(p.va,p.de)}</button>`:""}
-    ${vieja&&!G.sandbox?`<button class="meta" onclick="pedirCampana()"><b>Empezar la campaña desde el sótano</b></button>`:""}
+    ${vieja&&!G.sandbox?`<button class="meta" onclick="pedirCampana()"><b>Arrancar de nuevo desde un sótano</b></button>`:""}
     <div class="rejilla">
       ${APPS.map(a=>{const n=insignia(a.id);
         return `<button class="app" onclick="ir('${a.id}')">
@@ -5680,7 +5680,7 @@ function renderDock(){
 /** Straight to the test that is holding the calendar. */
 function irDecision(){ const c=pendientes()[0]; if(c) abrirPrueba(c.id); }
 function pintarBarra(){
-  $("#b-fecha").textContent = G.sandbox ? "LIBRE" : fCorta(G.fecha);
+  $("#b-fecha").textContent = G.sandbox ? "SIM" : fCorta(G.fecha);
   $("#h-caja").textContent = G.sandbox ? "" : fmt(G.caja);
   $("#h-caja").className = G.caja<0 ? "rojo" : "";
   $("#h-titulo").textContent = G.app==="s-inicio"||!APP[G.app] ? "Nostrum & Flesh" : APP[G.app].n;
@@ -5796,7 +5796,7 @@ function renderExp(){
     El cliente lo da de baja y el prestigio lo paga.</p>
     <button class="gh" onclick="perderContrato()">Dar de baja</button>
   </div></div>`:""}
-  <div class="card"><h3>Encargo activo <span>nivel ${ROMANO[c.nivel||0]}</span></h3><div>
+  <div class="card"><h3>Encargo activo <span>categoría ${ROMANO[c.nivel||0]}</span></h3><div>
     <div class="sh"><b class="exp-code">${c.cod}</b><b class="pago">${fmt(c.pago)}</b></div>
     <div class="exp-cli">${esc(c.cli)}</div>
     <p class="exp-txt">${esc(c.txt)}</p>
@@ -5829,9 +5829,9 @@ function verComo(){
 function renderTablero(){
   const nv=bandaOfrecida(G.prestigio);
   $("#s-exp").innerHTML=`
-  <div class="card"><h3>Encargos ofrecidos <span>nivel ${nv.map(x=>ROMANO[x]).join(" y ")}</span></h3><div>
+  <div class="card"><h3>Encargos ofrecidos <span>categoría ${nv.map(x=>ROMANO[x]).join(" y ")}</span></h3><div>
     ${G.ofertas.map((o,i)=>`<details class="of" name="oferta" ${i===0?"open":""}>
-      <summary><span class="sh"><b>${o.cod} <i class="nv">nivel ${ROMANO[o.nivel||0]}</i></b>
+      <summary><span class="sh"><b>${o.cod} <i class="nv">cat. ${ROMANO[o.nivel||0]}</i></b>
         <b class="pago">${fmt(o.pago)}</b></span>
         <span class="exp-cli">${esc(o.cli)}</span></summary>
       <p class="exp-txt" style="margin:6px 0">${esc(o.txt)}</p>
@@ -5844,9 +5844,9 @@ function renderTablero(){
         <button class="pick on" onclick="tomar(${i})">Tomar</button>
         <button class="pick" onclick="rechazar(${i})">Rechazar${tiene("admin")?"":" · −3 prestigio"}</button></div>
     </details>`).join("")}
-    <div class="leyenda">El nivel sale de lo que pide el encargo: cuánto hay que mover, cuántas piezas,
+    <div class="leyenda">La categoría sale de lo que pide el encargo: cuánto hay que mover, cuántas piezas,
       qué frenos hay que pasar y qué condiciones trae. Con más ${g("prestigio","prestigio")} llegan
-      encargos de nivel más alto, y los de abajo dejan de ofrecerse.</div>
+      encargos de categoría más alta, y los de abajo dejan de ofrecerse.</div>
   </div></div>
   ${ayudas()}`;
   pintarBarra();
@@ -5854,10 +5854,10 @@ function renderTablero(){
 function renderLibre(){
   const s=G.sujetoSel&&G.sujetos.find(x=>x.cod===G.sujetoSel);
   $("#s-exp").innerHTML=`
-  <div class="card"><h3>Laboratorio libre</h3><div>
-    <p style="margin:0 0 8px;font-size:12.5px">Sin contratos, sin plazos y sin plata. Todos los
-    reactivos están en el estante, los días no corren y el resultado sale al instante.</p>
-    <div class="leyenda" style="margin:0">Es también la forma más rápida de aprender el modelo:
+  <div class="card"><h3>Simulador</h3><div>
+    <p style="margin:0 0 8px;font-size:12.5px">Un cuerpo calculado: sin contratos, sin plazos y sin plata.
+    Tiene todo el catálogo, no pasa el tiempo y el resultado sale al instante.</p>
+    <div class="leyenda" style="margin:0">Es también la forma más rápida de aprender cómo responde el cuerpo:
       probá una idea, mirá el ${g("UR","crecimiento")} y la ${g("carga","carga")}, cambiá una cosa
       sola y volvé a correr.</div>
   </div></div>
@@ -6625,7 +6625,7 @@ function tablaLimites(b){
       ${b.sig?["riego","hueso"].filter(k=>b.manda.includes(k)).map(sube).join(" ")
         +(b.limites.some(l=>l.k==="riego")&&b.manda.includes("riego")?" La sangre es la suma de los capilares del cuerpo y la irrigación propia.":""):""}</div>
     ${b.cierra?"":`<div class="warn bad"><b>Esto no cierra.</b> Los límites dan ${et(b.piso*b.dir,b.prop,b.id)} y la pieza está en ${et(b.et,b.prop,b.id)}.
-      Es un error del juego, no de tu fórmula.</div>`}`;
+      Es una falla del software, no de tu fórmula.</div>`}`;
 }
 
 /** What the physiologist adds: the same gap, turned into a formula. */
@@ -6787,7 +6787,7 @@ function tabPropiedades(s,h){
   // the free lab also audits the parts nobody is looking at
   const raras=G.sandbox?Object.keys(D).map(k=>balance(k,D[k],h.etapa[k]||0)).filter(b=>b&&!b.cierra&&!mias.has(b.id)):[];
   return `${raras.length?`<div class="warn bad" style="margin-bottom:10px"><b>Esto no cierra</b> en ${
-      raras.slice(0,4).map(b=>esc(nomCorto(b.id))+" "+nomProp(b.prop)).join(", ")}: es un error del juego.</div>`:""}
+      raras.slice(0,4).map(b=>esc(nomCorto(b.id))+" "+nomProp(b.prop)).join(", ")}: es una falla del software.</div>`:""}
   ${claves.length?claves.map(k=>{ const b=balance(k,D[k],h.etapa[k]||0);
       return b ? tarjetaBalance(b) : `<div class="card"><h3>${esc(cortoSlot(slotDe(k)))} · ${nomProp(propDe(k))}
         <span>${pct(propDe(k),h.etapa[k]||0)}</span></h3><div>${kv(`Señal útil`,`${ur(Math.abs(D[k].senal))}`)}
@@ -7091,7 +7091,7 @@ function renderOfi(){
   const libres=Object.keys(ROLES).filter(r=>!tiene(r));
   const q=quien("quimico");
   $("#s-ofi").innerHTML=`
-  ${solapas([["plantel","Plantel"],["lugar","Lugar"],["nombre","Reputación"],["partida","Partida"]],G.tabOfi,"G.tabOfi='$k';renderOfi()")}
+  ${solapas([["plantel","Plantel"],["lugar","Lugar"],["nombre","Reputación"],["aparato","Aparato"]],G.tabOfi,"G.tabOfi='$k';renderOfi()")}
   ${G.tabOfi==="lugar"?`<div class="card"><h3>Instalaciones</h3><div>
     <div class="kv"><span>Bancadas de cultivo</span>
       <b>${corridasDe("cultivo").length} de ${G.bancadas} ocupadas</b></div>
@@ -7111,7 +7111,7 @@ function renderOfi(){
 
   ${G.tabOfi==="nombre"?`<div class="card"><h3>Reputación</h3><div>
     <div class="kv"><span>${g("prestigio","Prestigio")}</span><b>${G.prestigio} de 100 ·
-      nivel ${ROMANO[nivelPorPrestigio(G.prestigio)]}</b></div>
+      categoría ${ROMANO[nivelPorPrestigio(G.prestigio)]}</b></div>
     ${barrita(G.prestigio,100)}
     <div class="kv" style="margin-top:7px"><span>${g("expediente","Expediente")}</span>
       <b style="color:${G.expediente>=40?'var(--blood)':'var(--ink)'}">${G.expediente} de 100 ·
@@ -7127,7 +7127,7 @@ function renderOfi(){
   ${G.tabOfi==="plantel"?`<div class="card"><h3>Plantel <span>${G.plantel.length} de ${cupoPlantel()}</span></h3><div>
     ${G.plantel.length?G.plantel.map((e,i)=>`<div class="emp">
       <div><b>${esc(e.nombre)}</b><i>${ROLES[e.rol].n} · ${fmt(ROLES[e.rol].sueldo)}/mes ·
-        nivel ${nivel(e)}</i>
+        grado ${nivel(e)}</i>
       <i style="color:var(--phos)">${ROLES[e.rol].abre}</i>
       <i style="color:var(--amber)">${CARACTERES.find(c=>c.k===e.caracter).n}:
         ${CARACTERES.find(c=>c.k===e.caracter).d}${e.caracter==="contactos"?" ("+CAT[e.consigue].n+")":""}${
@@ -7153,14 +7153,14 @@ function renderOfi(){
         :`<button class="mas" onclick="purificar('${k}')">${fmt(costoAccion(q,22000))}</button>`}</div>`).join("")}
   </div></div>`:""}
 
-  ${G.tabOfi==="partida"?`<div class="card"><h3>Partida</h3><div>
+  ${G.tabOfi==="aparato"?`<div class="card"><h3>Aparato</h3><div>
     <button class="gh" onclick="modoLibre()" ${G.sandbox||libreAbierto()?"":"disabled"}>${G.sandbox
-      ? "Volver a la clínica" : "Laboratorio libre · sin contratos ni plata"}</button>
+      ? "Volver a la clínica" : "Simulador · sin contratos ni plata"}</button>
     <div class="leyenda">${G.sandbox
-      ? "Estás en el laboratorio libre: todo desbloqueado, nada cuesta y los días no corren. Tu clínica quedó guardada."
-      : !libreAbierto() ? "Se abre cuando el laboratorio llega al acto IV."
-      : "Un modo para probar química sin que nada cueste: todos los reactivos, sujetos a medida, resultado instantáneo y un comparador. Tu clínica te espera como la dejaste."}</div>
-    <button class="gh" style="margin-top:8px" onclick="borrarPartida()">Borrar y empezar de nuevo</button>
+      ? "Estás en el simulador: nada de esto le pasa a nadie, nada cuesta y no corre el tiempo. Tu clínica queda como la dejaste."
+      : !libreAbierto() ? "El software se habilita cuando tengas un laboratorio en serio."
+      : "Software para probar química sobre un cuerpo calculado: todo el catálogo, sujetos a medida, resultado instantáneo y un comparador."}</div>
+    <button class="gh" style="margin-top:8px" onclick="borrarPartida()">Borrar el aparato y arrancar de cero</button>
   </div></div>`:""}`;
   pintarBarra();
 }
@@ -7335,9 +7335,9 @@ function premio(h){
   if(a.contactos) partes.push(`${a.contactos} encargo más en el tablero`);
   if(a.plantel) partes.push(`Un lugar más en el plantel`);
   if(a.caja) partes.push(`Un aporte de ${fmt(a.caja)} a la caja`);
-  if(a.helix) partes.push("Cerrar la historia con Helix");
-  if(a.final) partes.push("El final");
-  return partes.join(" · ") || "Nada más que la historia";
+  if(a.helix) partes.push("Resolver lo de Helix");
+  if(a.final) partes.push("Cerrar el negocio");
+  return partes.join(" · ") || "Nada que se pueda guardar en una caja";
 }
 
 function tarjetaHito(h){
@@ -7363,12 +7363,12 @@ function instalar(k, bando){
 /** The whole ladder, every tier and every milestone, with where the player stands. */
 function mapaCampana(l){
   const hechos=l.hitos.length, total=HITOS.length;
-  return card("Mapa de la campaña", `
-    <p style="margin:0 0 8px;font-size:12.5px">Cada etapa se abre cuando instalás todos sus hitos.
+  return card("Plan de crecimiento", `
+    <p style="margin:0 0 8px;font-size:12.5px">Cada local se consigue cuando instalás todas las mejoras del anterior.
       Hasta ahora: ${hechos} de ${total}.</p>
     ${TIERS.map((t,i)=>{
       const estado = i<l.tier ? "lista" : i===l.tier ? "en curso" : "cerrada";
-      return `<div class="etapa ${estado}"><b>${t.n}</b><span>${t.acto} · ${estado}</span>
+      return `<div class="etapa ${estado}"><b>${t.n}</b><span>${estado}</span>
         ${hitosDe(i).map(h=>`<div class="kvl"><i>${l.hitos.includes(h.k)?"✓":"·"}</i>${esc(h.n)}
           <span>${h.costo?fmt(h.costo):"sin costo"}</span></div>`).join("")}
       </div>`}).join("")}`, `${hechos}/${total}`);
@@ -7387,15 +7387,15 @@ function queSigue(l){
 function renderLab(){
   const l=G.lab, el=$("#s-lab");
   if(!l || l.veterano){
-    el.innerHTML=card("Campaña", leyenda(`Esta partida es anterior a la campaña, así que tiene todo
-      desbloqueado. Para jugarla desde el sótano, borrá la partida en Oficina, Partida.`));
+    el.innerHTML=card("Laboratorio", leyenda(`Este laboratorio ya está armado y con todos los proveedores.
+      Para arrancar de nuevo desde un sótano, borrá el aparato en Oficina, Aparato.`));
     return pintarBarra();
   }
   const t=TIERS[l.tier];
   el.innerHTML=`
   ${card(t.n, `${kv(`Laboratorio en Detroit`, l.nombre?esc(l.nombre):"sin nombre")}
     <button class="gh" onclick="pedirApodo()">${l.nombre?"Cambiar cómo te dicen":"Decir cómo te dicen"}</button>
-    ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`, t.acto)}
+    ${l.final?`<div class="stamp ${l.final==="sotano"?"":"ok"}">${FINALES[l.final][0]}</div>`:""}`)}
   ${queSigue(l)}
   ${hitosDe(l.tier).map(tarjetaHito).join("")}
   ${l.tier<5?leyenda(`Cuando estén instalados los ${hitosDe(l.tier).length}, el laboratorio pasa a
@@ -7442,7 +7442,7 @@ function objetosDe(l){
       <span>${hecho?TIERS[h.tier].n:esc(h.n)}</span></div>`;
   }).join("");
   return card("En el laboratorio", `<div class="sala">${sala}</div>
-    <div class="leyenda">Cada hito instalado pone su objeto en la sala.</div>`);
+    <div class="leyenda">Cada mejora instalada deja su objeto en la sala.</div>`);
 }
 /** The delivery's close: what it paid, and what the lab is waiting for next. */
 function cierreEntrega(c){
@@ -7488,10 +7488,10 @@ const APERTURA = [
   () => ({k:"ciudad", h:"Nostrum & Flesh", p:`Detroit, ${fFecha(G.fecha)}. Las fábricas se fueron, las clínicas
     quebraron, y todavía hay gente que necesita un cuerpo distinto.`, botones:
     habiaPartida && G.lab.veterano
-      ? `<p class="aviso">Ahora hay una campaña: empezás en un sótano y el laboratorio crece.
-          Tu partida anterior tiene todo desbloqueado, así que para jugarla hay que borrarla.</p>
-         <button class="go" onclick="pedirCampana()">Empezar la campaña</button>
-         <button class="gh" onclick="terminarIntro()">Seguir con mi partida</button>`
+      ? `<p class="aviso">Este aparato ya tiene un laboratorio armado. Para arrancar desde un sótano
+          hay que borrarlo.</p>
+         <button class="go" onclick="pedirCampana()">Arrancar desde el sótano</button>
+         <button class="gh" onclick="terminarIntro()">Seguir como estaba</button>`
       : `<button class="go" onclick="paso_intro(1)">Empezar</button>`}),
   () => ({k:0, h:"El sótano", p:`No tenés título ni permiso. Tenés una mesa prestada, un teléfono sin señal
     que te dieron en mano, y una deuda que no se paga con un sueldo.`,
@@ -7513,9 +7513,9 @@ function terminarIntro(nombre){
 }
 /** Starting over is the player's call, said in full before anything is erased. */
 function pedirCampana(){
-  abrirHoja("Empezar la campaña", `<p style="margin:0 0 10px">Se borra la partida que tenés: plata, sujetos,
+  abrirHoja("Arrancar desde el sótano", `<p style="margin:0 0 10px">Se borra todo lo del aparato: plata, sujetos,
     pruebas, fórmulas y encargos. No se puede deshacer.</p>
-    <button class="go" onclick="borrarPartida(true)">Borrar y empezar la campaña</button>`);
+    <button class="go" onclick="borrarPartida(true)">Borrar y bajar al sótano</button>`);
 }
 
 const habia = cargar();

@@ -1,20 +1,20 @@
 /**
  * What each reagent is in real life, as a reference book would put it, in one
- * or two sentences. Where the game gives it a power it does not have, the last
- * sentence says what is different here.
+ * or two sentences. Where it does something today's drug cannot, the last
+ * sentence explains it as a development of the world's own time (2030).
  *
  * Part of Nostrum & Flesh. All gameplay text is Spanish by design;
  * code, comments and documentation are English.
  */
 export const QUE_ES = {
-  retinoico:"Derivado de la vitamina A. Se usa en cremas contra el acné y en un tipo de leucemia, y guía el desarrollo del embrión. Acá además hace crecer cartílago adulto.",
-  somatotropina:"La hormona de crecimiento que fabrica la hipófisis. Se indica a chicos que no crecen. Acá también hace crecer a un adulto.",
+  retinoico:"Derivado de la vitamina A. Se usa en cremas contra el acné y en un tipo de leucemia, y guía el desarrollo del embrión. Las formulaciones que circulan desde 2028 despiertan ese programa en cartílago adulto.",
+  somatotropina:"La hormona de crecimiento que fabrica la hipófisis. Se indica a chicos que no crecen. Los preparados actuales del mercado gris también estiran a un adulto.",
   mecasermina:"Copia de laboratorio del IGF-1, la proteína por la que actúa la hormona de crecimiento. Se usa en casos raros de baja talla.",
   testosterona:"Principal hormona sexual masculina. Desarrolla músculo, hueso y vello; se receta cuando el cuerpo produce poca.",
   estradiol:"El estrógeno más potente del cuerpo. Regula el ciclo menstrual y cuida el hueso; se usa en terapia hormonal.",
-  colchicina:"Alcaloide de una flor, el cólquico. Trata la gota y frena la división celular. Acá, además, achica tejido ya formado.",
+  colchicina:"Alcaloide de una flor, el cólquico. Trata la gota y frena la división celular. En preparados recientes llega a reabsorber tejido ya formado.",
   cortisol:"La hormona del estrés, de las glándulas suprarrenales. Como remedio es antiinflamatoria; en exceso gasta músculo y hueso.",
-  orlistat:"Remedio para bajar de peso: bloquea la absorción de grasa en el intestino. Acá disuelve la grasa que ya está.",
+  orlistat:"Remedio para bajar de peso: bloquea la absorción de grasa en el intestino. La versión inyectable de contrabando disuelve la que ya está.",
   calcitriol:"La forma activa de la vitamina D. Hace que el intestino absorba calcio para el hueso.",
   alendronato:"Medicamento contra la osteoporosis. Frena a las células que desarman hueso.",
   edta:"Sustancia que atrapa metales. Se usa en intoxicaciones por plomo, en laboratorios y como conservante.",
@@ -25,7 +25,7 @@ export const QUE_ES = {
   cafeina:"El estimulante del café, el té y el mate. Es la sustancia psicoactiva más consumida del mundo.",
   botulinica:"Toxina de una bacteria, de las más venenosas que se conocen. En dosis mínimas es el bótox.",
   magnesio:"Sal de magnesio, la sal de Epsom. En hospitales previene convulsiones; en casa va al baño de pies.",
-  ngf:"Proteína que hace sobrevivir y ramificarse a las neuronas. Su descubrimiento ganó un Nobel. Acá arma nervio nuevo en un adulto.",
+  ngf:"Proteína que hace sobrevivir y ramificarse a las neuronas. Su descubrimiento ganó un Nobel. Hoy se consigue una fracción que arma nervio nuevo en adultos.",
   citicolina:"Precursor de las membranas de las neuronas. Se vende como apoyo tras un ACV, con evidencia discutida.",
   lidocaina:"Anestésico local, el del dentista. También se usa contra ciertas arritmias.",
   capsaicina:"Lo que hace picar al ají. En cremas y parches calma dolores porque cansa a los nervios.",

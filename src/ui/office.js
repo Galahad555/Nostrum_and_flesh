@@ -61,7 +61,7 @@ export function renderOfi(){
   const libres=Object.keys(ROLES).filter(r=>!tiene(r));
   const q=quien("quimico");
   $("#s-ofi").innerHTML=`
-  ${solapas([["plantel","Plantel"],["lugar","Lugar"],["nombre","Reputación"],["partida","Partida"]],G.tabOfi,"G.tabOfi='$k';renderOfi()")}
+  ${solapas([["plantel","Plantel"],["lugar","Lugar"],["nombre","Reputación"],["aparato","Aparato"]],G.tabOfi,"G.tabOfi='$k';renderOfi()")}
   ${G.tabOfi==="lugar"?`<div class="card"><h3>Instalaciones</h3><div>
     <div class="kv"><span>Bancadas de cultivo</span>
       <b>${corridasDe("cultivo").length} de ${G.bancadas} ocupadas</b></div>
@@ -81,7 +81,7 @@ export function renderOfi(){
 
   ${G.tabOfi==="nombre"?`<div class="card"><h3>Reputación</h3><div>
     <div class="kv"><span>${g("prestigio","Prestigio")}</span><b>${G.prestigio} de 100 ·
-      nivel ${ROMANO[nivelPorPrestigio(G.prestigio)]}</b></div>
+      categoría ${ROMANO[nivelPorPrestigio(G.prestigio)]}</b></div>
     ${barrita(G.prestigio,100)}
     <div class="kv" style="margin-top:7px"><span>${g("expediente","Expediente")}</span>
       <b style="color:${G.expediente>=40?'var(--blood)':'var(--ink)'}">${G.expediente} de 100 ·
@@ -97,7 +97,7 @@ export function renderOfi(){
   ${G.tabOfi==="plantel"?`<div class="card"><h3>Plantel <span>${G.plantel.length} de ${cupoPlantel()}</span></h3><div>
     ${G.plantel.length?G.plantel.map((e,i)=>`<div class="emp">
       <div><b>${esc(e.nombre)}</b><i>${ROLES[e.rol].n} · ${fmt(ROLES[e.rol].sueldo)}/mes ·
-        nivel ${nivel(e)}</i>
+        grado ${nivel(e)}</i>
       <i style="color:var(--phos)">${ROLES[e.rol].abre}</i>
       <i style="color:var(--amber)">${CARACTERES.find(c=>c.k===e.caracter).n}:
         ${CARACTERES.find(c=>c.k===e.caracter).d}${e.caracter==="contactos"?" ("+CAT[e.consigue].n+")":""}${
@@ -123,14 +123,14 @@ export function renderOfi(){
         :`<button class="mas" onclick="purificar('${k}')">${fmt(costoAccion(q,22000))}</button>`}</div>`).join("")}
   </div></div>`:""}
 
-  ${G.tabOfi==="partida"?`<div class="card"><h3>Partida</h3><div>
+  ${G.tabOfi==="aparato"?`<div class="card"><h3>Aparato</h3><div>
     <button class="gh" onclick="modoLibre()" ${G.sandbox||libreAbierto()?"":"disabled"}>${G.sandbox
-      ? "Volver a la clínica" : "Laboratorio libre · sin contratos ni plata"}</button>
+      ? "Volver a la clínica" : "Simulador · sin contratos ni plata"}</button>
     <div class="leyenda">${G.sandbox
-      ? "Estás en el laboratorio libre: todo desbloqueado, nada cuesta y los días no corren. Tu clínica quedó guardada."
-      : !libreAbierto() ? "Se abre cuando el laboratorio llega al acto IV."
-      : "Un modo para probar química sin que nada cueste: todos los reactivos, sujetos a medida, resultado instantáneo y un comparador. Tu clínica te espera como la dejaste."}</div>
-    <button class="gh" style="margin-top:8px" onclick="borrarPartida()">Borrar y empezar de nuevo</button>
+      ? "Estás en el simulador: nada de esto le pasa a nadie, nada cuesta y no corre el tiempo. Tu clínica queda como la dejaste."
+      : !libreAbierto() ? "El software se habilita cuando tengas un laboratorio en serio."
+      : "Software para probar química sobre un cuerpo calculado: todo el catálogo, sujetos a medida, resultado instantáneo y un comparador."}</div>
+    <button class="gh" style="margin-top:8px" onclick="borrarPartida()">Borrar el aparato y arrancar de cero</button>
   </div></div>`:""}`;
   pintarBarra();
 }
